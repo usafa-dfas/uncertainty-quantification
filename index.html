@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uncertainty in Aerospace Engineering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;1,400&display=swap">
+<style>
+:root {
+  --paper: #eaedf0; --panel: #f9fafb; --sunken: #e1e5ea; --ink: #141a21; --muted: #586370; --rule: #cfd5dc; --accent: #c97a00;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039; --accent: #ffb01f; color-scheme: dark; }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 16px; line-height: 1.4; padding-inline: 16px; padding-block: 40px 56px; }
+main { max-width: 980px; margin-inline: auto; display: grid; gap: 34px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 4px 0 8px; font-size: clamp(30px, 6vw, 44px); line-height: 1.05; font-weight: 700; text-wrap: balance; }
+.lede { margin: 0; max-width: 66ch; color: var(--muted); font-size: 17px; }
+.module { display: grid; gap: 14px; }
+.module-head { display: grid; gap: 4px; border-top: 2px solid var(--ink); padding-top: 12px; }
+.module-head .num { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.module-head h2 { margin: 0; font-size: 26px; line-height: 1.1; }
+.module-head p { margin: 0; max-width: 70ch; color: var(--muted); font-size: 15.5px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+.card { display: grid; align-content: start; gap: 8px; padding: 18px 20px 16px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; color: inherit; text-decoration: none; }
+a.card:hover { border-color: var(--accent); }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card .topic { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.card h3 { margin: 0; font-size: 22px; line-height: 1.15; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+.card .go { margin-top: 4px; font-weight: 600; color: var(--accent); }
+.card .eqn { font-family: var(--f-math); font-style: italic; color: var(--ink); font-size: 15px; }
+.card.planned { background: transparent; border-style: dashed; }
+.card.planned h3 { color: var(--muted); }
+.card.planned .eqn { color: var(--muted); }
+.badge { justify-self: start; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 8px; background: var(--sunken); }
+footer { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Astronautical Engineering · Uncertainty quantification</div>
+    <h1>Uncertainty in Aerospace Engineering</h1>
+    <p class="lede">Interactive tools for characterizing, propagating and reducing uncertainty in aerospace systems. Each one opens in its own page and runs in the browser, with nothing to install.</p>
+  </header>
+
+  <!-- To add an app: copy a live <a class="card"> block into its module. To finish a planned app,
+       change its <div class="card planned"> to <a class="card" href="folder/">, drop the badge and add "Open →". -->
+
+  <section class="module" aria-labelledby="m1">
+    <div class="module-head">
+      <span class="num">Module 1</span>
+      <h2 id="m1">Reducing uncertainty: estimation and observability</h2>
+      <p>Measurements shrink uncertainty only in the directions they can see. These apps show how the motion of a vehicle, or of the thing it measures, decides which states a Kalman filter can actually learn.</p>
+    </div>
+    <div class="grid">
+      <a class="card" href="single-vector-attitude-explorer/">
+        <span class="topic">Attitude determination</span>
+        <h3>Single-Vector Attitude Explorer</h3>
+        <p>A Sun sensor, magnetometer or horizon sensor fixes only two of three attitude angles. Run a gyro-aided MEKF and watch rotation about the reference stay unknown until that reference moves through inertial space.</p>
+        <span class="eqn">δb = Â[r×] δθ, &nbsp;[r×] r = 0</span>
+        <span class="go">Open →</span>
+      </a>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Inertial navigation</span>
+        <h3>GPS/INS Heading Explorer</h3>
+        <p>An aircraft's heading error is invisible to GPS in straight and level flight. Turn, and the specific force couples heading into velocity, where GPS can see it.</p>
+        <span class="eqn">δv̇ = f × ψ + C δf</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Inertial navigation</span>
+        <h3>Transfer Alignment Explorer</h3>
+        <p>A weapon's inertial unit aligns to the aircraft's by matching velocities. Compare straight flight, wing rock and S-turns, and see how wing flex limits attitude matching.</p>
+        <span class="eqn">z = v<sub>slave</sub> − v<sub>master</sub> − ω × ℓ</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Launch vehicle navigation</span>
+        <h3>Launch Alignment Explorer</h3>
+        <p>On the pad, heading comes slowly from Earth's rotation. In powered ascent, thrust makes attitude observable except roll about the thrust axis, the single-vector problem again.</p>
+        <span class="eqn">δψ ≈ ε<sub>E</sub> / (Ω cos L)</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Sensor calibration</span>
+        <h3>Gyro Calibration Explorer</h3>
+        <p>Design the calibration maneuvers. Inertial hold reveals only gyro bias; slews about chosen axes expose scale factors and misalignments one column at a time.</p>
+        <span class="eqn">ω̃ = (I + S + M) ω + β + η</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Rendezvous and proximity operations</span>
+        <h3>Angles-Only Navigation Explorer</h3>
+        <p>A camera sees the target's bearing but not its range: a whole family of scaled trajectories look identical. A maneuver breaks the family apart.</p>
+        <span class="eqn">u = r / ‖r‖ &nbsp;for r and k r alike</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Orbit determination</span>
+        <h3>Orbit Determination Explorer</h3>
+        <p>Track a satellite from ground stations and estimate its orbit, drag and solar pressure coefficients. Geometry, number of passes and altitude decide what the data can pin down.</p>
+        <span class="eqn">P = (Hᵀ W H)⁻¹</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Spacecraft dynamics</span>
+        <h3>Mass Properties Explorer</h3>
+        <p>Estimate the inertia tensor from gyro rates. Without a known torque only its shape can be found, never its size; products of inertia need motion about more than one axis.</p>
+        <span class="eqn">I ω̇ + ω × I ω = τ</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Terrain-relative navigation</span>
+        <h3>Terrain Navigation Explorer</h3>
+        <p>A radar altimeter over flat ground says nothing about horizontal position. Over a ridge it fixes only the cross-ridge direction. See where an EKF fails and a particle filter copes.</p>
+        <span class="eqn">h = z − T(x, y)</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Filter design</span>
+        <h3>Filter Consistency Explorer</h3>
+        <p>When should you believe a filter's covariance? Monte Carlo NEES and NIS tests, mistuned noise, and the false observability that makes an EKF overconfident.</p>
+        <span class="eqn">NEES = eᵀ P⁻¹ e ~ χ²<sub>n</sub></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="module" aria-labelledby="m2">
+    <div class="module-head">
+      <span class="num">Module 2</span>
+      <h2 id="m2">Propagating uncertainty</h2>
+      <p>How an uncertain initial state or parameter spreads through the dynamics, and when a Gaussian with a covariance stops describing it.</p>
+    </div>
+    <div class="grid">
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Orbital mechanics</span>
+        <h3>Orbit Uncertainty Propagation</h3>
+        <p>Linear covariance, the unscented transform and Monte Carlo side by side. Watch the along-track spread curve into a banana that a Cartesian ellipsoid cannot capture.</p>
+        <span class="eqn">P(t) = Φ P₀ Φᵀ &nbsp;vs &nbsp;Monte Carlo</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Space traffic management</span>
+        <h3>Collision Probability Explorer</h3>
+        <p>Probability of collision in the encounter plane. Larger uncertainty can lower the computed risk, the dilution region that makes a low P<sub>c</sub> ambiguous.</p>
+        <span class="eqn">P<sub>c</sub> = ∬<sub>A</sub> N(x; μ, P) dA</span>
+      </div>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Entry, descent and landing</span>
+        <h3>Entry Dispersion Explorer</h3>
+        <p>Monte Carlo landing footprints from uncertain entry state, atmosphere and aerodynamics, with a sensitivity ranking of which uncertainty matters most.</p>
+        <span class="eqn">footprint from N dispersed runs</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="module" aria-labelledby="m3">
+    <div class="module-head">
+      <span class="num">Module 3</span>
+      <h2 id="m3">Characterizing uncertainty: sensors and models</h2>
+      <p>Where the numbers in a noise model come from, and how to tell them apart in real data.</p>
+    </div>
+    <div class="grid">
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Inertial sensors</span>
+        <h3>Allan Variance Explorer</h3>
+        <p>Simulate gyro output with white noise, bias instability and rate random walk, then read each term off the Allan deviation slopes: the ARW and RRW the filter apps assume.</p>
+        <span class="eqn">σ²(τ) = ½ ⟨(ȳ<sub>k+1</sub> − ȳ<sub>k</sub>)²⟩</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>More apps will be added here during the term. Dashed cards are planned and not yet available.</footer>
+</main>
+</body>
+</html>

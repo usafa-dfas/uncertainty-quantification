@@ -1,0 +1,1931 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Single-Vector Attitude Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console. Control rail | orbit and attitude viewports over the σ(t) strip | analysis rail */
+:root {
+  --scheme: light;
+  --paper: #eaedf0; --panel: #f9fafb; --sunken: #e1e5ea; --view: #f3f5f7;
+  --ink: #141a21; --muted: #586370; --rule: #cfd5dc;
+  --accent: #c97a00; --on-accent: #1a1305;
+  --sun: #b07800; --mag: #2257c2; --nad: #a0522d;
+  --cov: #cc2b26; --good: #1b8655;
+  --c1: #1b8655; --c2: #7340c2; --c3: #08808f;
+  --hull: #c5ccd4; --hull-edge: #39424d; --solar: #2c3a57;
+  --earth: #b8c6d4; --earth-line: #8395aa; --orbit: #47515d; --shadow: #39424d;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --scheme: dark;
+    --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+    --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+    --accent: #ffb01f; --on-accent: #1a1305;
+    --sun: #ffc93d; --mag: #5b96ff; --nad: #e8925a;
+    --cov: #ff5d51; --good: #45c58c;
+    --c1: #45c58c; --c2: #ac8dff; --c3: #35c3cc;
+    --hull: #4a5561; --hull-edge: #d5dbe2; --solar: #4f6596;
+    --earth: #22364c; --earth-line: #46617f; --orbit: #b8c0ca; --shadow: #000000;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --scheme: dark;
+  --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+  --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+  --accent: #ffb01f; --on-accent: #1a1305;
+  --sun: #ffc93d; --mag: #5b96ff; --nad: #e8925a;
+  --cov: #ff5d51; --good: #45c58c;
+  --c1: #45c58c; --c2: #ac8dff; --c3: #35c3cc;
+  --hull: #4a5561; --hull-edge: #d5dbe2; --solar: #4f6596;
+  --earth: #22364c; --earth-line: #46617f; --orbit: #b8c0ca; --shadow: #000000;
+  color-scheme: dark;
+}
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 300px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 80ch; color: var(--muted); font-size: 14.5px; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.group:last-child { border-bottom: 0; }
+h2 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+h2 .live { font-size: 10.5px; letter-spacing: .08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--rule); font-weight: 700; }
+h2 .live.on { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, var(--rule)); }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+.up { font-family: var(--f-math); font-style: normal; }
+.nc { text-transform: none; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 52px minmax(0, 1fr) 66px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; font-size: 14px; }
+.slider label.tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); line-height: 1.1; white-space: normal; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--c, var(--ink)); }
+input[type=number] { width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px; background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* buttons */
+.btn { font-size: 13.5px; font-weight: 500; line-height: 1.15; padding: 5px 10px; border-radius: 6px; cursor: pointer; background: var(--panel); border: 1px solid var(--rule); color: var(--ink); }
+a.btn { text-decoration: none; display: inline-block; }
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.scen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.scen-grid .btn { text-align: left; display: grid; gap: 2px; padding: 6px 9px; }
+.scen-grid .btn small { font-size: 12px; opacity: .78; font-weight: 400; line-height: 1.2; }
+
+.seg { display: inline-flex; flex-wrap: nowrap; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.seg.full { display: flex; } .seg.full .btn { flex: 1; text-align: center; }
+
+.sensor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 7px; background: var(--view); border-left: 4px solid var(--c); }
+.sensor .check { font-weight: 600; }
+.sensor .slider { grid-column: 1 / -1; grid-template-columns: 36px minmax(0, 1fr) 60px; }
+.sensor .state { justify-self: end; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sensor .state.on { color: var(--c); }
+.s-sun { --c: var(--sun); } .s-mag { --c: var(--mag); } .s-nad { --c: var(--nad); }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--c, var(--ink)); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row .lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); min-width: 52px; }
+.slew-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.slew-grid .btn { text-align: center; }
+.slew-grid .b1 { color: var(--c1); font-weight: 600; } .slew-grid .b2 { color: var(--c2); font-weight: 600; } .slew-grid .b3 { color: var(--c3); font-weight: 600; }
+
+/* ---------- stage ---------- */
+.stage { grid-area: stage; min-height: 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto 250px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.views[data-layout="orbit"], .views[data-layout="att"] { grid-template-columns: minmax(0, 1fr); }
+.views[data-layout="orbit"] #vpA, .views[data-layout="att"] #vpO { display: none; }
+.viewport { position: relative; min-height: 0; background: var(--view); overflow: hidden; container-type: inline-size; }
+@container (max-width: 600px) { .vtitle { display: none; } .legend { top: 52px; } .cap { display: none; } }
+.viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; font-size: 15px; font-weight: 600; color: var(--c, var(--ink)); text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view); }
+.vlabel .sym { font-size: 18px; }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; font-weight: 500; padding: 4px 10px 4px 7px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.chip .sw { width: 13px; height: 13px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+.viewbar .btn { background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .btn[aria-pressed="true"] { background: var(--ink); }
+.pill { left: 10px; bottom: 10px; max-width: min(70%, 540px); padding: 6px 11px; border-radius: 6px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 90%, transparent); font-size: 14px; font-weight: 600; line-height: 1.25; display: block; }
+.pill.bad { border-color: color-mix(in srgb, var(--cov) 60%, var(--rule)); }
+.pill.good { border-color: color-mix(in srgb, var(--good) 60%, var(--rule)); }
+.cap { right: 10px; bottom: 10px; font-size: 12.5px; color: var(--muted); text-align: right; max-width: 40%; display: block; }
+.views[data-layout="both"] .cap.wide { display: none; }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel); }
+.transport .speed { display: flex; align-items: center; gap: 8px; min-width: 200px; flex: 0 1 280px; }
+.transport .speed label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+.tclock .ecl { color: var(--muted); margin-left: 8px; font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.transport .seg .btn { padding: 4px 9px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.hist-head .spacer { flex: 1; }
+.hist-head .hint2 { font-size: 12px; color: var(--muted); }
+.hist-head .seg .btn { padding: 3px 9px; font-size: 13px; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.regime-card { display: grid; gap: 6px; }
+.regime-card .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.regime-card .rs { font-size: 14px; color: var(--muted); }
+.regime-card .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 8px; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin: 5px 0 0; }
+.vwatch { margin: 2px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+
+table.tab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.tab th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 0 6px; line-height: 1.15; }
+table.tab th:first-child, table.tab td:first-child { text-align: left; }
+table.tab td { font-family: var(--f-num); font-size: 13px; text-align: right; padding: 4px 0; border-top: 1px solid var(--rule); white-space: nowrap; }
+table.tab td:first-child { font-family: var(--f-ui); font-weight: 600; font-size: 14px; }
+table.tab td.dir { font-family: var(--f-ui); font-size: 12.5px; color: var(--muted); text-align: left; padding-left: 10px; white-space: normal; }
+table.tab tr.r1 td:first-child { color: var(--c1); } table.tab tr.r2 td:first-child { color: var(--c2); } table.tab tr.r3 td:first-child { color: var(--c3); }
+table.tab td.hot { color: var(--cov); font-weight: 500; }
+table.tab td.ok { color: var(--good); }
+
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 26px minmax(0, 1fr) 46px; gap: 8px; align-items: center; font-size: 13px; }
+.bar .track { height: 9px; border-radius: 5px; background: var(--sunken); overflow: hidden; }
+.bar .fill { height: 100%; width: 0; background: var(--ink); border-radius: 5px; transition: width .2s; }
+.bar.weak .fill { background: var(--cov); }
+.bar .v { font-family: var(--f-num); font-size: 12px; text-align: right; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+
+.eqs { display: grid; gap: 8px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs .txt { font-family: var(--f-ui); font-size: 13.5px; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 280px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); }
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1279px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 620px) auto 260px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; padding-inline: 10px; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 250px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 380px; }
+  .views[data-layout="orbit"], .views[data-layout="att"] { grid-template-rows: min(64vh, 520px); }
+  .cap, .hist-head .hint2 { display: none !important; }
+  .viewbar { max-width: 62%; }
+  .legend .chip { font-size: 12.5px; padding: 3px 8px 3px 6px; }
+  .pill { max-width: calc(100% - 20px); font-size: 13px; }
+  .tclock { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">Uncertainty quantification · attitude determination</div>
+      <h1>Single-Vector Attitude Explorer</h1>
+    </div>
+    <p class="lede">One measured direction fixes only two of the three attitude angles: rotation about that direction is invisible to the sensor. A gyro-aided Kalman filter (MEKF) recovers the third angle only when the reference direction moves through inertial space. Watch the covariance tell you which.</p>
+    <div class="top-actions">
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart from <span class="sym">t</span> = 0</dd>
+            <dt><kbd>N</kbd></dt><dd>New random draw</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit both 3D views</dd>
+            <dt><kbd>0</kbd></dt><dd>Isometric views</dd>
+            <dt><kbd>S</kbd></dt><dd>Attitude view: look down the Sun line</dd>
+            <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Slew 90° about <span class="sym">b̂</span><sub class="n">1</sub>, <span class="sym">b̂</span><sub class="n">2</sub>, <span class="sym">b̂</span><sub class="n">3</sub></dd>
+            <dt><kbd>V</kbd></dt><dd>Both views, orbit, or attitude</dd>
+            <dt>Mouse</dt><dd>Drag rotate, right-drag or Shift-drag pan, scroll zoom</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Scenarios</h2>
+      <div class="scen-grid" id="scenGrid">
+        <button class="btn" type="button" data-scen="sunHold">Sun sensor, inertial hold<small>One fixed vector</small></button>
+        <button class="btn" type="button" data-scen="sunSpin">Sun sensor, spinning<small>Rotation helps the bias, not the angle</small></button>
+        <button class="btn" type="button" data-scen="magPolar">Magnetometer, polar orbit<small>The field sweeps around</small></button>
+        <button class="btn" type="button" data-scen="magEq">Magnetometer, equatorial<small>Aligned dipole: field never turns</small></button>
+        <button class="btn" type="button" data-scen="nadir">Horizon sensor, nadir pointing<small>Yaw tied to gyro bias</small></button>
+        <button class="btn" type="button" data-scen="two">Sun + magnetometer<small>Two vectors: TRIAD case</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Sensors <span class="live on" title="Changes apply immediately, without a restart">Live</span></h2>
+      <div class="sensor s-sun">
+        <label class="check"><input type="checkbox" id="onSun"> Sun sensor</label>
+        <span class="state" id="stSun">—</span>
+        <div class="slider"><label class="tag" for="sigSunR"><span class="nc">σ</span>, °</label><input type="range" id="sigSunR" min="-2" max="0.7" step="0.01" aria-label="Sun sensor noise slider"><input type="number" id="sigSunN" min="0.005" step="any" aria-label="Sun sensor noise, degrees"></div>
+      </div>
+      <div class="sensor s-mag">
+        <label class="check"><input type="checkbox" id="onMag"> Magnetometer</label>
+        <span class="state" id="stMag">—</span>
+        <div class="slider"><label class="tag" for="sigMagR"><span class="nc">σ</span>, °</label><input type="range" id="sigMagR" min="-2" max="0.7" step="0.01" aria-label="Magnetometer noise slider"><input type="number" id="sigMagN" min="0.005" step="any" aria-label="Magnetometer noise, degrees"></div>
+      </div>
+      <div class="sensor s-nad">
+        <label class="check"><input type="checkbox" id="onNad"> Horizon sensor</label>
+        <span class="state" id="stNad">—</span>
+        <div class="slider"><label class="tag" for="sigNadR"><span class="nc">σ</span>, °</label><input type="range" id="sigNadR" min="-2" max="0.7" step="0.01" aria-label="Horizon sensor noise slider"><input type="number" id="sigNadN" min="0.005" step="any" aria-label="Horizon sensor noise, degrees"></div>
+      </div>
+      <label class="check" style="--c:var(--sun)"><input type="checkbox" id="chkEcl"> Sun sensor blind in Earth's shadow</label>
+      <p class="note">Each sensor reports a unit vector in body axes once per second. Turn sensors on and off mid-run to see the covariance respond.</p>
+    </section>
+
+    <section class="group">
+      <h2>Attitude motion <span class="live on" title="Changes apply immediately, without a restart">Live</span></h2>
+      <div class="seg full" role="group" aria-label="Attitude mode" id="modeSeg">
+        <button class="btn" type="button" data-mode="inertial">Inertial hold</button>
+        <button class="btn" type="button" data-mode="lvlh">Nadir pointing</button>
+        <button class="btn" type="button" data-mode="spin">Spin</button>
+      </div>
+      <div class="slider" id="spinRow">
+        <label class="tag" for="spinR">Rate, °/s</label>
+        <input type="range" id="spinR" min="0.05" max="5" step="0.05" aria-label="Spin rate slider">
+        <input type="number" id="spinN" min="0" step="any" aria-label="Spin rate, degrees per second">
+      </div>
+      <div class="row" id="spinAxisRow"><span class="lbl">Spin axis</span>
+        <div class="seg" role="group" aria-label="Spin axis" id="axisSeg">
+          <button class="btn" type="button" data-axis="0"><span class="sym">b̂</span><sub class="n">1</sub></button>
+          <button class="btn" type="button" data-axis="1"><span class="sym">b̂</span><sub class="n">2</sub></button>
+          <button class="btn" type="button" data-axis="2"><span class="sym">b̂</span><sub class="n">3</sub></button>
+        </div>
+      </div>
+      <div class="row"><span class="lbl">Slew 90°</span></div>
+      <div class="slew-grid">
+        <button class="btn" type="button" data-slew="0">about <span class="b1"><span class="sym">b̂</span><sub class="n">1</sub></span></button>
+        <button class="btn" type="button" data-slew="1">about <span class="b2"><span class="sym">b̂</span><sub class="n">2</sub></span></button>
+        <button class="btn" type="button" data-slew="2">about <span class="b3"><span class="sym">b̂</span><sub class="n">3</sub></span></button>
+      </div>
+      <p class="note">A slew is a rest-to-rest 90° turn over 2 minutes, added on top of the current mode. Nadir pointing turns the body once per orbit about the orbit normal (<span class="sym">−b̂</span><sub class="n">2</sub>).</p>
+    </section>
+
+    <section class="group">
+      <h2>Orbit and environment <span class="live" title="Changing these restarts the run">Restarts</span></h2>
+      <div class="slider"><label class="tag" for="altR">Alt., km</label><input type="range" id="altR" min="300" max="1500" step="10" aria-label="Altitude slider"><input type="number" id="altN" min="200" max="36000" step="any" aria-label="Altitude, km"></div>
+      <div class="slider"><label class="tag" for="incR">Incl., °</label><input type="range" id="incR" min="0" max="180" step="1" aria-label="Inclination slider"><input type="number" id="incN" min="0" max="180" step="any" aria-label="Inclination, degrees"></div>
+      <div class="slider"><label class="tag" for="betaR">Sun <span class="sym" style="text-transform:none">β</span>, °</label><input type="range" id="betaR" min="-90" max="90" step="1" aria-label="Sun beta angle slider"><input type="number" id="betaN" min="-90" max="90" step="any" aria-label="Sun beta angle, degrees"></div>
+      <div class="slider"><label class="tag" for="tiltR">Dipole tilt, °</label><input type="range" id="tiltR" min="0" max="20" step="0.5" aria-label="Dipole tilt slider"><input type="number" id="tiltN" min="0" max="90" step="any" aria-label="Dipole tilt, degrees"></div>
+      <p class="note"><span class="sym">β</span> is the Sun's elevation above the orbit plane. The magnetic field is a dipole tilted from the spin axis that turns with the Earth (Earth's is about 11°).</p>
+    </section>
+
+    <section class="group">
+      <h2>Gyro and filter <span class="live" title="Changing these restarts the run">Restarts</span></h2>
+      <div class="slider"><label class="tag" for="arwR" title="Angle random walk, °/√h">ARW</label><input type="range" id="arwR" min="-2.5" max="0.5" step="0.01" aria-label="Angle random walk slider"><input type="number" id="arwN" min="0" step="any" aria-label="Angle random walk, degrees per root hour"></div>
+      <div class="slider"><label class="tag" for="rrwR" title="Rate random walk (bias instability), °/h/√h">RRW</label><input type="range" id="rrwR" min="-2.5" max="0.5" step="0.01" aria-label="Rate random walk slider"><input type="number" id="rrwN" min="0" step="any" aria-label="Rate random walk, degrees per hour per root hour"></div>
+      <div class="slider"><label class="tag" for="b0R" title="Initial gyro bias, 1σ, °/h">Bias <span class="nc">σ₀</span></label><input type="range" id="b0R" min="-1" max="2" step="0.01" aria-label="Initial bias sigma slider"><input type="number" id="b0N" min="0.01" step="any" aria-label="Initial bias sigma, degrees per hour"></div>
+      <div class="slider"><label class="tag" for="s0R" title="Initial attitude uncertainty, 1σ per axis, °">Att. <span class="nc">σ₀</span></label><input type="range" id="s0R" min="0.1" max="20" step="0.1" aria-label="Initial attitude sigma slider"><input type="number" id="s0N" min="0.01" max="45" step="any" aria-label="Initial attitude sigma, degrees"></div>
+      <p class="note">ARW in °/√h, RRW in °/h/√h, bias σ₀ in °/h, attitude σ₀ in °. The true initial error and bias are drawn from these, and the filter starts with exactly this covariance.</p>
+      <div class="row"><span class="lbl">Error axes</span>
+        <div class="seg" role="group" aria-label="Attitude error frame" id="frameSeg">
+          <button class="btn" type="button" data-frame="inertial" title="δθ in inertial axes: the null space of H is exactly the reference vector">Inertial</button>
+          <button class="btn" type="button" data-frame="body" title="Standard body-frame MEKF: H is relinearized at a jittering estimate">Body (standard)</button>
+        </div>
+      </div>
+      <p class="note" id="frameNote"></p>
+      <div class="row"><button class="btn" type="button" id="seedBtn">New random draw</button><span class="note" id="seedOut"></span></div>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views" id="views" data-layout="both">
+      <div class="viewport" id="vpO">
+        <canvas id="glO" aria-label="3D view of the orbit, Sun line and magnetic field"></canvas>
+        <div class="labels" id="labelsO"></div>
+        <div class="overlay vtitle">Orbit · ECI</div>
+        <div class="overlay legend" role="group" aria-label="Show or hide in the orbit view">
+          <button class="chip" type="button" data-oshow="sun" style="--sw:var(--sun)" aria-pressed="true"><span class="sw"></span>Sun line</button>
+          <button class="chip" type="button" data-oshow="mag" style="--sw:var(--mag)" aria-pressed="true"><span class="sw"></span>Field and dipole</button>
+          <button class="chip" type="button" data-oshow="nad" style="--sw:var(--nad)" aria-pressed="true"><span class="sw"></span>Nadir</button>
+          <button class="chip" type="button" data-oshow="shadow" style="--sw:var(--muted)" aria-pressed="true"><span class="sw"></span>Earth's shadow (eclipse on)</button>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Orbit view direction">
+            <button class="btn" type="button" data-oview="iso" title="Isometric">Iso</button>
+            <button class="btn" type="button" data-oview="normal" title="Look down the orbit normal">Orbit normal</button>
+            <button class="btn" type="button" data-oview="pole" title="Look down the Earth's spin axis">Pole</button>
+          </div>
+          <button class="btn" type="button" id="fitO">Fit</button>
+        </div>
+        <div class="overlay cap wide" id="capO">Earth radius to scale. Arrows: Sun direction from the centre, field and nadir at the spacecraft.</div>
+      </div>
+      <div class="viewport" id="vpA">
+        <canvas id="glA" aria-label="3D view of the spacecraft attitude, its estimate and the uncertainty"></canvas>
+        <div class="labels" id="labelsA"></div>
+        <div class="overlay vtitle">Attitude · inertial axes</div>
+        <div class="overlay legend" role="group" aria-label="Show or hide in the attitude view">
+          <button class="chip" type="button" data-ashow="truth" style="--sw:var(--hull)" aria-pressed="true"><span class="sw"></span>True body and axes</button>
+          <button class="chip" type="button" data-ashow="est" style="--sw:var(--c1)" aria-pressed="true"><span class="sw"></span>Estimated axes, 3σ cones</button>
+          <button class="chip" type="button" data-ashow="ell" style="--sw:var(--cov)" aria-pressed="true"><span class="sw"></span>Error ellipsoid (shape)</button>
+          <button class="chip" type="button" data-ashow="refs" style="--sw:var(--sun)" aria-pressed="true"><span class="sw"></span>Reference vectors, history</button>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Attitude view direction">
+            <button class="btn" type="button" data-aview="iso" title="Isometric (0)">Iso</button>
+            <button class="btn" type="button" data-aview="sun" title="Look down the Sun line (S)">Down <span class="sym">ŝ</span></button>
+            <button class="btn" type="button" data-aview="weak" title="Look down the least-known axis">Down weakest</button>
+          </div>
+          <div class="seg" role="group" aria-label="Uncertainty magnification" id="magSeg">
+            <button class="btn" type="button" data-mag="1" title="Cones drawn at true 3σ">3σ</button>
+            <button class="btn" type="button" data-mag="10" title="Cones magnified ten times">×10</button>
+          </div>
+          <button class="btn" type="button" id="fitA">Fit</button>
+        </div>
+        <div class="overlay pill" id="pill">—</div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn" title="Restart from t = 0 (R)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="0" max="3.3" step="0.01" aria-label="Simulation speed">
+        <output id="speedOut"></output>
+      </div>
+      <div class="seg" role="group" aria-label="Views shown" id="layoutSeg">
+        <button class="btn" type="button" data-layout="both">Both views</button>
+        <button class="btn" type="button" data-layout="orbit">Orbit</button>
+        <button class="btn" type="button" data-layout="att">Attitude</button>
+      </div>
+      <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span><span class="ecl" id="eclOut"></span></div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">History</span>
+        <div class="seg" role="group" aria-label="Plot" id="plotSeg">
+          <button class="btn" type="button" data-plot="sig">Principal 3σ (log)</button>
+          <button class="btn" type="button" data-plot="att">Attitude error ± 3σ</button>
+          <button class="btn" type="button" data-plot="bias">Gyro bias error ± 3σ</button>
+        </div>
+        <span class="spacer"></span>
+        <span class="hint2">Drag to pan · Scroll to zoom time · Double-click to reset</span>
+        <button class="btn" type="button" id="liveBtn" aria-pressed="true">Live</button>
+        <button class="btn" type="button" id="allBtn">Show all</button>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="Covariance and estimation error versus time"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group regime-card">
+      <h2>What is happening</h2>
+      <div class="rt" id="regTitle">—</div>
+      <div class="rs" id="regSub"></div>
+      <ul class="vruns" id="regList"></ul>
+      <p class="vwatch" id="regWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>Observable</dt><dd>A state is observable if different values of it produce different measurement histories. If two attitudes give identical readings forever, no filter can tell them apart.</dd>
+          <dt>Covariance <span class="sym">P</span></dt><dd>The filter's own estimate of its uncertainty. Its square-root eigenvalues are the 1σ errors along its principal axes.</dd>
+          <dt>Error ellipsoid</dt><dd>The shape of <span class="sym">P</span> for the attitude error, drawn in inertial axes. A cigar means one rotation axis is poorly known.</dd>
+          <dt>3σ cone</dt><dd>Where each body axis could really point, given <span class="sym">P</span>. A long arc means the axis can swing about the weak direction.</dd>
+          <dt>MEKF</dt><dd>Multiplicative extended Kalman filter: it estimates a small rotation error and gyro bias, then folds the correction into the quaternion.</dd>
+          <dt>ARW, RRW</dt><dd>Gyro angle random walk (white rate noise) and rate random walk (slow bias drift).</dd>
+          <dt>NEES</dt><dd>Normalized estimation error squared, <span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span>. Averages 3 for an honest filter; much larger means the filter is overconfident.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Attitude knowledge <span class="unit">deg</span></h2>
+      <table class="tab" id="tabP">
+        <thead><tr><th>Principal axis</th><th><span class="nc">3σ</span></th><th style="text-align:left;padding-left:10px">Points along</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <table class="tab" id="tabA">
+        <thead><tr><th>Body axis</th><th><span class="nc">3σ</span></th><th>Error</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">Principal axes are in inertial space. Error is the true rotation error, which the filter never sees.</p>
+    </section>
+
+    <section class="group">
+      <h2>Gyro bias <span class="unit">°/h</span></h2>
+      <table class="tab" id="tabB">
+        <thead><tr><th>Body axis</th><th><span class="nc">3σ</span></th><th>Error</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="group">
+      <h2>Observability</h2>
+      <p class="note">Information the reference directions have given about each inertial axis over the last orbit, <span class="sym">Σ</span>(<span class="sym">I</span> − <span class="sym">r r</span><sup>T</sup>), before the gyro bias is considered. A zero bar is a direction no measurement has seen.</p>
+      <div class="bars" id="bars"></div>
+      <dl class="kv" id="kvObs"></dl>
+    </section>
+
+    <section class="group">
+      <h2>The math</h2>
+      <div class="eqs">
+        <div><span class="lab">Measurement</span><br><i>b</i> = <i>A</i>(<i>q</i>) <i>r</i> + <i>v</i>,&ensp; <i>v</i> ~ N(0, <i>σ</i><sup>2</sup><i>I</i>)</div>
+        <div><span class="lab">Error and sensitivity</span><br><i>A</i> = <i>Â</i>(<i>I</i> − [<i>δθ</i>×]) &ensp;⇒&ensp; <i>δb</i> = <i>Â</i>[<i>r</i>×] <i>δθ</i></div>
+        <div class="txt">[<span class="sym">r</span>×]<span class="sym">r</span> = 0, so a rotation error along <span class="sym">r</span> changes nothing the sensor reports. One vector gives rank 2.</div>
+        <div><span class="lab">Gyro and error dynamics</span><br><i>ω̃</i> = <i>ω</i> + <i>β</i> + <i>η</i><sub>v</sub>,&ensp; <i>β̇</i> = <i>η</i><sub>u</sub><br><i>δθ̇</i> = −<i>Â</i><sup>T</sup>(<i>Δβ</i> + <i>η</i><sub>v</sub>)</div>
+        <div class="txt">The third angle becomes observable only if <span class="sym">r</span> changes direction in inertial space. Turning the body changes how bias maps into <span class="sym">δθ</span>, which makes the bias observable, but it cannot reveal rotation about a fixed <span class="sym">r</span>.</div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+/* =========================================================
+   Physics: orbit, reference vectors, truth attitude, gyro, MEKF
+   Conventions (Markley & Crassidis): quaternion q = [q1 q2 q3 q4], scalar last.
+   A(q) maps inertial vectors into the body frame. a ⊗ b gives A(a⊗b) = A(a)A(b).
+   ========================================================= */
+const MU = 398600.4418, RE = 6378.137, WE = 7.2921159e-5;   // km³/s², km, rad/s
+const B0 = 30115;                                            // nT, equatorial surface field
+const DEG = Math.PI / 180, ARCH = DEG / 3600;                 // rad, rad per hour unit helper
+
+/* ---------- random numbers (seeded, reproducible) ---------- */
+function makeRng(seed) {
+  let a = seed >>> 0, spare = null;
+  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const n = () => {
+    if (spare !== null) { const s = spare; spare = null; return s; }
+    let x, y, r; do { x = 2 * u() - 1; y = 2 * u() - 1; r = x * x + y * y; } while (r >= 1 || r === 0);
+    const f = Math.sqrt(-2 * Math.log(r) / r); spare = y * f; return x * f;
+  };
+  return { u, n };
+}
+
+/* ---------- 3-vectors and 3×3 matrices (row-major arrays of 9) ---------- */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const nrm = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => { const n = nrm(a) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
+const scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mv = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
+const mtv = (M, v) => [M[0] * v[0] + M[3] * v[1] + M[6] * v[2], M[1] * v[0] + M[4] * v[1] + M[7] * v[2], M[2] * v[0] + M[5] * v[1] + M[8] * v[2]];
+function mm3(A, B) { const C = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return C; }
+const tr3 = (A) => [A[0], A[3], A[6], A[1], A[4], A[7], A[2], A[5], A[8]];
+const skew = (v) => [0, -v[2], v[1], v[2], 0, -v[0], -v[1], v[0], 0];
+function angleBetween(a, b) { return Math.atan2(nrm(cross(a, b)), dot(a, b)); }
+
+/* symmetric 3×3 eigen-decomposition (Jacobi); returns values descending and unit vectors */
+function eigSym3(S) {
+  const a = S.slice(), V = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  for (let sweep = 0; sweep < 30; sweep++) {
+    const off = a[1] * a[1] + a[2] * a[2] + a[5] * a[5];
+    if (off < 1e-30 * (a[0] * a[0] + a[4] * a[4] + a[8] * a[8] + 1e-300)) break;
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      const apq = a[p * 3 + q];
+      if (Math.abs(apq) < 1e-300) continue;
+      const th = (a[q * 3 + q] - a[p * 3 + p]) / (2 * apq);
+      const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < 3; k++) { // rotate columns p,q
+        const akp = a[k * 3 + p], akq = a[k * 3 + q];
+        a[k * 3 + p] = c * akp - s * akq; a[k * 3 + q] = s * akp + c * akq;
+      }
+      for (let k = 0; k < 3; k++) { // rotate rows p,q
+        const apk = a[p * 3 + k], aqk = a[q * 3 + k];
+        a[p * 3 + k] = c * apk - s * aqk; a[q * 3 + k] = s * apk + c * aqk;
+      }
+      for (let k = 0; k < 3; k++) {
+        const vkp = V[k * 3 + p], vkq = V[k * 3 + q];
+        V[k * 3 + p] = c * vkp - s * vkq; V[k * 3 + q] = s * vkp + c * vkq;
+      }
+    }
+  }
+  const idx = [0, 1, 2].sort((i, j) => a[j * 4] - a[i * 4]);
+  return { val: idx.map((i) => a[i * 4]), vec: idx.map((i) => [V[i], V[3 + i], V[6 + i]]) };
+}
+
+/* ---------- quaternions ---------- */
+function qmul(a, b) { // a ⊗ b
+  return [
+    a[3] * b[0] + b[3] * a[0] - (a[1] * b[2] - a[2] * b[1]),
+    a[3] * b[1] + b[3] * a[1] - (a[2] * b[0] - a[0] * b[2]),
+    a[3] * b[2] + b[3] * a[2] - (a[0] * b[1] - a[1] * b[0]),
+    a[3] * b[3] - (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]),
+  ];
+}
+const qinv = (q) => [-q[0], -q[1], -q[2], q[3]];
+const qnorm = (q) => { const n = Math.hypot(q[0], q[1], q[2], q[3]); return [q[0] / n, q[1] / n, q[2] / n, q[3] / n]; };
+function qA(q) { // attitude matrix, inertial → body
+  const [x, y, z, w] = q;
+  return [
+    w * w + x * x - y * y - z * z, 2 * (x * y + z * w), 2 * (x * z - y * w),
+    2 * (x * y - z * w), w * w - x * x + y * y - z * z, 2 * (y * z + x * w),
+    2 * (x * z + y * w), 2 * (y * z - x * w), w * w - x * x - y * y + z * z,
+  ];
+}
+function qFromA(A) { // Shepperd, scalar last, for A(q) above
+  const t = A[0] + A[4] + A[8];
+  const c = [A[0], A[4], A[8], t], i = c.indexOf(Math.max(...c));
+  let q;
+  if (i === 3) q = [A[5] - A[7], A[6] - A[2], A[1] - A[3], 1 + t];
+  else if (i === 0) q = [1 + 2 * A[0] - t, A[1] + A[3], A[2] + A[6], A[5] - A[7]];
+  else if (i === 1) q = [A[1] + A[3], 1 + 2 * A[4] - t, A[5] + A[7], A[6] - A[2]];
+  else q = [A[2] + A[6], A[5] + A[7], 1 + 2 * A[8] - t, A[1] - A[3]];
+  return qnorm(q);
+}
+/* rotation vector φ (body frame) → error quaternion [sin(|φ|/2) φ̂, cos(|φ|/2)] */
+function qFromRotvec(p) {
+  const a = nrm(p); if (a < 1e-12) return [p[0] / 2, p[1] / 2, p[2] / 2, 1];
+  const s = Math.sin(a / 2) / a; return [p[0] * s, p[1] * s, p[2] * s, Math.cos(a / 2)];
+}
+function rotvecFromQ(q) {
+  const s = q[3] < 0 ? -1 : 1, v = [q[0] * s, q[1] * s, q[2] * s], n = nrm(v);
+  if (n < 1e-12) return [2 * v[0], 2 * v[1], 2 * v[2]];
+  const a = 2 * Math.atan2(n, Math.abs(q[3])); return scl(v, a / n);
+}
+/* exact propagation for a body rate ω held over dt: q⁺ = Ω̄(ω) q */
+function qprop(q, w, dt) {
+  const wn = nrm(w);
+  if (wn * dt < 1e-12) return q.slice();
+  const c = Math.cos(0.5 * wn * dt), s = Math.sin(0.5 * wn * dt) / wn;
+  const p = [w[0] * s, w[1] * s, w[2] * s];
+  return qnorm([
+    c * q[0] + p[2] * q[1] - p[1] * q[2] + p[0] * q[3],
+    -p[2] * q[0] + c * q[1] + p[0] * q[2] + p[1] * q[3],
+    p[1] * q[0] - p[0] * q[1] + c * q[2] + p[2] * q[3],
+    -p[0] * q[0] - p[1] * q[1] - p[2] * q[2] + c * q[3],
+  ]);
+}
+
+/* ---------- 6×6 helpers (Float64Array, row-major) ---------- */
+const N6 = 6;
+function mm6(A, B) { const C = new Float64Array(36); for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) { const a = A[i * 6 + k]; if (a === 0) continue; for (let j = 0; j < 6; j++) C[i * 6 + j] += a * B[k * 6 + j]; } return C; }
+function mmT6(A, B) { const C = new Float64Array(36); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { let s = 0; for (let k = 0; k < 6; k++) s += A[i * 6 + k] * B[j * 6 + k]; C[i * 6 + j] = s; } return C; }
+function sym6(P) { for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) { const m = 0.5 * (P[i * 6 + j] + P[j * 6 + i]); P[i * 6 + j] = P[j * 6 + i] = m; } return P; }
+function inv3(M) {
+  const [a, b, c, d, e, f, g, h, i] = M;
+  const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+}
+
+/* ---------- orbit and environment ---------- */
+function orbitOf(altKm, incDeg) {
+  const a = RE + altKm, n = Math.sqrt(MU / (a * a * a)), i = incDeg * DEG;
+  return { a, n, i, T: 2 * Math.PI / n, h: [0, -Math.sin(i), Math.cos(i)] };
+}
+function orbitPos(O, t) { // RAAN = 0, circular, argument of latitude u = n t
+  const u = O.n * t, cu = Math.cos(u), su = Math.sin(u), ci = Math.cos(O.i), si = Math.sin(O.i);
+  return { r: [O.a * cu, O.a * ci * su, O.a * si * su], rhat: [cu, ci * su, si * su], vhat: [-su, ci * cu, si * cu], u };
+}
+/* Sun at angle β above the orbit plane, its in-plane projection along the ascending node */
+function sunDir(O, betaDeg) { const b = betaDeg * DEG; return unit(add(scl([1, 0, 0], Math.cos(b)), scl(O.h, Math.sin(b)))); }
+/* tilted dipole that turns with the Earth; m̂ points toward the southern geomagnetic pole */
+function dipoleAxis(t, tiltDeg) {
+  const lam = -72 * DEG + WE * t, th = tiltDeg * DEG;
+  return [-Math.sin(th) * Math.cos(lam), -Math.sin(th) * Math.sin(lam), -Math.cos(th)];
+}
+function magField(r, t, tiltDeg) { // nT, inertial
+  const m = dipoleAxis(t, tiltDeg), rn = nrm(r), rh = scl(r, 1 / rn), k = B0 * Math.pow(RE / rn, 3);
+  return scl(sub(scl(rh, 3 * dot(m, rh)), m), k);
+}
+function inEclipse(r, s) { const p = dot(r, s); if (p > 0) return false; return nrm(sub(r, scl(s, p))) < RE; }
+function lvlhA(pos) { // body x along-track, y = −orbit normal, z = nadir
+  const z = scl(pos.rhat, -1), y = unit(cross(z, pos.vhat)), x = cross(y, z);
+  return [x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]];
+}
+
+/* ---------- the simulation ---------- */
+const SENSORS = ['sun', 'mag', 'nad'];
+const SENSOR_NAME = { sun: 'Sun sensor', mag: 'Magnetometer', nad: 'Horizon sensor' };
+const REF_NAME = { sun: 'Sun line', mag: 'magnetic field', nad: 'nadir' };
+
+function createSim(cfg) {
+  /* cfg: alt, inc, beta, tilt, seed, sig0 (deg), arw (deg/√h), rrw (deg/h/√h), bias0 (deg/h), mode, spinRate (deg/s), spinAxis, sensors {sun:{on,sig}, ...}, eclipse */
+  const O = orbitOf(cfg.alt, cfg.inc), sHat = sunDir(O, cfg.beta);
+  const rng = makeRng(cfg.seed);
+  const sv = cfg.arw * DEG / 60;               // ARW deg/√h → rad/√s
+  const su = cfg.rrw * DEG / 3600 / 60;         // RRW deg/h/√h → rad/s^1.5
+  const s0 = cfg.sig0 * DEG, sb0 = cfg.bias0 * ARCH;
+  const pos0 = orbitPos(O, 0);
+  const q = qFromA(lvlhA(pos0));
+  const err0 = [s0 * rng.n(), s0 * rng.n(), s0 * rng.n()];
+  const qh = qmul(qinv(qFromRotvec(err0)), q);   // q = δq ⊗ q̂  →  q̂ = δq⁻¹ ⊗ q
+  const P = new Float64Array(36);
+  for (let i = 0; i < 3; i++) { P[i * 7] = s0 * s0; P[(i + 3) * 7] = sb0 * sb0; }
+  const S = {
+    cfg, O, sHat, rng, sv, su, t: 0, q, qh, P,
+    beta: [sb0 * rng.n(), sb0 * rng.n(), sb0 * rng.n()], bh: [0, 0, 0],
+    slews: [], info: [0, 0, 0, 0, 0, 0, 0, 0, 0], infoW: 0,
+    last: { meas: {}, pos: pos0, ecl: false, refs: {} },
+    nUpd: { sun: 0, mag: 0, nad: 0 },
+  };
+  S.env = (t) => {
+    const pos = orbitPos(O, t);
+    const refs = { sun: sHat, mag: unit(magField(pos.r, t, cfg.tilt)), nad: scl(pos.rhat, -1) };
+    return { pos, refs, ecl: inEclipse(pos.r, sHat), B: magField(pos.r, t, cfg.tilt) };
+  };
+  const e0 = S.env(0);
+  S.last = { meas: {}, pos: e0.pos, ecl: e0.ecl, refs: e0.refs, B: e0.B };
+  return S;
+}
+
+/* body rate of the truth at time t (rad/s) */
+function truthRate(S, t, q) {
+  const c = S.cfg; let w;
+  if (c.mode === 'lvlh') w = mv(qA(q), scl(S.O.h, S.O.n));
+  else if (c.mode === 'spin') { w = [0, 0, 0]; w[c.spinAxis] = c.spinRate * DEG; }
+  else w = [0, 0, 0];
+  for (const sl of S.slews) {
+    const x = (t - sl.t0) / sl.T;
+    if (x >= 0 && x <= 1) w = add(w, scl(sl.axis, (sl.ang / sl.T) * (1 - Math.cos(2 * Math.PI * x))));
+  }
+  return w;
+}
+function slewActive(S) { return S.slews.some((sl) => S.t >= sl.t0 && S.t <= sl.t0 + sl.T); }
+
+/* one filter cycle of length dt: truth, gyro, propagate, measure, update */
+function step(S, dt) {
+  const c = S.cfg, rng = S.rng;
+  // truth: rate at the midpoint, bias random walk
+  const wTrue = truthRate(S, S.t + 0.5 * dt, S.q);
+  const bOld = S.beta;
+  const bNew = add(bOld, [S.su * Math.sqrt(dt) * rng.n(), S.su * Math.sqrt(dt) * rng.n(), S.su * Math.sqrt(dt) * rng.n()]);
+  const sn = Math.sqrt(S.sv * S.sv / dt + S.su * S.su * dt / 12);
+  const wm = add(add(wTrue, scl(add(bOld, bNew), 0.5)), [sn * rng.n(), sn * rng.n(), sn * rng.n()]);
+  S.q = qprop(S.q, wTrue, dt); S.beta = bNew;
+
+  // filter propagation. Two error definitions:
+  //   body     (standard MEKF):  A = (I − [δα×]) Â,  δα in body axes
+  //   inertial (invariant form): A = Â (I − [δθ×]),  δθ = Âᵀ δα in inertial axes
+  const we = sub(wm, S.bh), wn = nrm(we);
+  const A0t = tr3(qA(S.qh));
+  S.qh = qprop(S.qh, we, dt);
+  const W = skew(we), W2 = mm3(W, W);
+  let c1, c2, c3;
+  if (wn * dt > 1e-6) {
+    const s = Math.sin(wn * dt), co = Math.cos(wn * dt);
+    c1 = s / wn; c2 = (1 - co) / (wn * wn); c3 = (wn * dt - s) / (wn * wn * wn);
+  } else { c1 = dt; c2 = dt * dt / 2; c3 = dt * dt * dt / 6; }
+  const inertial = c.errFrame !== 'body';
+  const Phi = new Float64Array(36);
+  if (inertial) {
+    // Φ11 = I,  Φ12 = −Â₀ᵀ ∫₀^Δt exp([ω̂×]τ) dτ
+    const J = new Array(9);
+    for (let i = 0; i < 9; i++) J[i] = (i % 4 === 0 ? dt : 0) + W[i] * c2 + W2[i] * c3;
+    const M = mm3(A0t, J);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      Phi[i * 6 + j] = i === j ? 1 : 0;
+      Phi[i * 6 + j + 3] = -M[i * 3 + j];
+      Phi[(i + 3) * 6 + j + 3] = i === j ? 1 : 0;
+    }
+  } else {
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const I = i === j ? 1 : 0;
+      Phi[i * 6 + j] = I - W[i * 3 + j] * c1 + W2[i * 3 + j] * c2;
+      Phi[i * 6 + j + 3] = -I * dt + W[i * 3 + j] * c2 - W2[i * 3 + j] * c3;
+      Phi[(i + 3) * 6 + j + 3] = I;
+    }
+  }
+  let P = mmT6(mm6(Phi, S.P), Phi);
+  const qa = S.sv * S.sv * dt + S.su * S.su * dt * dt * dt / 3, qb = -S.su * S.su * dt * dt / 2, qc = S.su * S.su * dt;
+  const Am = inertial ? tr3(qA(S.qh)) : [1, 0, 0, 0, 1, 0, 0, 0, 1];   // maps body noise into the error axes
+  for (let i = 0; i < 3; i++) {
+    P[i * 7] += qa; P[(i + 3) * 7] += qc;
+    for (let j = 0; j < 3; j++) { P[i * 6 + j + 3] += qb * Am[i * 3 + j]; P[(j + 3) * 6 + i] += qb * Am[i * 3 + j]; }
+  }
+  S.t += dt;
+
+  // measurements
+  const env = S.env(S.t);
+  const A = qA(S.q);
+  const meas = {};
+  for (const k of SENSORS) {
+    const sc = c.sensors[k];
+    if (!sc.on) continue;
+    if (k === 'sun' && c.eclipse && env.ecl) continue;
+    const r = env.refs[k], sig = sc.sig * DEG;
+    const bTrue = mv(A, r);
+    const y = unit(add(bTrue, [sig * rng.n(), sig * rng.n(), sig * rng.n()]));
+    meas[k] = { r, y, sig };
+  }
+  let dx = new Float64Array(6);
+  const Ah = qA(S.qh);
+  for (const k in meas) {
+    const { r, y, sig } = meas[k];
+    const h = mv(Ah, r);
+    const Hs = inertial ? mm3(Ah, skew(r)) : skew(h);   // H = [ Â[r×] 0 ]  or  [ [ĥ×] 0 ]
+    // PHᵀ (6×3)
+    const PHt = new Float64Array(18);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
+      let s = 0; for (let m = 0; m < 3; m++) s += P[i * 6 + m] * Hs[j * 3 + m]; PHt[i * 3 + j] = s;
+    }
+    const Sm = new Array(9);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      let s = 0; for (let m = 0; m < 3; m++) s += Hs[i * 3 + m] * PHt[m * 3 + j]; Sm[i * 3 + j] = s + (i === j ? sig * sig : 0);
+    }
+    const Si = inv3(Sm);
+    const K = new Float64Array(18);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { let s = 0; for (let m = 0; m < 3; m++) s += PHt[i * 3 + m] * Si[m * 3 + j]; K[i * 3 + j] = s; }
+    // residual against the current (post previous update) estimate
+    const res2 = sub(y, add(h, mv(Hs, [dx[0], dx[1], dx[2]])));
+    // dx += K (y − ĥ − H dx)
+    for (let i = 0; i < 6; i++) dx[i] += K[i * 3] * res2[0] + K[i * 3 + 1] * res2[1] + K[i * 3 + 2] * res2[2];
+    // Joseph form: (I − KH) P (I − KH)ᵀ + K R Kᵀ
+    const IKH = new Float64Array(36);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      let s = i === j ? 1 : 0;
+      if (j < 3) for (let m = 0; m < 3; m++) s -= K[i * 3 + m] * Hs[m * 3 + j];
+      IKH[i * 6 + j] = s;
+    }
+    P = mmT6(mm6(IKH, P), IKH);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      let s = 0; for (let m = 0; m < 3; m++) s += K[i * 3 + m] * K[j * 3 + m]; P[i * 6 + j] += sig * sig * s;
+    }
+    S.nUpd[k]++;
+  }
+  // reset: q̂ ← q̂ + ½ Ξ(q̂) δα, β̂ ← β̂ + Δβ
+  if (Object.keys(meas).length) {
+    const da = inertial ? mv(Ah, [dx[0], dx[1], dx[2]]) : [dx[0], dx[1], dx[2]];
+    S.qh = qnorm(qmul(qFromRotvec(da), S.qh));
+    S.bh = add(S.bh, [dx[3], dx[4], dx[5]]);
+  }
+  S.P = sym6(P);
+
+  // geometric information about attitude from the reference directions (inertial)
+  const f = Math.exp(-dt / S.O.T);
+  for (let i = 0; i < 9; i++) S.info[i] *= f;
+  S.infoW = S.infoW * f;
+  for (const k in meas) {
+    const r = meas[k].r;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) S.info[i * 3 + j] += dt * ((i === j ? 1 : 0) - r[i] * r[j]);
+  }
+  S.infoW += dt;
+  S.last = { meas, pos: env.pos, ecl: env.ecl, refs: env.refs, B: env.B };
+}
+
+/* derived quantities for the display */
+function analyze(S) {
+  const Ah = qA(S.qh);
+  const P11 = [S.P[0], S.P[1], S.P[2], S.P[6], S.P[7], S.P[8], S.P[12], S.P[13], S.P[14]];
+  const inertial = S.cfg.errFrame !== 'body';
+  const Pa = inertial ? mm3(mm3(Ah, P11), tr3(Ah)) : P11;         // body axes
+  const PaI = inertial ? P11 : mm3(mm3(tr3(Ah), P11), Ah);         // inertial axes
+  const eg = eigSym3(PaI);
+  const sigA = [Math.sqrt(Pa[0]), Math.sqrt(Pa[4]), Math.sqrt(Pa[8])];
+  const sigB = [Math.sqrt(S.P[21]), Math.sqrt(S.P[28]), Math.sqrt(S.P[35])];
+  const dq = qmul(S.q, qinv(S.qh));
+  const errA = rotvecFromQ(dq);                           // body-frame error (truth relative to estimate)
+  const errB = sub(S.beta, S.bh);
+  const ig = S.infoW > 0 ? eigSym3(S.info.map((x) => x / S.infoW)) : { val: [0, 0, 0], vec: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+  // NEES for attitude
+  let nees = NaN;
+  try { const Pi = inv3(Pa); nees = dot(errA, mv(Pi, errA)); } catch (e) { /* singular */ }
+  return { Ah, Pa, PaI, eg, sigA, sigB, errA, errB, ig, nees, sigP: eg.val.map((v) => Math.sqrt(Math.max(v, 0))) };
+}
+
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d);
+}
+function fs(x, d) {
+  if (!isFinite(x)) return '—';
+  const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x;
+  return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d);
+}
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x)));
+  let m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 3) {
+  if (x === Infinity) return '∞';
+  if (!isFinite(x)) return '—';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-3) return sci(x, 1);
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a)));
+  return fx(x, Math.min(d, 5));
+}
+/* signed, significant-figure format with a figure space for alignment */
+const fgs = (x, sig = 3) => (x < 0 ? '' : FIG) + fg(x, sig);
+/* error column: decimals follow the size of the 3σ next to it */
+function fpair(e, s3) { const d = clamp(2 - Math.floor(Math.log10(Math.max(s3, 1e-6))), 0, 4); return fs(e, d); }
+const fin = (v) => (Number.isFinite(v) ? String(+v.toPrecision(4)) : '');
+function hms(t) {
+  t = Math.max(0, Math.floor(t));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  return (h ? h + ' h ' : '') + String(m).padStart(h ? 2 : 1, '0') + ' m ' + String(s).padStart(2, '0') + ' s';
+}
+const R2D = 180 / Math.PI;
+const SENSOR_COLOR = { sun: 'sun', mag: 'mag', nad: 'nad' };
+const REF_SYM = { sun: 'ŝ', mag: 'B̂', nad: 'n̂' };
+
+/* =========================================================
+   State
+   ========================================================= */
+const DEFAULTS = {
+  alt: 500, inc: 45, beta: 30, tilt: 11, seed: 1,
+  sig0: 5, arw: 0.15, rrw: 0.1, bias0: 10,
+  mode: 'inertial', spinRate: 1, spinAxis: 0, eclipse: false, errFrame: 'inertial',
+  sensors: { sun: { on: true, sig: 0.1 }, mag: { on: false, sig: 1 }, nad: { on: false, sig: 0.2 } },
+};
+const U = {
+  cfg: JSON.parse(JSON.stringify(DEFAULTS)),
+  playing: !reduceMotion, speedLog: 2, layout: 'both', plot: 'sig', mag: 1, scen: 'sunHold',
+  oshow: { sun: true, mag: true, nad: true, shadow: true },
+  ashow: { truth: true, est: true, ell: true, refs: true },
+};
+const SCEN = {
+  sunHold: {
+    set: { inc: 45, beta: 30, tilt: 11, mode: 'inertial', eclipse: false, sensors: { sun: 1, mag: 0, nad: 0 } },
+    watch: 'Look down the Sun line (S): the 3σ cones on the other two axes stretch into arcs around ŝ while the axis nearest the Sun stays tight. Then switch on the magnetometer mid-run.',
+  },
+  sunSpin: {
+    set: { inc: 45, beta: 30, tilt: 11, mode: 'spin', spinRate: 1, spinAxis: 0, eclipse: false, sensors: { sun: 1, mag: 0, nad: 0 } },
+    watch: 'Compare with inertial hold: the gyro-bias 3σ collapses on all three axes, so the Sun-line 3σ now creeps up like √t instead of climbing in a straight line. It still never comes down.',
+  },
+  magPolar: {
+    set: { inc: 90, beta: 30, tilt: 11, mode: 'inertial', eclipse: false, sensors: { sun: 0, mag: 1, nad: 0 } },
+    watch: 'Watch the blue history dots trace a loop on the sphere as the field direction turns twice per orbit. The weak axis follows the field until the loop has enough spread, then the ellipsoid rounds out.',
+  },
+  magEq: {
+    set: { inc: 0, beta: 30, tilt: 0, mode: 'inertial', eclipse: false, sensors: { sun: 0, mag: 1, nad: 0 } },
+    watch: 'With the dipole aligned to the spin axis, the field at the equator always points north, so rotation about the pole is never seen. Raise the dipole tilt or the inclination and restart.',
+  },
+  nadir: {
+    set: { inc: 45, beta: 30, tilt: 11, mode: 'lvlh', eclipse: false, sensors: { sun: 0, mag: 0, nad: 1 } },
+    watch: 'Nadir sweeps the whole orbit plane, yet yaw (about b̂₃) stays near 3σ_bias ÷ n: a yaw error looks just like a roll-gyro bias. Command a slew about b̂₁ and watch yaw and the b̂₁ bias collapse together.',
+  },
+  two: {
+    set: { inc: 45, beta: 30, tilt: 11, mode: 'inertial', eclipse: false, sensors: { sun: 1, mag: 1, nad: 0 } },
+    watch: 'Two non-parallel vectors fix all three angles at every instant. Turn the eclipse on: in shadow the filter falls back to the magnetometer alone, and the weak axis jumps to the field line.',
+  },
+};
+
+let SIM = null;
+let COL = {};
+let HAS3D = true;
+
+/* history buffers */
+const HCAP = 12000;
+const Ht = new Float64Array(HCAP);
+const HsP = [0, 1, 2].map(() => new Float32Array(HCAP));
+const HsA = [0, 1, 2].map(() => new Float32Array(HCAP));
+const HeA = [0, 1, 2].map(() => new Float32Array(HCAP));
+const HsB = [0, 1, 2].map(() => new Float32Array(HCAP));
+const HeB = [0, 1, 2].map(() => new Float32Array(HCAP));
+const Hf = new Uint8Array(HCAP);
+let hN = 0, hDt = 2, hNext = 0;
+const H_ALL = [HsP, HsA, HeA, HsB, HeB].flat().concat([Hf]);
+
+/* reference-direction traces for the attitude view (inertial unit vectors) */
+const TRC = 1500, TRC_DT = 20;
+const TR = { sun: { v: new Float32Array(TRC * 3), t: new Float64Array(TRC), n: 0, i: 0 }, mag: { v: new Float32Array(TRC * 3), t: new Float64Array(TRC), n: 0, i: 0 }, nad: { v: new Float32Array(TRC * 3), t: new Float64Array(TRC), n: 0, i: 0 } };
+let trNext = 0, trDirty = true;
+let neesAvg = NaN, AN = null, simAcc = 0;
+
+/* =========================================================
+   Simulation driver
+   ========================================================= */
+function rebuild() {
+  SIM = createSim(U.cfg);
+  hN = 0; hDt = 2; hNext = 0; trNext = 0; simAcc = 0; neesAvg = NaN;
+  for (const k of SENSORS) { TR[k].n = 0; TR[k].i = 0; }
+  trDirty = true;
+  record();
+  AN = analyze(SIM);
+  PL.follow = true; PL.win = Math.max(2 * SIM.O.T, 600);
+  el('liveBtn').setAttribute('aria-pressed', 'true');
+  if (G_O) buildOrbitStatic();
+  updateReadouts();
+  drawPlot();
+}
+function record() {
+  if (hN >= HCAP) { // keep the whole run: drop every other sample, double the interval
+    let j = 0;
+    for (let i = 0; i < hN; i += 2, j++) for (const a of H_ALL) a[j] = a[i];
+    for (let i = 0, j2 = 0; i < hN; i += 2, j2++) Ht[j2] = Ht[i];
+    hN = j; hDt *= 2;
+  }
+  const a = analyze(SIM);
+  Ht[hN] = SIM.t;
+  for (let k = 0; k < 3; k++) {
+    HsP[k][hN] = 3 * a.sigP[k] * R2D;
+    HsA[k][hN] = 3 * a.sigA[k] * R2D; HeA[k][hN] = a.errA[k] * R2D;
+    HsB[k][hN] = 3 * a.sigB[k] / ARCH; HeB[k][hN] = a.errB[k] / ARCH;
+  }
+  const m = SIM.last.meas;
+  Hf[hN] = (m.sun ? 1 : 0) | (m.mag ? 2 : 0) | (m.nad ? 4 : 0) | (SIM.last.ecl && SIM.cfg.eclipse ? 8 : 0) | (slewActive(SIM) ? 16 : 0);
+  hN++;
+  if (isFinite(a.nees)) { const f = Math.exp(-hDt / 900); neesAvg = isFinite(neesAvg) ? neesAvg * f + a.nees * (1 - f) : a.nees; }
+}
+function sampleTraces() {
+  for (const k of SENSORS) {
+    if (!SIM.last.meas[k]) continue;
+    const r = SIM.last.meas[k].r, T = TR[k];
+    T.v[T.i * 3] = r[0]; T.v[T.i * 3 + 1] = r[1]; T.v[T.i * 3 + 2] = r[2]; T.t[T.i] = SIM.t;
+    T.i = (T.i + 1) % TRC; T.n = Math.min(T.n + 1, TRC);
+  }
+  trDirty = true;
+}
+function advance(simDt) {
+  simAcc += simDt;
+  let steps = 0;
+  const cap = 6000;
+  while (simAcc >= 1 && steps < cap) {
+    step(SIM, 1); simAcc -= 1; steps++;
+    if (SIM.t >= hNext) { record(); hNext = SIM.t + hDt; }
+    if (SIM.t >= trNext) { sampleTraces(); trNext = SIM.t + TRC_DT; }
+  }
+  if (steps >= cap) simAcc = 0;
+  if (steps) AN = analyze(SIM);
+}
+function addSlew(axis) {
+  const ax = [0, 0, 0]; ax[axis] = 1;
+  const busy = SIM.slews.filter((s) => SIM.t < s.t0 + s.T);
+  const t0 = busy.length ? Math.max(...busy.map((s) => s.t0 + s.T)) : SIM.t;
+  SIM.slews.push({ t0, T: 120, axis: ax, ang: Math.PI / 2 });
+}
+
+/* sweep of a sensor's reference direction over the last orbit, degrees */
+function sweepDeg(k) {
+  const T = TR[k]; if (T.n < 2 || !SIM.last.refs) return 0;
+  const cur = SIM.last.refs[k], t0 = SIM.t - SIM.O.T;
+  let mx = 0;
+  for (let j = 0; j < T.n; j++) {
+    if (T.t[j] < t0) continue;
+    const v = [T.v[j * 3], T.v[j * 3 + 1], T.v[j * 3 + 2]];
+    mx = Math.max(mx, angleBetween(v, cur));
+  }
+  return mx * R2D;
+}
+/* name a direction in inertial space */
+function nameDir(v) {
+  const cands = [];
+  const m = SIM.cfg.sensors, refs = SIM.last.refs || SIM.env(SIM.t).refs;
+  for (const k of SENSORS) if (m[k].on) cands.push({ n: REF_NAME[k], v: refs[k], sym: REF_SYM[k] });
+  cands.push({ n: 'orbit normal', v: SIM.O.h, sym: 'ĥ' });
+  cands.push({ n: "Earth's spin axis", v: [0, 0, 1], sym: 'ẑ' });
+  let best = null;
+  for (const c of cands) {
+    const a = angleBetween(v, c.v), a2 = Math.min(a, Math.PI - a) * R2D;
+    if (!best || a2 < best.a) best = { ...c, a: a2 };
+  }
+  return best;
+}
+function lineAngle(v, r) { const a = angleBetween(v, r); return Math.min(a, Math.PI - a) * R2D; }
+
+/* =========================================================
+   3D scenes
+   ========================================================= */
+let G_O = null, G_A = null;
+const HAS_T = !!(window.THREE && THREE.OrbitControls);
+const Y_AXIS = HAS_T ? new THREE.Vector3(0, 1, 0) : null;
+const tmpV = HAS_T ? new THREE.Vector3() : null;
+const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+
+function makeView(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
+  cam.up.set(0, 0, 1); cam.position.set(5, 4, 3);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12;
+  controls.screenSpacePanning = true; controls.rotateSpeed = 0.9; controls.zoomSpeed = 1.1;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.6);
+  const light = new THREE.DirectionalLight(0xffffff, 0.65);
+  scene.add(hemi, light, light.target);
+  return { renderer, scene, cam, controls, hemi, light, canvas, W: 1, H: 1 };
+}
+const cylGeo = HAS_T ? new THREE.CylinderGeometry(1, 1, 1, 16, 1).translate(0, 0.5, 0) : null;
+const coneGeo = HAS_T ? new THREE.ConeGeometry(1, 1, 24, 1).translate(0, -0.5, 0) : null;
+function makeArrow(scene, mat) {
+  const shaft = new THREE.Mesh(cylGeo, mat), head = new THREE.Mesh(coneGeo, mat);
+  const g = new THREE.Group(); g.add(shaft, head); scene.add(g);
+  return {
+    g, mat,
+    set(from, dir, len, r) {
+      const hl = Math.min(len * 0.35, r * 7), hr = r * 2.6;
+      g.position.set(from[0], from[1], from[2]);
+      g.quaternion.setFromUnitVectors(Y_AXIS, tmpV.set(dir[0], dir[1], dir[2]).normalize());
+      shaft.scale.set(r, Math.max(len - hl, 1e-4), r);
+      head.scale.set(hr, hl, hr); head.position.set(0, len, 0);
+    },
+  };
+}
+function gratGeometry(rad, latStep, lonStep) {
+  const pts = [], seg = 96;
+  for (let lat = -90 + latStep; lat < 90; lat += latStep) {
+    const z = Math.sin(lat * DEG) * rad, rr = Math.cos(lat * DEG) * rad;
+    for (let i = 0; i < seg; i++) {
+      const a0 = TAU * i / seg, a1 = TAU * (i + 1) / seg;
+      pts.push(rr * Math.cos(a0), rr * Math.sin(a0), z, rr * Math.cos(a1), rr * Math.sin(a1), z);
+    }
+  }
+  for (let lon = 0; lon < 360; lon += lonStep) {
+    const c = Math.cos(lon * DEG), s = Math.sin(lon * DEG);
+    for (let i = 0; i < seg / 2; i++) {
+      const p0 = -Math.PI / 2 + Math.PI * i / (seg / 2), p1 = -Math.PI / 2 + Math.PI * (i + 1) / (seg / 2);
+      pts.push(rad * Math.cos(p0) * c, rad * Math.cos(p0) * s, rad * Math.sin(p0), rad * Math.cos(p1) * c, rad * Math.cos(p1) * s, rad * Math.sin(p1));
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return g;
+}
+function lineGeo(n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return g; }
+
+/* ---------- orbit view ---------- */
+function initOrbit() {
+  const V = makeView(el('glO'));
+  const { scene } = V;
+  V.earthMat = new THREE.MeshPhongMaterial({ shininess: 8 });
+  V.earth = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), V.earthMat);
+  V.earthGroup = new THREE.Group();
+  V.gratMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 });
+  V.grat = new THREE.LineSegments(gratGeometry(1.002, 30, 30), V.gratMat);
+  V.earthGroup.add(V.earth, V.grat); scene.add(V.earthGroup);
+  V.poleMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.6 });
+  V.pole = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -1.35), new THREE.Vector3(0, 0, 1.35)]), V.poleMat);
+  scene.add(V.pole);
+  V.orbitMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.8 });
+  V.orbit = new THREE.LineLoop(lineGeo(256), V.orbitMat); scene.add(V.orbit);
+  V.scMat = new THREE.MeshPhongMaterial({ shininess: 40 });
+  V.sc = new THREE.Mesh(new THREE.SphereGeometry(0.035, 20, 14), V.scMat); scene.add(V.sc);
+  V.sunMat = new THREE.MeshPhongMaterial({ shininess: 40, transparent: true });
+  V.magMat = new THREE.MeshPhongMaterial({ shininess: 40, transparent: true });
+  V.nadMat = new THREE.MeshPhongMaterial({ shininess: 40, transparent: true });
+  V.sunArrow = makeArrow(scene, V.sunMat); V.magArrow = makeArrow(scene, V.magMat); V.nadArrow = makeArrow(scene, V.nadMat);
+  V.dipMat = new THREE.LineDashedMaterial({ dashSize: 0.06, gapSize: 0.04, transparent: true, opacity: 0.9 });
+  V.dip = new THREE.Line(lineGeo(2), V.dipMat); scene.add(V.dip);
+  V.shadowMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+  const sg = new THREE.CylinderGeometry(1, 1, 4, 48, 1, true); sg.translate(0, 2, 0);
+  V.shadow = new THREE.Mesh(sg, V.shadowMat); V.shadow.renderOrder = 5; scene.add(V.shadow);
+  V.labels = mkLabels(el('labelsO'), [
+    { id: 'sun', html: '<span class="sym">ŝ</span> Sun', c: 'var(--sun)' },
+    { id: 'mag', html: '<span class="sym">B</span>', c: 'var(--mag)' },
+    { id: 'nad', html: '<span class="sym">n̂</span>', c: 'var(--nad)' },
+    { id: 'z', html: '<span class="sym">ẑ</span>', c: 'var(--muted)' },
+  ]);
+  return V;
+}
+function buildOrbitStatic() {
+  const V = G_O, O = SIM.O, p = V.orbit.geometry.attributes.position;
+  for (let i = 0; i < 256; i++) { const pos = orbitPos(O, O.T * i / 256); p.setXYZ(i, pos.r[0] / RE, pos.r[1] / RE, pos.r[2] / RE); }
+  p.needsUpdate = true; V.orbit.geometry.computeBoundingSphere();
+  const s = SIM.sHat;
+  V.shadow.quaternion.setFromUnitVectors(Y_AXIS, V3(scl(s, -1)));
+  V.light.position.set(s[0] * 10, s[1] * 10, s[2] * 10);
+}
+function updateOrbit() {
+  const V = G_O, env = SIM.last, pos = env.pos, rs = scl(pos.r, 1 / RE), c = SIM.cfg.sensors;
+  V.sc.position.set(rs[0], rs[1], rs[2]);
+  V.earthGroup.rotation.z = -72 * DEG + WE * SIM.t;
+  const s = SIM.sHat;
+  V.sunArrow.g.visible = U.oshow.sun;
+  V.sunArrow.set(scl(s, 1.04), s, 0.95, 0.012);
+  V.sunMat.opacity = c.sun.on ? (env.ecl && SIM.cfg.eclipse ? 0.35 : 1) : 0.3;
+  const bh = unit(env.B || [0, 0, 1]);
+  V.magArrow.g.visible = U.oshow.mag; V.dip.visible = U.oshow.mag;
+  V.magArrow.set(rs, bh, 0.42, 0.009); V.magMat.opacity = c.mag.on ? 1 : 0.3;
+  const m = dipoleAxis(SIM.t, SIM.cfg.tilt), dp = V.dip.geometry.attributes.position;
+  dp.setXYZ(0, -1.45 * m[0], -1.45 * m[1], -1.45 * m[2]); dp.setXYZ(1, 1.45 * m[0], 1.45 * m[1], 1.45 * m[2]);
+  dp.needsUpdate = true; V.dip.computeLineDistances();
+  V.nadArrow.g.visible = U.oshow.nad;
+  V.nadArrow.set(rs, scl(pos.rhat, -1), 0.3, 0.009); V.nadMat.opacity = c.nad.on ? 1 : 0.3;
+  V.shadow.visible = U.oshow.shadow && SIM.cfg.eclipse;
+  V.shadowMat.opacity = COL.dark ? 0.16 : 0.08;
+  placeLabels(V, {
+    sun: U.oshow.sun && scl(s, 2.12), mag: U.oshow.mag && add(rs, scl(bh, 0.5)),
+    nad: U.oshow.nad && add(rs, scl(pos.rhat, -0.4)), z: [0, 0, 1.45],
+  });
+}
+
+/* ---------- attitude view ---------- */
+const ELL_N = 96;
+function initAtt() {
+  const V = makeView(el('glA'));
+  const { scene } = V;
+  V.gratMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false });
+  scene.add(new THREE.LineSegments(gratGeometry(1, 30, 30), V.gratMat));
+  // spacecraft
+  V.body = new THREE.Group();
+  V.hullMat = new THREE.MeshPhongMaterial({ shininess: 30 });
+  V.solarMat = new THREE.MeshPhongMaterial({ shininess: 60, side: THREE.DoubleSide });
+  V.edgeMat = new THREE.LineBasicMaterial();
+  const box = new THREE.BoxGeometry(0.26, 0.26, 0.32);
+  const hull = new THREE.Mesh(box, V.hullMat);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), V.edgeMat);
+  const pg = new THREE.BoxGeometry(0.22, 0.36, 0.008);
+  const p1 = new THREE.Mesh(pg, V.solarMat); p1.position.set(0, 0.33, 0.08);
+  const p2 = new THREE.Mesh(pg, V.solarMat); p2.position.set(0, -0.33, 0.08);
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.66, 8), V.hullMat); boom.position.set(0, 0, 0.08);
+  V.body.add(hull, edges, p1, p2, boom); scene.add(V.body);
+  // true axes, estimated axes, 3σ cones
+  V.axMats = [0, 1, 2].map(() => new THREE.MeshPhongMaterial({ shininess: 50 }));
+  V.ax = V.axMats.map((m) => makeArrow(scene, m));
+  V.estMats = [0, 1, 2].map(() => new THREE.LineDashedMaterial({ dashSize: 0.04, gapSize: 0.03 }));
+  V.est = V.estMats.map((m) => { const l = new THREE.Line(lineGeo(2), m); scene.add(l); return l; });
+  V.tipMats = [0, 1, 2].map(() => new THREE.MeshBasicMaterial());
+  V.tips = V.tipMats.map((m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.018, 14, 10), m); scene.add(s); return s; });
+  V.loopMats = [0, 1, 2].map(() => new THREE.LineBasicMaterial());
+  V.fanMats = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+  V.loops = []; V.fans = [];
+  const fanIdx = []; for (let j = 0; j < ELL_N; j++) fanIdx.push(0, 1 + j, 1 + ((j + 1) % ELL_N));
+  for (let i = 0; i < 3; i++) {
+    const loop = new THREE.LineLoop(lineGeo(ELL_N), V.loopMats[i]); loop.frustumCulled = false; scene.add(loop); V.loops.push(loop);
+    const fg_ = lineGeo(ELL_N + 1); fg_.setIndex(fanIdx);
+    const fan = new THREE.Mesh(fg_, V.fanMats[i]); fan.frustumCulled = false; fan.renderOrder = 6; scene.add(fan); V.fans.push(fan);
+  }
+  // error ellipsoid and its long axis
+  V.ellMat = new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.3, depthWrite: false, shininess: 40 });
+  V.ell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), V.ellMat); V.ell.renderOrder = 7; scene.add(V.ell);
+  V.weakMat = new THREE.LineDashedMaterial({ dashSize: 0.05, gapSize: 0.035 });
+  V.weak = new THREE.Line(lineGeo(2), V.weakMat); scene.add(V.weak);
+  // reference vectors and their histories
+  V.refMats = {}; V.refs = {}; V.hist = {};
+  const dot = new THREE.SphereGeometry(0.013, 8, 6);
+  for (const k of SENSORS) {
+    V.refMats[k] = new THREE.MeshPhongMaterial({ shininess: 40, transparent: true });
+    V.refs[k] = makeArrow(scene, V.refMats[k]);
+    const hm = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75 });
+    const im = new THREE.InstancedMesh(dot, hm, TRC); im.count = 0; im.frustumCulled = false; scene.add(im);
+    V.hist[k] = { im, hm };
+  }
+  V.labels = mkLabels(el('labelsA'), [
+    { id: 'b0', html: '<span class="sym">b̂</span><sub class="n">1</sub>', c: 'var(--c1)' },
+    { id: 'b1', html: '<span class="sym">b̂</span><sub class="n">2</sub>', c: 'var(--c2)' },
+    { id: 'b2', html: '<span class="sym">b̂</span><sub class="n">3</sub>', c: 'var(--c3)' },
+    { id: 'sun', html: '<span class="sym">ŝ</span>', c: 'var(--sun)' },
+    { id: 'mag', html: '<span class="sym">B̂</span>', c: 'var(--mag)' },
+    { id: 'nad', html: '<span class="sym">n̂</span>', c: 'var(--nad)' },
+    { id: 'weak', html: 'weakest', c: 'var(--cov)' },
+  ]);
+  return V;
+}
+const mtx = HAS_T ? new THREE.Matrix4() : null;
+function updateAtt() {
+  const V = G_A, a = AN, A = qA(SIM.q), Ah = a.Ah, c = SIM.cfg.sensors;
+  // body: rotation body → inertial is Aᵀ
+  mtx.set(A[0], A[3], A[6], 0, A[1], A[4], A[7], 0, A[2], A[5], A[8], 0, 0, 0, 0, 1);
+  V.body.quaternion.setFromRotationMatrix(mtx);
+  V.body.visible = U.ashow.truth;
+  const lab = {};
+  for (let i = 0; i < 3; i++) {
+    const t = [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]];
+    V.ax[i].g.visible = U.ashow.truth; V.ax[i].set([0, 0, 0], t, 1.0, 0.011);
+    if (U.ashow.truth) lab['b' + i] = scl(t, 1.1);
+    const e = [Ah[i * 3], Ah[i * 3 + 1], Ah[i * 3 + 2]];
+    const lp = V.est[i].geometry.attributes.position; lp.setXYZ(0, 0, 0, 0); lp.setXYZ(1, e[0], e[1], e[2]); lp.needsUpdate = true; V.est[i].computeLineDistances();
+    V.tips[i].position.set(e[0], e[1], e[2]);
+    V.est[i].visible = V.tips[i].visible = V.loops[i].visible = V.fans[i].visible = U.ashow.est;
+    if (U.ashow.est) coneAt(i, e, a.PaI);
+  }
+  // ellipsoid: shape of the inertial attitude covariance, normalized to the largest axis
+  V.ell.visible = V.weak.visible = U.ashow.ell;
+  if (U.ashow.ell) {
+    const s0 = a.sigP[0] || 1, sx = a.sigP.map((s) => Math.max(0.03, 0.5 * s / s0));
+    const ev = a.eg.vec;
+    mtx.set(ev[0][0], ev[1][0], ev[2][0], 0, ev[0][1], ev[1][1], ev[2][1], 0, ev[0][2], ev[1][2], ev[2][2], 0, 0, 0, 0, 1);
+    if (mtx.determinant() < 0) mtx.scale(new THREE.Vector3(1, 1, -1));
+    V.ell.quaternion.setFromRotationMatrix(mtx);
+    V.ell.scale.set(sx[0], sx[1], sx[2]);
+    const w = ev[0], wp = V.weak.geometry.attributes.position;
+    wp.setXYZ(0, -1.25 * w[0], -1.25 * w[1], -1.25 * w[2]); wp.setXYZ(1, 1.25 * w[0], 1.25 * w[1], 1.25 * w[2]); wp.needsUpdate = true; V.weak.computeLineDistances();
+    const elong = a.sigP[0] / Math.max(a.sigP[2], 1e-12);
+    V.weak.visible = elong > 3;
+    if (elong > 3) {
+      const act = SENSORS.filter((k) => c[k].on), r0 = act.length ? SIM.last.refs[act[0]] : [0, 0, 1];
+      const cd = V.cam.position.clone().normalize();
+      if (Math.abs(cd.x * w[0] + cd.y * w[1] + cd.z * w[2]) < 0.93) lab.weak = scl(w, dot(w, r0) > 0 ? -1.32 : 1.32);
+    }
+  }
+  // reference arrows and their inertial histories
+  const refs = SIM.last.refs;
+  for (const k of SENSORS) {
+    const on = c[k].on && U.ashow.refs;
+    V.refs[k].g.visible = on;
+    if (on) {
+      V.refs[k].set([0, 0, 0], refs[k], 1.0, 0.014);
+      V.refMats[k].opacity = SIM.last.meas[k] ? 1 : 0.35;
+      lab[k] = scl(refs[k], 1.16);
+    }
+    V.hist[k].im.visible = U.ashow.refs;
+  }
+  if (trDirty && U.ashow.refs) {
+    const m4 = new THREE.Matrix4();
+    for (const k of SENSORS) {
+      const T = TR[k], im = V.hist[k].im;
+      for (let j = 0; j < T.n; j++) { m4.makeTranslation(T.v[j * 3], T.v[j * 3 + 1], T.v[j * 3 + 2]); im.setMatrixAt(j, m4); }
+      im.count = T.n; im.instanceMatrix.needsUpdate = true;
+    }
+    trDirty = false;
+  }
+  placeLabels(V, lab);
+}
+/* 3σ cone of body axis i: rotate the estimated axis e by every 3σ displacement on the error ellipse */
+function coneAt(i, e, PaI) {
+  const V = G_A, ex = skew(e);
+  const C = mm3(mm3(ex, PaI), tr3(ex));
+  const eg = eigSym3(C);
+  const k = 3 * U.mag;
+  const s1 = k * Math.sqrt(Math.max(eg.val[0], 0)), s2 = k * Math.sqrt(Math.max(eg.val[1], 0));
+  const u1 = eg.vec[0], u2 = eg.vec[1];
+  const lp = V.loops[i].geometry.attributes.position, fp = V.fans[i].geometry.attributes.position;
+  fp.setXYZ(0, e[0], e[1], e[2]);
+  for (let j = 0; j < ELL_N; j++) {
+    const ph = TAU * j / ELL_N;
+    const d = add(scl(u1, s1 * Math.cos(ph)), scl(u2, s2 * Math.sin(ph)));
+    const th = Math.min(nrm(d), Math.PI), dh = unit(d);
+    const p = add(scl(e, Math.cos(th)), scl(dh, Math.sin(th)));
+    lp.setXYZ(j, p[0], p[1], p[2]); fp.setXYZ(j + 1, p[0], p[1], p[2]);
+  }
+  lp.needsUpdate = true; fp.needsUpdate = true;
+}
+
+/* ---------- labels, fitting, resizing ---------- */
+function mkLabels(host, defs) {
+  const o = {};
+  for (const d of defs) {
+    const n = document.createElement('div'); n.className = 'vlabel'; n.innerHTML = d.html; n.style.setProperty('--c', d.c); n.hidden = true; host.appendChild(n); o[d.id] = n;
+  }
+  return o;
+}
+function placeLabels(V, pos) {
+  for (const id in V.labels) {
+    const n = V.labels[id], p = pos[id];
+    if (!p) { n.hidden = true; continue; }
+    tmpV.set(p[0], p[1], p[2]).project(V.cam);
+    if (tmpV.z > 1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1) { n.hidden = true; continue; }
+    n.hidden = false;
+    const x = (tmpV.x * 0.5 + 0.5) * V.W, y = (-tmpV.y * 0.5 + 0.5) * V.H;
+    n.style.transform = `translate(${Math.round(x - n.offsetWidth / 2)}px, ${Math.round(y - n.offsetHeight / 2)}px)`;
+  }
+}
+function resizeView(V, vpEl) {
+  if (!V) return;
+  const r = vpEl.getBoundingClientRect();
+  V.W = Math.max(1, Math.round(r.width)); V.H = Math.max(1, Math.round(r.height));
+  V.renderer.setSize(V.W, V.H, false);
+  V.cam.aspect = V.W / V.H; V.cam.updateProjectionMatrix();
+}
+function fitView(V, dir, radius) {
+  if (!V) return;
+  const d = dir ? tmpV.set(dir[0], dir[1], dir[2]).normalize().clone() : V.cam.position.clone().sub(V.controls.target).normalize();
+  const fov = V.cam.fov * DEG, asp = Math.min(1, V.cam.aspect);
+  const dist = radius / Math.sin(Math.atan(Math.tan(fov / 2) * asp)) * 1.02;
+  V.controls.target.set(0, 0, 0);
+  V.cam.position.copy(d.multiplyScalar(dist));
+  // keep z up unless looking straight down it
+  V.cam.up.set(0, 0, 1);
+  if (Math.abs(d.clone().normalize().z) > 0.995) V.cam.up.set(0, 1, 0);
+  V.cam.lookAt(0, 0, 0); V.controls.update();
+}
+const ISO = [1.0, 0.75, 0.55];
+function fitO(dir) {
+  if (!G_O) return;
+  let d = dir;
+  if (d === 'iso') d = ISO;
+  else if (d === 'normal') d = SIM.O.h;
+  else if (d === 'pole') d = [0.0001, -0.0001, 1];
+  fitView(G_O, d, Math.max(SIM.O.a / RE, 1) * 1.95);
+}
+function fitA(dir) {
+  if (!G_A) return;
+  let d = dir;
+  if (d === 'iso') d = ISO;
+  else if (d === 'sun') d = SIM.sHat;
+  else if (d === 'weak') d = AN.eg.vec[0];
+  fitView(G_A, d, 1.3);
+}
+
+/* =========================================================
+   Time-history plot (2D canvas)
+   ========================================================= */
+const plotCv = el('plot');
+const pctx = plotCv.getContext('2d');
+const PL = { follow: true, win: 12000, x0: 0, x1: 12000, hoverX: null, hoverY: null, m: { l: 56, r: 14, t: 22, b: 24 }, W: 1, H: 1 };
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function ticksOf(a, b, n) {
+  const s = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  const d = Math.max(0, Math.ceil(-Math.log10(s) - 1e-9));
+  return { v: out, d };
+}
+function lowerBound(tv) { let lo = 0, hi = hN; while (lo < hi) { const mid = (lo + hi) >> 1; if (Ht[mid] < tv) lo = mid + 1; else hi = mid; } return lo; }
+function timeUnit() { // plot in minutes when the window is long
+  const span = PL.x1 - PL.x0; return span > 1800 ? { k: 60, lab: 't, min' } : { k: 1, lab: 't, s' };
+}
+function drawPlot() {
+  const rect = plotCv.getBoundingClientRect();
+  const W = Math.max(1, Math.round(rect.width)), H = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (plotCv.width !== Math.round(W * dpr) || plotCv.height !== Math.round(H * dpr)) { plotCv.width = Math.round(W * dpr); plotCv.height = Math.round(H * dpr); }
+  PL.W = W; PL.H = H;
+  const ctx = pctx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COL.panel || '#fff'; ctx.fillRect(0, 0, W, H);
+  if (!SIM) return;
+  const { l, r, t, b } = PL.m, pw = W - l - r, ph = H - t - b;
+  if (pw < 40 || ph < 40) return;
+  if (PL.follow) { PL.x1 = Math.max(SIM.t, PL.win); PL.x0 = PL.x1 - PL.win; }
+  const sx = pw / (PL.x1 - PL.x0);
+  const X = (v) => l + (v - PL.x0) * sx;
+  const mono = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const tu = timeUnit();
+  const i0 = Math.max(0, lowerBound(PL.x0) - 1), i1 = Math.min(hN - 1, lowerBound(PL.x1));
+
+  // sensor strips and eclipse / slew shading
+  const stripH = 4, strips = t + ph - 3 * (stripH + 1);
+  ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
+  if (hN > 1) {
+    for (let i = Math.max(i0, 1); i <= i1; i++) {
+      const xa = X(Ht[i - 1]), xb = X(Ht[i]), f = Hf[i];
+      if (f & 8) { ctx.fillStyle = COL.sunken; ctx.fillRect(xa, t, xb - xa + 0.6, ph); }
+      if (f & 16) { ctx.fillStyle = COL.accent; ctx.globalAlpha = 0.14; ctx.fillRect(xa, t, xb - xa + 0.6, ph); ctx.globalAlpha = 1; }
+      ['sun', 'mag', 'nad'].forEach((k, j) => { if (f & (1 << j)) { ctx.fillStyle = COL[k]; ctx.fillRect(xa, strips + j * (stripH + 1), xb - xa + 0.6, stripH); } });
+    }
+  }
+  ctx.restore();
+
+  ctx.lineWidth = 1; ctx.font = mono; ctx.textBaseline = 'middle';
+  const xt = ticksOf(PL.x0 / tu.k, PL.x1 / tu.k, pw / 90);
+  ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted;
+  ctx.beginPath(); xt.v.forEach((v) => { const x = Math.round(X(v * tu.k)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); }); ctx.stroke();
+  ctx.textAlign = 'center'; xt.v.forEach((v) => ctx.fillText(fx(v, xt.d), X(v * tu.k), t + ph + 12));
+  ctx.textAlign = 'left'; ctx.fillText(tu.lab, 6, t + ph + 12);
+  // orbit markers
+  ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6;
+  for (let n = Math.ceil(PL.x0 / SIM.O.T); n * SIM.O.T <= PL.x1; n++) { if (n <= 0) continue; const x = Math.round(X(n * SIM.O.T)) + 0.5; ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, t + ph); ctx.stroke(); }
+  ctx.restore();
+
+  const hover = PL.hoverX !== null && PL.hoverX >= l && PL.hoverX <= l + pw && hN > 0;
+  let hi = -1;
+  if (hover) { const tv = PL.x0 + (PL.hoverX - l) / sx; hi = clamp(lowerBound(tv), 0, hN - 1); if (hi > 0 && Math.abs(Ht[hi - 1] - tv) < Math.abs(Ht[hi] - tv)) hi--; }
+
+  if (U.plot === 'sig') {
+    // log axis
+    let mn = Infinity, mx = 0;
+    for (let i = i0; i <= i1; i++) for (let k = 0; k < 3; k++) { const v = HsP[k][i]; if (v > 0) { if (v < mn) mn = v; if (v > mx) mx = v; } }
+    if (!(mx > 0)) { mn = 0.01; mx = 10; }
+    let y0 = Math.floor(Math.log10(mn) - 0.15), y1 = Math.ceil(Math.log10(mx) + 0.15);
+    if (y1 - y0 < 2) y0 = y1 - 2;
+    const plotBot = strips - 4, phh = plotBot - t;
+    const Y = (v) => t + (y1 - Math.log10(Math.max(v, 1e-12))) / (y1 - y0) * phh;
+    ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted; ctx.textAlign = 'right';
+    ctx.beginPath();
+    for (let e = y0; e <= y1; e++) { const y = Math.round(Y(Math.pow(10, e))) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); }
+    ctx.stroke();
+    for (let e = y0; e <= y1; e++) ctx.fillText(e >= 0 ? String(Math.pow(10, e)) : (e >= -3 ? Math.pow(10, e).toFixed(-e) : '10' + String(e).split('').map((c) => SUP[c]).join('')), l - 6, Y(Math.pow(10, e)));
+    ctx.textAlign = 'left'; ctx.fillText('3σ, deg (log)', 6, t - 12);
+    ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, phh); ctx.clip();
+    // initial 3σ reference
+    const s0 = 3 * SIM.cfg.sig0; ctx.strokeStyle = COL.muted; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(l, Y(s0)); ctx.lineTo(l + pw, Y(s0)); ctx.stroke(); ctx.setLineDash([]);
+    const cols = [COL.cov, COL.c2, COL.c3];
+    for (let k = 2; k >= 0; k--) seriesLine(ctx, HsP[k], i0, i1, X, Y, cols[k], 1.8, pw);
+    ctx.restore();
+    // legend
+    ctx.font = '12.5px "Barlow Semi Condensed", Arial, sans-serif'; ctx.textAlign = 'right';
+    const leg = ['largest', 'middle', 'smallest'];
+    let lx = l + pw - 8;
+    for (let k = 2; k >= 0; k--) { const w = ctx.measureText(leg[k]).width; ctx.fillStyle = COL.ink; ctx.fillText(leg[k], lx, t - 11); ctx.fillStyle = cols[k]; ctx.fillRect(lx - w - 16, t - 12, 12, 3); lx -= w + 28; }
+    ctx.fillStyle = COL.muted; ctx.fillText('dashed: initial 3σ', lx, t - 11);
+    if (hi >= 0) hoverBox(ctx, X(Ht[hi]), t, phh, [`t = ${hms(Ht[hi])}`, ...[0, 1, 2].map((k) => ({ c: cols[k], s: `3σ${'₁₂₃'[k]} ${fg(HsP[k][hi], 3)}°` }))]);
+  } else {
+    const isB = U.plot === 'bias';
+    const S3 = isB ? HsB : HsA;
+    const Es = isB ? HeB : HeA;
+    const plotBot = strips - 4, gap = 6, pH = (plotBot - t - 2 * gap) / 3;
+    const lines = [`t = ${hms(hi >= 0 ? Ht[hi] : 0)}`];
+    for (let k = 0; k < 3; k++) {
+      const top = t + k * (pH + gap);
+      let mx = 0;
+      for (let i = i0; i <= i1; i++) { mx = Math.max(mx, S3[k][i], Math.abs(Es[k][i])); }
+      if (!(mx > 0)) mx = 1;
+      const tk = ticksOf(-mx * 1.1, mx * 1.1, Math.max(2, pH / 26));
+      const B = tk.v[tk.v.length - 1] || mx * 1.1;
+      const Y = (v) => top + (B - v) / (2 * B) * pH;
+      ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted; ctx.textAlign = 'right';
+      ctx.beginPath(); tk.v.forEach((v) => { if (Math.abs(v) > B * 1.0001) return; const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); }); ctx.stroke();
+      ctx.fillText('±' + fg(B, 2), l - 6, top + 7); ctx.fillText('0', l - 6, Y(0));
+      ctx.save(); ctx.beginPath(); ctx.rect(l, top, pw, pH); ctx.clip();
+      const cc = COL['c' + (k + 1)];
+      // ±3σ band
+      if (i1 > i0) {
+        ctx.beginPath();
+        for (let i = i0; i <= i1; i++) ctx.lineTo(X(Ht[i]), Y(S3[k][i]));
+        for (let i = i1; i >= i0; i--) ctx.lineTo(X(Ht[i]), Y(-S3[k][i]));
+        ctx.closePath(); ctx.fillStyle = cc; ctx.globalAlpha = 0.14; ctx.fill(); ctx.globalAlpha = 1;
+        seriesLine(ctx, S3[k], i0, i1, X, Y, cc, 1.2, pw);
+        seriesLine(ctx, S3[k], i0, i1, X, (v) => Y(-v), cc, 1.2, pw);
+        seriesLine(ctx, Es[k], i0, i1, X, Y, COL.ink, 1.5, pw);
+      }
+      ctx.restore();
+      ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, top + 0.5, pw - 1, pH - 1);
+      ctx.fillStyle = cc; ctx.textAlign = 'left'; ctx.font = '600 13px "Barlow Semi Condensed", Arial, sans-serif';
+      ctx.fillText('b̂' + '₁₂₃'[k], l + 6, top + 9);
+      ctx.font = mono;
+      if (hi >= 0) lines.push({ c: cc, s: `b̂${'₁₂₃'[k]} err ${fgs(Es[k][hi], 3)} / 3σ ${fg(S3[k][hi], 3)}` });
+    }
+    ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(isB ? 'bias error, °/h' : 'attitude error, deg', 6, t - 12);
+    if (hi >= 0) hoverBox(ctx, X(Ht[hi]), t, plotBot - t, lines);
+  }
+  // strip labels
+  ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'right'; ctx.fillStyle = COL.muted;
+  ctx.fillText('meas.', l - 6, strips + 7);
+  // current time marker
+  if (SIM.t >= PL.x0 && SIM.t <= PL.x1) {
+    const x = Math.round(X(SIM.t)) + 0.5;
+    ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, t + ph); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+}
+function seriesLine(ctx, arr, i0, i1, X, Y, color, w, pw) {
+  if (i1 < i0) return;
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const cnt = i1 - i0 + 1;
+  if (cnt <= pw * 2) { ctx.moveTo(X(Ht[i0]), Y(arr[i0])); for (let i = i0 + 1; i <= i1; i++) ctx.lineTo(X(Ht[i]), Y(arr[i])); }
+  else {
+    let px = null, mn = 0, mx = 0, ly = 0;
+    for (let i = i0; i <= i1; i++) {
+      const x = Math.floor(X(Ht[i])), y = Y(arr[i]);
+      if (x !== px) { if (px === null) ctx.moveTo(x, y); else { ctx.lineTo(px, mn); ctx.lineTo(px, mx); ctx.lineTo(px, ly); } px = x; mn = mx = y; }
+      else { if (y < mn) mn = y; if (y > mx) mx = y; }
+      ly = y;
+    }
+    if (px !== null) { ctx.lineTo(px, mn); ctx.lineTo(px, mx); ctx.lineTo(px, ly); }
+  }
+  ctx.stroke(); ctx.lineWidth = 1;
+}
+function hoverBox(ctx, x, top, h, lines) {
+  ctx.strokeStyle = COL.muted; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, top); ctx.lineTo(Math.round(x) + 0.5, top + h); ctx.stroke();
+  ctx.font = '11.5px "IBM Plex Mono", monospace';
+  const w = Math.max(...lines.map((s) => ctx.measureText(typeof s === 'string' ? s : s.s).width)) + 16, lh = 16, bh = lines.length * lh + 8;
+  let bx = x + 10; if (bx + w > PL.W - PL.m.r) bx = x - 10 - w;
+  ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, top + 4, w, bh); ctx.globalAlpha = 1;
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(bx + 0.5, top + 4.5, w, bh);
+  ctx.textAlign = 'left';
+  lines.forEach((s, j) => { ctx.fillStyle = typeof s === 'string' ? COL.muted : s.c; ctx.fillText(typeof s === 'string' ? s : s.s, bx + 8, top + 4 + 12 + j * lh); });
+}
+/* pan, zoom, hover */
+let drag = null;
+plotCv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, x0: PL.x0, x1: PL.x1 }; plotCv.setPointerCapture(e.pointerId); });
+plotCv.addEventListener('pointermove', (e) => {
+  const r = plotCv.getBoundingClientRect(); PL.hoverX = e.clientX - r.left; PL.hoverY = e.clientY - r.top;
+  if (drag) {
+    const pw = PL.W - PL.m.l - PL.m.r, dt = (e.clientX - drag.x) / pw * (drag.x1 - drag.x0);
+    if (Math.abs(e.clientX - drag.x) > 3) { setFollow(false); PL.x0 = drag.x0 - dt; PL.x1 = drag.x1 - dt; }
+  }
+  if (!U.playing) drawPlot();
+});
+plotCv.addEventListener('pointerup', () => { drag = null; });
+plotCv.addEventListener('pointerleave', () => { PL.hoverX = null; if (!U.playing) drawPlot(); });
+plotCv.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = plotCv.getBoundingClientRect(), pw = PL.W - PL.m.l - PL.m.r;
+  const f = Math.exp(e.deltaY * 0.0015), tx = PL.x0 + (e.clientX - r.left - PL.m.l) / pw * (PL.x1 - PL.x0);
+  const span = clamp((PL.x1 - PL.x0) * f, 60, 1e7);
+  if (PL.follow) { PL.win = span; }
+  else { const a = (tx - PL.x0) / (PL.x1 - PL.x0); PL.x0 = tx - a * span; PL.x1 = PL.x0 + span; }
+  if (!U.playing) drawPlot();
+}, { passive: false });
+plotCv.addEventListener('dblclick', () => { PL.win = Math.max(2 * SIM.O.T, 600); setFollow(true); drawPlot(); });
+function setFollow(on) { PL.follow = on; el('liveBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+function regime() {
+  const a = AN, c = SIM.cfg, m = SIM.last.meas, on = SENSORS.filter((k) => c.sensors[k].on), act = Object.keys(m);
+  const sMax = a.sigP[0] * R2D, sMin = a.sigP[2] * R2D, w = a.eg.vec[0];
+  const ig = a.ig, gRatio = ig.val[0] > 0 ? ig.val[2] / ig.val[0] : 0;
+  const near = nameDir(w);
+  const bias0 = c.bias0, bMax = Math.max(...a.sigB) / ARCH;
+  // trend of the largest σ over ~1/20 orbit
+  let trend = 0;
+  if (hN > 3) { const j = clamp(lowerBound(SIM.t - SIM.O.T / 20), 0, hN - 1); const prev = HsP[0][j] / 3; if (prev > 0) trend = (sMax - prev) / prev; }
+  const R = { title: '', sub: '', items: [], cls: '', pill: '' };
+  const sym = (k) => `<span class="sym">${REF_SYM[k]}</span>`;
+  const items = [];
+  for (const k of on) {
+    const st = m[k] ? 'measuring' : (k === 'sun' && SIM.last.ecl && c.eclipse ? 'in eclipse, no data' : 'no data');
+    items.push({ sw: `var(--${k})`, html: `<b>${SENSOR_NAME[k]}</b> (${sym(k)}): ${st}. Swept ${fx(sweepDeg(k), 0)}° in the last orbit.` });
+  }
+  const twoAngle = act.length >= 2 ? (() => { let mn = 90; for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) mn = Math.min(mn, lineAngle(m[act[i]].r, m[act[j]].r)); return mn; })() : 0;
+
+  if (!act.length) {
+    R.title = on.length ? 'No measurements right now: the gyro carries the attitude alone' : 'No sensors: dead reckoning on the gyro';
+    R.sub = `All three axes drift with angle random walk and the unknown gyro bias. Largest 3σ <b>${fg(3 * sMax)}°</b> and growing.`;
+    R.cls = 'bad'; R.pill = 'Gyro only: every axis drifting';
+  } else if (act.length >= 2 && twoAngle > 5) {
+    R.title = 'Two directions: all three angles observable at every instant';
+    R.sub = `The measured vectors are ${fx(twoAngle, 0)}° apart, so no rotation leaves both unchanged. 3σ is <b>${fg(3 * sMax)}°</b> on the weakest axis, ${fg(3 * sMin)}° on the best.`;
+    R.cls = 'good'; R.pill = `Fully observable · worst 3σ ${fg(3 * sMax)}°`;
+  } else if (sMax < 4 * sMin && sMax < 2) {
+    R.title = 'Fully observable: the reference has moved enough';
+    R.sub = `All three axes are known to within <b>${fg(3 * sMax)}°</b> (3σ). The filter combined directions measured at different times through the gyro.`;
+    R.cls = 'good'; R.pill = `Fully observable · worst 3σ ${fg(3 * sMax)}°`;
+  } else if (gRatio < 0.03) {
+    const k = act[0];
+    const along = lineAngle(w, m[k].r);
+    R.title = `Rotation about the ${REF_NAME[k]} is unobservable`;
+    R.sub = `One vector pins two of three angles. ${sym(k)} has not moved in inertial space, so nothing constrains rotation about it: 3σ <b>${fg(3 * sMax)}°</b> along an axis ${fx(along, 1)}° from ${sym(k)}, versus ${fg(3 * sMin)}° about the other two.`;
+    if (bMax < 0.3 * bias0 && (c.mode !== 'inertial' || SIM.slews.length)) items.push({ sw: 'var(--accent)', html: 'Turning the body has made the <b>gyro bias</b> observable (3σ now ' + fg(3 * bMax) + ' °/h). The angle about the reference now drifts only with angle random walk, roughly as √t, not as t.' });
+    else items.push({ sw: 'var(--cov)', html: `The bias component along ${sym(k)} is unobservable too, so the angle about ${sym(k)} drifts linearly in time.` });
+    R.cls = 'bad'; R.pill = `Unobservable: rotation about ${REF_SYM[k]} · 3σ ${fg(3 * sMax)}°`;
+  } else if (sMax > 8 * sMin && (trend > -0.002 || (c.mode === 'lvlh' && act.length === 1 && act[0] === 'nad'))) {
+    const isYaw = c.mode === 'lvlh' && act.length === 1 && act[0] === 'nad';
+    R.title = isYaw ? 'Yaw is tied to the gyro bias (orbital gyrocompassing)' : `Weakly observable: the ${near.a < 20 ? near.n : 'weak axis'} is tied to the gyro bias`;
+    R.sub = isYaw
+      ? `Nadir sweeps the whole orbit plane, but in nadir pointing a yaw error and a roll-gyro bias produce the same readings. Yaw 3σ settles near 3σ<sub>bias</sub> ÷ <i>n</i>: now <b>${fg(3 * sMax)}°</b>, versus ${fg(3 * sMin)}° in roll and pitch.`
+      : `The reference geometry spans all three axes, but the weakest direction (3σ <b>${fg(3 * sMax)}°</b>) cannot be separated from a gyro-bias component without more motion.`;
+    if (isYaw && SIM.slews.length && trend < -0.002) items.push({ sw: 'var(--accent)', html: 'The slew changed which body axis the bias projects onto, so yaw and roll bias are separating: the largest 3σ is falling.' });
+    R.cls = 'bad'; R.pill = isYaw ? `Yaw weakly observable · 3σ ${fg(3 * sMax)}°` : `Weakly observable · 3σ ${fg(3 * sMax)}°`;
+  } else {
+    const moving = { sun: 'Sun line moves', mag: 'field turns', nad: 'nadir direction turns' };
+    const falling = trend < -0.002;
+    R.title = falling ? `Becoming observable as the ${act.length === 1 ? moving[act[0]] : 'references move'}` : 'Observable';
+    R.sub = `The reference has swept through inertial space, so measurements from different times constrain different axes. Weakest 3σ <b>${fg(3 * sMax)}°</b>${falling ? ' and falling' : ''}.`;
+    R.cls = falling ? '' : 'good'; R.pill = `${falling ? 'Becoming observable' : 'Observable'} · worst 3σ ${fg(3 * sMax)}°`;
+  }
+  if (c.errFrame === 'body' && isFinite(neesAvg) && neesAvg > 9) items.push({ sw: 'var(--cov)', html: `<b>Overconfident filter:</b> NEES ≈ ${fx(neesAvg, 1)} (an honest filter averages 3). The body-axis MEKF is claiming information it does not have.` });
+  R.items = items;
+  return R;
+}
+let lastWatch = '';
+function updateReadouts() {
+  if (!SIM || !AN) return;
+  const a = AN, c = SIM.cfg;
+  // clock
+  el('tOut').textContent = `${fx(SIM.t / SIM.O.T, 2)} orbits · ${hms(SIM.t)}`;
+  el('eclOut').textContent = SIM.last.ecl ? 'eclipse' : (slewActive(SIM) ? 'slewing' : '');
+  // sensor states
+  for (const k of SENSORS) {
+    const st = el('st' + k[0].toUpperCase() + k.slice(1));
+    const isOn = c.sensors[k].on, has = !!SIM.last.meas[k];
+    st.textContent = !isOn ? 'off' : has ? 'measuring' : 'no data';
+    st.classList.toggle('on', has);
+  }
+  const R = regime();
+  el('regTitle').textContent = R.title;
+  el('regSub').innerHTML = R.sub;
+  el('regList').innerHTML = R.items.map((it) => `<li><span class="sw" style="--sw:${it.sw}"></span><span>${it.html}</span></li>`).join('');
+  const watch = SCEN[U.scen] ? SCEN[U.scen].watch : 'Pick a scenario, or change sensors and motion while it runs.';
+  if (watch !== lastWatch) { el('regWatch').innerHTML = `<span class="lbl">Try this</span>${watch}`; lastWatch = watch; }
+  const pill = el('pill'); pill.textContent = R.pill; pill.className = 'overlay pill ' + R.cls;
+
+  // principal axes
+  el('tabP').tBodies[0].innerHTML = [0, 1, 2].map((k) => {
+    const v = a.eg.vec[k], n = nameDir(v), s3 = 3 * a.sigP[k] * R2D;
+    const dir = n.a < 15 ? `${n.n} (${fx(n.a, 1)}°)` : '—';
+    return `<tr><td>${['Largest', 'Middle', 'Smallest'][k]}</td><td class="${k === 0 && a.sigP[0] > 6 * a.sigP[2] ? 'hot' : ''}">${fg(s3, 3)}</td><td class="dir">${dir}</td></tr>`;
+  }).join('');
+  el('tabA').tBodies[0].innerHTML = [0, 1, 2].map((k) => {
+    const s3 = 3 * a.sigA[k] * R2D, e = a.errA[k] * R2D, bad = Math.abs(e) > s3;
+    return `<tr class="r${k + 1}"><td>b̂${'₁₂₃'[k]}</td><td>${fg(s3, 3)}</td><td class="${bad ? 'hot' : ''}">${fpair(e, s3)}</td></tr>`;
+  }).join('');
+  el('tabB').tBodies[0].innerHTML = [0, 1, 2].map((k) => {
+    const s3 = 3 * a.sigB[k] / ARCH, e = a.errB[k] / ARCH, bad = Math.abs(e) > s3;
+    return `<tr class="r${k + 1}"><td>b̂${'₁₂₃'[k]}</td><td>${fg(s3, 3)}</td><td class="${bad ? 'hot' : ''}">${fpair(e, s3)}</td></tr>`;
+  }).join('');
+  // observability bars
+  const iv = a.ig.val, top = Math.max(iv[0], 1e-9);
+  el('bars').innerHTML = [0, 1, 2].map((k) => `<div class="bar ${iv[k] < 0.03 * top ? 'weak' : ''}"><span><span class="sym">λ</span><sub class="n">${k + 1}</sub></span><div class="track"><div class="fill" style="width:${clamp(100 * iv[k] / Math.max(top, 1), 0, 100)}%"></div></div><span class="v">${fx(iv[k], 2)}</span></div>`).join('');
+  const wk = nameDir(a.ig.vec[2]);
+  const rows = [];
+  rows.push(['Least-seen direction', iv[2] < 0.03 * top ? `${wk.a < 15 ? wk.n : '—'}` : 'none (full rank)']);
+  rows.push(['NEES, recent average', `${isFinite(neesAvg) ? fx(neesAvg, 1) : '—'}<span class="u">ideal 3</span>`]);
+  rows.push(['Measurements used', SENSORS.filter((k) => SIM.nUpd[k]).map((k) => `${REF_SYM[k]} ${SIM.nUpd[k]}`).join(' · ') || '0']);
+  el('kvObs').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
+
+/* =========================================================
+   Theme
+   ========================================================= */
+function readColors() {
+  const names = ['paper', 'panel', 'sunken', 'view', 'ink', 'muted', 'rule', 'accent', 'sun', 'mag', 'nad', 'cov', 'good', 'c1', 'c2', 'c3', 'hull', 'hull-edge', 'solar', 'earth', 'earth-line', 'orbit', 'shadow'];
+  const o = {}; names.forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+function applyTheme() {
+  COL = readColors();
+  el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  const C = (n) => new THREE.Color(COL[n]);
+  const glow = (m, n, k) => { m.color = C(n); if (m.emissive) m.emissive = C(n).multiplyScalar(k); };
+  if (G_O) {
+    const V = G_O;
+    V.renderer.setClearColor(C('view'), 1);
+    V.hemi.intensity = COL.dark ? 0.32 : 0.5; V.light.intensity = COL.dark ? 1.0 : 0.75;
+    V.hemi.groundColor = COL.dark ? new THREE.Color(0x10151b) : new THREE.Color(0x9098a0);
+    V.earthMat.color = C('earth'); V.gratMat.color = C('earth-line');
+    V.poleMat.color = C('muted'); V.orbitMat.color = C('orbit'); V.scMat.color = C('ink');
+    glow(V.sunMat, 'sun', 0.35); glow(V.magMat, 'mag', 0.3); glow(V.nadMat, 'nad', 0.3);
+    V.dipMat.color = C('mag'); V.shadowMat.color = C('shadow');
+  }
+  if (G_A) {
+    const V = G_A;
+    V.renderer.setClearColor(C('view'), 1);
+    V.hemi.intensity = COL.dark ? 0.5 : 0.62; V.light.intensity = COL.dark ? 0.72 : 0.62;
+    V.hemi.groundColor = COL.dark ? new THREE.Color(0x30363e) : new THREE.Color(0x9098a0);
+    V.gratMat.color = C('rule'); V.gratMat.opacity = COL.dark ? 0.7 : 0.9;
+    V.hullMat.color = C('hull'); V.solarMat.color = C('solar'); V.edgeMat.color = C('hull-edge');
+    for (let i = 0; i < 3; i++) {
+      const n = 'c' + (i + 1);
+      glow(V.axMats[i], n, 0.25); V.estMats[i].color = C(n); V.tipMats[i].color = C(n); V.loopMats[i].color = C(n); V.fanMats[i].color = C(n);
+      V.fanMats[i].opacity = COL.dark ? 0.24 : 0.18;
+    }
+    glow(V.ellMat, 'cov', 0.2); V.ellMat.opacity = COL.dark ? 0.3 : 0.24; V.weakMat.color = C('cov');
+    for (const k of SENSORS) { glow(V.refMats[k], k, 0.3); V.hist[k].hm.color = C(k); }
+  }
+  drawPlot();
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+function bindPair(rid, nid, get, set, opts = {}) {
+  const r = el(rid), n = el(nid), lg = !!opts.log;
+  const sync = () => { const v = get(); r.value = lg ? Math.log10(Math.max(v, 1e-9)) : v; n.value = fin(v); };
+  r.addEventListener('input', () => { let v = +r.value; if (lg) v = +Math.pow(10, v).toPrecision(2); set(v); n.value = fin(v); });
+  n.addEventListener('change', () => { let v = +n.value; if (!Number.isFinite(v)) { sync(); return; } if (opts.min !== undefined) v = Math.max(opts.min, v); if (opts.max !== undefined) v = Math.min(opts.max, v); set(v); sync(); });
+  return sync;
+}
+const syncers = [];
+const live = (fn) => (v) => { fn(v); U.scen = null; };
+const restart = (fn) => (v) => { fn(v); U.scen = null; rebuild(); };
+for (const [k, id] of [['sun', 'Sun'], ['mag', 'Mag'], ['nad', 'Nad']]) {
+  syncers.push(bindPair('sig' + id + 'R', 'sig' + id + 'N', () => U.cfg.sensors[k].sig, live((v) => { U.cfg.sensors[k].sig = v; }), { log: true, min: 0.001, max: 20 }));
+  el('on' + id).addEventListener('change', (e) => { U.cfg.sensors[k].on = e.target.checked; U.scen = null; updateReadouts(); });
+}
+el('chkEcl').addEventListener('change', (e) => { U.cfg.eclipse = e.target.checked; updateReadouts(); });
+syncers.push(bindPair('spinR', 'spinN', () => U.cfg.spinRate, live((v) => { U.cfg.spinRate = v; }), { min: 0, max: 30 }));
+syncers.push(bindPair('altR', 'altN', () => U.cfg.alt, restart((v) => { U.cfg.alt = v; }), { min: 200, max: 36000 }));
+syncers.push(bindPair('incR', 'incN', () => U.cfg.inc, restart((v) => { U.cfg.inc = v; }), { min: 0, max: 180 }));
+syncers.push(bindPair('betaR', 'betaN', () => U.cfg.beta, restart((v) => { U.cfg.beta = v; }), { min: -90, max: 90 }));
+syncers.push(bindPair('tiltR', 'tiltN', () => U.cfg.tilt, restart((v) => { U.cfg.tilt = v; }), { min: 0, max: 90 }));
+syncers.push(bindPair('arwR', 'arwN', () => U.cfg.arw, restart((v) => { U.cfg.arw = v; }), { log: true, min: 0, max: 20 }));
+syncers.push(bindPair('rrwR', 'rrwN', () => U.cfg.rrw, restart((v) => { U.cfg.rrw = v; }), { log: true, min: 0, max: 20 }));
+syncers.push(bindPair('b0R', 'b0N', () => U.cfg.bias0, restart((v) => { U.cfg.bias0 = v; }), { log: true, min: 0.01, max: 1000 }));
+syncers.push(bindPair('s0R', 's0N', () => U.cfg.sig0, restart((v) => { U.cfg.sig0 = v; }), { min: 0.01, max: 45 }));
+
+function syncInputs() {
+  syncers.forEach((f) => f());
+  el('onSun').checked = U.cfg.sensors.sun.on; el('onMag').checked = U.cfg.sensors.mag.on; el('onNad').checked = U.cfg.sensors.nad.on;
+  el('chkEcl').checked = U.cfg.eclipse;
+  $$('#modeSeg [data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === U.cfg.mode ? 'true' : 'false'));
+  $$('#axisSeg [data-axis]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.axis === U.cfg.spinAxis ? 'true' : 'false'));
+  $$('#frameSeg [data-frame]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.frame === U.cfg.errFrame ? 'true' : 'false'));
+  $$('#scenGrid [data-scen]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.scen === U.scen ? 'true' : 'false'));
+  $$('#magSeg [data-mag]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.mag === U.mag ? 'true' : 'false'));
+  $$('#plotSeg [data-plot]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.plot === U.plot ? 'true' : 'false'));
+  $$('#layoutSeg [data-layout]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.layout === U.layout ? 'true' : 'false'));
+  const spin = U.cfg.mode === 'spin';
+  el('spinR').disabled = el('spinN').disabled = !spin;
+  $$('#axisSeg .btn').forEach((b) => { b.disabled = !spin; });
+  el('frameNote').textContent = U.cfg.errFrame === 'body'
+    ? 'Standard MEKF: δα in body axes, with H = [Âr×] relinearized at an estimate that jitters with gyro noise. The null space wobbles, and over many updates the filter gains information it does not have. Watch NEES climb in the Sun-only cases.'
+    : 'δθ in inertial axes: H = Â[r×] has a null space exactly along r, so the filter cannot fool itself about an unobservable rotation. Switch to Body to see the classic EKF inconsistency.';
+  el('seedOut').textContent = 'draw #' + U.cfg.seed;
+  el('speedR').value = U.speedLog; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×';
+}
+function applyScenario(name) {
+  const s = SCEN[name]; if (!s) return;
+  const set = s.set;
+  for (const k in set) {
+    if (k === 'sensors') for (const sk in set.sensors) U.cfg.sensors[sk].on = !!set.sensors[sk];
+    else U.cfg[k] = set[k];
+  }
+  U.scen = name; lastWatch = '';
+  syncInputs(); rebuild();
+  fitO('iso'); fitA('iso');
+}
+$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => applyScenario(b.dataset.scen)));
+$$('#modeSeg [data-mode]').forEach((b) => b.addEventListener('click', () => { U.cfg.mode = b.dataset.mode; U.scen = null; syncInputs(); updateReadouts(); }));
+$$('#axisSeg [data-axis]').forEach((b) => b.addEventListener('click', () => { U.cfg.spinAxis = +b.dataset.axis; U.scen = null; syncInputs(); }));
+$$('#frameSeg [data-frame]').forEach((b) => b.addEventListener('click', () => { U.cfg.errFrame = b.dataset.frame; syncInputs(); rebuild(); }));
+$$('[data-slew]').forEach((b) => b.addEventListener('click', () => addSlew(+b.dataset.slew)));
+$$('#magSeg [data-mag]').forEach((b) => b.addEventListener('click', () => { U.mag = +b.dataset.mag; syncInputs(); }));
+$$('#plotSeg [data-plot]').forEach((b) => b.addEventListener('click', () => { U.plot = b.dataset.plot; syncInputs(); drawPlot(); }));
+$$('[data-oshow]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.oshow; U.oshow[k] = !U.oshow[k]; b.setAttribute('aria-pressed', U.oshow[k] ? 'true' : 'false'); }));
+$$('[data-ashow]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.ashow; U.ashow[k] = !U.ashow[k]; b.setAttribute('aria-pressed', U.ashow[k] ? 'true' : 'false'); trDirty = true; }));
+$$('[data-oview]').forEach((b) => b.addEventListener('click', () => fitO(b.dataset.oview)));
+$$('[data-aview]').forEach((b) => b.addEventListener('click', () => fitA(b.dataset.aview)));
+el('fitO').addEventListener('click', () => fitO());
+el('fitA').addEventListener('click', () => fitA());
+el('seedBtn').addEventListener('click', () => { U.cfg.seed++; syncInputs(); rebuild(); });
+el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×'; });
+function setPlaying(p) {
+  U.playing = p;
+  el('playBtn').innerHTML = p
+    ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg> Pause'
+    : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+el('playBtn').addEventListener('click', () => setPlaying(!U.playing));
+el('resetBtn').addEventListener('click', () => rebuild());
+el('liveBtn').addEventListener('click', () => { setFollow(!PL.follow); drawPlot(); });
+el('allBtn').addEventListener('click', () => { setFollow(false); PL.x0 = 0; PL.x1 = Math.max(SIM.t, 60); drawPlot(); });
+const LAYOUTS = ['both', 'orbit', 'att'];
+function setLayout(l) { U.layout = l; el('views').dataset.layout = l; syncInputs(); requestAnimationFrame(() => { resizeView(G_O, el('vpO')); resizeView(G_A, el('vpA')); }); }
+$$('#layoutSeg [data-layout]').forEach((b) => b.addEventListener('click', () => setLayout(b.dataset.layout)));
+el('themeBtn').addEventListener('click', () => { root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'); });
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => {
+  try { const p = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (p && p.catch) p.catch(() => { fsBtn.hidden = true; }); } catch (e) { fsBtn.hidden = true; }
+});
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); setPlaying(!U.playing); }
+  else if (k === 'r') rebuild();
+  else if (k === 'n') { U.cfg.seed++; syncInputs(); rebuild(); }
+  else if (k === 'f') { fitO(); fitA(); }
+  else if (k === '0') { fitO('iso'); fitA('iso'); }
+  else if (k === 's') fitA('sun');
+  else if (k === '1' || k === '2' || k === '3') addSlew(+k - 1);
+  else if (k === 'v') setLayout(LAYOUTS[(LAYOUTS.indexOf(U.layout) + 1) % LAYOUTS.length]);
+});
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+
+/* =========================================================
+   Boot
+   ========================================================= */
+function tryView(init, vpId, name) {
+  try { return init(); } catch (err) {
+    const d = document.createElement('div'); d.className = 'glfail';
+    d.textContent = `The ${name} could not start (${err && err.message ? err.message : 'WebGL unavailable'}). The plots and analysis still work.`;
+    el(vpId).appendChild(d); return null;
+  }
+}
+HAS3D = HAS_T;
+if (!HAS3D) ['vpO', 'vpA'].forEach((id) => { const d = document.createElement('div'); d.className = 'glfail'; d.textContent = 'The 3D library did not load. Check the network connection and reload the page. The plots and analysis still work.'; el(id).appendChild(d); });
+if (HAS3D) {
+  G_O = tryView(initOrbit, 'vpO', 'orbit view');
+  G_A = tryView(initAtt, 'vpA', 'attitude view');
+}
+COL = readColors();
+if (G_O) { new ResizeObserver(() => resizeView(G_O, el('vpO'))).observe(el('vpO')); resizeView(G_O, el('vpO')); el('glO').addEventListener('dblclick', () => fitO()); }
+if (G_A) { new ResizeObserver(() => resizeView(G_A, el('vpA'))).observe(el('vpA')); resizeView(G_A, el('vpA')); el('glA').addEventListener('dblclick', () => fitA()); }
+if (coarse) el('capO').textContent = 'One finger to rotate · Two fingers to pan and zoom';
+syncInputs();
+setPlaying(U.playing);
+rebuild();
+applyTheme();
+fitO('iso'); fitA('iso');
+syncInputs();
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawPlot());
+new ResizeObserver(() => drawPlot()).observe(plotCv);
+
+let last = performance.now(), roAcc = 0;
+function frame(now) {
+  const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  if (U.playing) advance(dtReal * Math.pow(10, U.speedLog));
+  if (G_O && U.layout !== 'att') { updateOrbit(); G_O.controls.update(); G_O.renderer.render(G_O.scene, G_O.cam); }
+  if (G_A && U.layout !== 'orbit') {
+    updateAtt();
+    G_A.light.position.copy(G_A.cam.position); G_A.light.target.position.copy(G_A.controls.target);
+    G_A.controls.update(); G_A.renderer.render(G_A.scene, G_A.cam);
+  }
+  drawPlot();
+  roAcc += dtReal;
+  if (roAcc > 0.1) { roAcc = 0; updateReadouts(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* test hook (harmless in production) */
+window.__sva = { U, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, addSlew, setLayout, fitA, fitO, nees: () => neesAvg, regime: () => regime(), setPlaying };
+
+})();
+</script>
+</body>
+</html>

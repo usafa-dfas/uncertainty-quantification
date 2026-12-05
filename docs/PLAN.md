@@ -1,0 +1,457 @@
+# Plan: Uncertainty in Aerospace Engineering apps
+
+This is the roadmap for the site and a working specification for every planned app. Each spec is meant to be enough for Claude Code to build the app without this conversation: the teaching point, the models, the filter, the scenarios, the visuals, and the numbers to check before calling it done.
+
+Numbers marked *(verify)* are first estimates. Confirm them in the estimator before UI work begins (CLAUDE.md, "Adding an app"), and update this file with what the simulation actually shows. References are starting points; check each one before citing it in course material.
+
+## Why the scope is broader than Kalman filters
+
+Uncertainty quantification usually means two things: **forward** problems (propagate input uncertainty through a model) and **inverse** problems (use data to reduce uncertainty in states and parameters). Kalman filters and least squares are the main tools for the inverse side, which is Module 1. The common thread in Module 1 is **observability**: which directions in state space the measurements, through the dynamics, can actually see. That idea applies equally to batch least squares (orbit determination, mass properties), so Module 1 is named for observability, not for one algorithm. Modules 2 and 3 cover the forward problem and the origin of the noise models.
+
+## Status
+
+| ID | App | Folder | Debug handle | Status |
+|---|---|---|---|---|
+| E1 | Single-Vector Attitude Explorer | `single-vector-attitude-explorer/` | `__sva` | Done |
+| E2 | GPS/INS Heading Explorer | `gps-ins-heading-explorer/` | `__gins` | Planned |
+| E3 | Transfer Alignment Explorer | `transfer-alignment-explorer/` | `__talign` | Planned |
+| E4 | Launch Alignment Explorer | `launch-alignment-explorer/` | `__launch` | Planned |
+| E5 | Gyro Calibration Explorer | `gyro-calibration-explorer/` | `__gcal` | Planned |
+| E6 | Angles-Only Navigation Explorer | `angles-only-navigation-explorer/` | `__aonav` | Planned |
+| E7 | Orbit Determination Explorer | `orbit-determination-explorer/` | `__od` | Planned |
+| E8 | Mass Properties Explorer | `mass-properties-explorer/` | `__mass` | Planned |
+| E9 | Terrain Navigation Explorer | `terrain-navigation-explorer/` | `__trn` | Planned |
+| E10 | Filter Consistency Explorer | `filter-consistency-explorer/` | `__nees` | Planned |
+| P1 | Orbit Uncertainty Propagation | `orbit-uncertainty-propagation/` | `__oprop` | Planned |
+| P2 | Collision Probability Explorer | `collision-probability-explorer/` | `__pc` | Planned |
+| P3 | Entry Dispersion Explorer | `entry-dispersion-explorer/` | `__edl` | Planned |
+| C1 | Allan Variance Explorer | `allan-variance-explorer/` | `__allan` | Planned |
+
+### Suggested build order and shared cores
+
+Several apps share a core. Build the first app of each family carefully, then copy its physics section into the others.
+
+- **Attitude core** (quaternions, MEKF, gyro model): E1 (done) → E5.
+- **INS error-state core** (15-state ψ-angle INS, GPS and ZUPT updates): E2 → E3 → E4. Build E2 first; it is also the example that started this project.
+- **Orbit core** (two-body + J2 + drag + SRP, RK4 with state transition matrix): E7 → P1 → P2.
+- **Stand-alone:** E6, E8, E9, E10, P3, C1.
+
+Recommended order: E2, E3, E4, E5, E6, E9, E8, E7, E10, then C1 (it explains the ARW and RRW numbers every filter app uses), P1, P2, P3.
+
+## Spec template
+
+Every app section below uses the same headings:
+
+- **Teaching point.** The one sentence a cadet should leave with.
+- **Learning objectives.**
+- **Models.** Truth dynamics, sensors, default values.
+- **Why observability changes.** The mechanism, with the key equation.
+- **Estimator.** States, error definition, process and measurement models, numerics.
+- **Scenarios.** Presets with a "Try this" hint each.
+- **Controls.** Live and Restart groups.
+- **Views and plots.**
+- **"What is happening" logic.** Regimes to detect and how.
+- **Validation.** Numerical checks before UI work.
+- **Pitfalls.**
+- **References.**
+
+---
+
+## Module 1: Reducing uncertainty, estimation and observability
+
+### E1. Single-Vector Attitude Explorer (done)
+
+Built and published. Key results worth reusing in lectures and in later apps:
+
+- One reference vector fixes two of three attitude angles. Rotation about a reference that is fixed in inertial space is unobservable no matter how the spacecraft turns.
+- Turning the spacecraft makes the **gyro bias** observable, so the unobservable angle then drifts like √t (angle random walk) instead of like t (bias).
+- A reference that moves in inertial space (magnetic field in an inclined orbit, nadir in any orbit) makes all three angles observable over time.
+- Nadir pointing with a horizon sensor: yaw is tied to the roll-gyro bias (orbital gyrocompassing). Yaw 3σ settles near 3σ_bias ÷ n.
+- The standard body-frame MEKF becomes overconfident when a direction is unobservable (NEES ≈ 28 after 2.5 h in the Sun-only case at the app's default gyro noise). Expressing the attitude error in inertial axes fixes it. The app keeps both behind a toggle.
+- Simplifications: magnetic field model and orbit known exactly, no sensor field-of-view limits, 1 Hz updates.
+
+Possible follow-ups: field-of-view limits and Sun sensor albedo error; magnetic model error as a consider parameter; star tracker as a fourth sensor; QUEST/TRIAD comparison for the two-vector case.
+
+---
+
+### E2. GPS/INS Heading Explorer
+
+**Teaching point.** GPS measures position and velocity, not attitude, yet a GPS-aided INS learns heading as soon as the vehicle accelerates horizontally, because the specific force then couples heading error into velocity error.
+
+**Learning objectives.**
+1. Explain why heading is unobservable to a GPS-aided INS in straight, level, unaccelerated flight.
+2. Show that cross-covariance between velocity and heading error, built by the dynamics, is how an unmeasured state gets corrected.
+3. Explain why accelerometer bias and tilt cannot be separated until the attitude changes.
+4. Relate maneuver size (bank angle, duration) to how fast heading uncertainty falls.
+
+**Models.**
+- Frame: local-level NED over a flat, non-rotating Earth with constant gravity (Earth rate and transport rate omitted; add a toggle later if wanted).
+- Truth trajectory from a scripted or live-commanded flight: constant airspeed 100 m/s; maneuvers: coordinated turn at a chosen bank angle (centripetal acceleration g tan φ), S-turns, climb/descend, speed change, straight and level. Body attitude follows the coordinated-flight relations.
+- IMU (tactical grade defaults): gyro bias 1 °/h (1σ), ARW 0.1 °/√h; accelerometer bias 1 mg (≈ 0.01 m/s²), velocity random walk 0.05 m/s/√h. Presets for consumer MEMS (gyro bias 10–100 °/h) and navigation grade (0.01 °/h).
+- GPS at 1 Hz: position σ 2 m per axis, velocity σ 0.05 m/s per axis. Toggle position-only GPS.
+- Initial errors: tilt σ 0.5°, heading σ 5°, position 5 m, velocity 0.2 m/s.
+
+**Why observability changes.** With the attitude error defined by Ĉᵇⁿ = (I − [ψ×]) Cᵇⁿ, the velocity error obeys
+δv̇ = fⁿ × ψ + Cᵇⁿ δfᵇ, and ψ̇ = −Cᵇⁿ δωᵇ.
+In level flight fⁿ = [0, 0, −g]: fⁿ × ψ contains only the tilt components ψ_N and ψ_E, so tilt shows up in velocity (and is observable) but heading ψ_D does not. In a turn, fⁿ gains a horizontal component a_h, and a heading error makes velocity error grow at about a_h ψ_D, perpendicular to the acceleration. GPS velocity sees that. In level flight the accelerometer bias components along north and east enter δv̇ exactly like tilt (g ψ terms), so only their sum is observable; changing heading rotates body-frame bias relative to the nav frame and separates them.
+
+**Estimator.** 15-state error-state EKF: δp (3), δv (3), ψ (3, nav axes), b_a (3), b_g (3). Discrete Φ from the continuous F (second order is fine at 10 Hz IMU / 1 Hz GPS), Q from ARW, VRW and bias random walks. Feedback the error estimates into the navigation solution after each update (closed loop). The ψ-angle (nav-frame) error definition already has the inertial-type error form that kept E1 consistent; keep it.
+
+**Scenarios.**
+1. *Straight and level*: heading 3σ grows with gyro bias; tilt settles at the accelerometer-bias floor. Try this: watch the velocity–heading correlation stay near zero.
+2. *One 30° bank turn*: heading 3σ collapses within the turn.
+3. *Gentle 10° turn vs steep 60° turn*: compare the rate of collapse.
+4. *S-turns*: heading and accelerometer bias both become observable.
+5. *Speed change on a straight line*: along-track acceleration makes heading observable too, which surprises people.
+6. *GPS outage after a turn*: heading uncertainty regrows; position error grows as heading error × distance.
+
+**Controls.** Live: maneuver buttons (turn left/right with bank slider, S-turn, accelerate, climb), GPS on/off, GPS velocity on/off, noise. Restart: IMU grade and its numbers, initial uncertainties.
+
+**Views and plots.**
+- 3D: ground grid with the true and estimated flight paths; aircraft model with true and estimated heading; a heading 3σ wedge on the ground plane; the specific force vector drawn at the aircraft (its horizontal part highlighted); GPS fixes as dots with σ circles.
+- Inset: velocity error vector and the heading-induced component.
+- Plots: (a) 3σ of heading, roll, pitch (log); (b) heading error ±3σ; (c) correlation coefficient between heading error and the horizontal velocity error perpendicular to the acceleration; (d) accelerometer bias ±3σ.
+
+**"What is happening" logic.** Classify from horizontal specific force magnitude and heading σ trend: "level, unaccelerated: heading unobservable" / "turning: heading becoming observable (ρ = …)" / "GPS outage: dead reckoning". Show a_h, the predicted velocity-error growth a_h × σ_ψ, and the GPS velocity σ, so cadets can see when the first exceeds the second.
+
+**Validation.** *(verify all)*
+- Level flight for 300 s: heading σ grows (roughly prior plus bias × t); tilt σ floors near σ_ba / g ≈ 0.06° for 1 mg.
+- 30° bank turn (a_h ≈ 5.7 m/s²): heading σ falls by more than 10× within one turn.
+- Heading-velocity correlation magnitude above 0.5 during the first seconds of a turn.
+- NEES for the 15 states averages near 15 over a long run (and for the 3 attitude states, near 3).
+
+**Pitfalls.** Sign conventions in fⁿ × ψ (test with a one-axis error injected into truth). Do not feed truth attitude into the filter's mechanization. Keep IMU integration at 10–100 Hz even if GPS is 1 Hz.
+
+**References.** P. D. Groves, *Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems*, 2nd ed., Artech House, 2013 (ψ-angle error model, chapters 14–16). D. Goshen-Meskin and I. Y. Bar-Itzhack, "Observability analysis of piece-wise constant systems, Parts I and II," IEEE Trans. Aerospace and Electronic Systems, 1992. I. Rhee, M. F. Abdel-Hafez and J. L. Speyer, "Observability of an integrated GPS/INS during maneuvers," IEEE Trans. AES 40(2), 2004 (linear acceleration and steady turn). I. Y. Bar-Itzhack and B. Porat, "Azimuth observability enhancement during inertial navigation system in-flight alignment," Journal of Guidance and Control, 1980. D. H. Titterton and J. L. Weston, *Strapdown Inertial Navigation Technology*, 2nd ed., IET, 2004.
+
+---
+
+### E3. Transfer Alignment Explorer
+
+**Teaching point.** A weapon's inertial unit aligns itself to the aircraft's by comparing velocities, but its yaw misalignment only becomes observable when the aircraft accelerates horizontally, so the pilot flies a maneuver for the weapon's benefit.
+
+**Learning objectives.**
+1. Formulate velocity matching with a lever arm as a measurement.
+2. Compare maneuvers (none, wing rock, S-turn) by how fast and how well each axis aligns.
+3. See how unmodeled wing flexure limits attitude matching, and how to model it as colored noise.
+
+**Models.**
+- Master INS on the aircraft: assumed perfect (or navigation grade with small errors).
+- Slave IMU on a wing pylon at lever arm ℓ (default [0, 4, 0.5] m in aircraft body axes); MEMS/tactical grade (gyro bias 10 °/h, accelerometer bias 2 mg).
+- Mounting misalignment between slave and aircraft body: constant, 1σ 2° per axis. Wing flexure: first-order Gauss–Markov angles, σ 0.2°, τ 2 s *(verify reasonable values)*.
+- Maneuvers: straight and level; wing rock (roll ±20–30°, period 4–6 s, no heading change); S-turn (heading ±30° over ~40 s); coordinated turn.
+- Measurements at 10 Hz: velocity match z = v_slave − (v_master + Cᵇⁿ (ω × ℓ)), σ 0.02 m/s. Optional attitude match: slave vs master attitude, σ 0.05°, corrupted by flexure.
+
+**Why observability changes.** Same mechanism as E2: the slave's misalignment ψ produces velocity error at rate fⁿ × ψ. Level flight gives tilt only. Horizontal acceleration (turns) gives yaw. Wing rock gives smaller, oscillating horizontal specific force at the pylon (from roll acceleration and rate acting on the lever arm, and from gravity rotation in body axes), which aligns more slowly than an S-turn but needs no heading change *(quantify numerically; report the time to reach a target yaw σ for each maneuver)*. Attitude matching measures misalignment directly but cannot tell flexure from misalignment unless flexure is modeled.
+
+**Estimator.** 12 states (δv, ψ, b_g, b_a) plus optional 3 flexure states (Gauss–Markov) when attitude matching is on. Lever-arm term computed from master data. Closed-loop corrections.
+
+**Scenarios.** Straight and level (yaw stuck at prior). Wing rock. S-turn. Coordinated turn. Attitude matching with flexure unmodeled (overconfident: NEES high) vs modeled (consistent).
+
+**Controls.** Live: maneuver buttons, measurement type (velocity / velocity + attitude). Restart: slave IMU grade, lever arm, flexure σ and τ, flexure modeled on/off.
+
+**Views and plots.** 3D aircraft with the pylon store, lever arm drawn, store axes true vs estimated with 3σ cones (reuse E1 cone code). Plots: misalignment error ±3σ per axis; principal 3σ (log); "time to align" bar chart comparing maneuvers run so far.
+
+**"What is happening" logic.** As E2, plus a flexure note when attitude matching is on.
+
+**Validation.** *(verify)* Level flight: roll and pitch misalignment converge in seconds, yaw stays near 2° prior. S-turn: yaw below 0.2° within one S-turn. Wing rock: yaw converges, more slowly than S-turn. Unmodeled flexure with attitude matching: NEES well above 3.
+
+**Pitfalls.** Lever-arm sign and frame. Make sure the flexure truth is not white noise (it must be correlated for the lesson to work).
+
+**References.** J. E. Kain and J. R. Cloutier, "Rapid transfer alignment for tactical weapon applications," AIAA Guidance, Navigation and Control Conference, 1989. Titterton and Weston (2004), chapter on alignment. Groves (2013), transfer alignment section.
+
+---
+
+### E4. Launch Alignment Explorer
+
+**Teaching point.** On the pad, an INS finds level from gravity quickly but finds heading only slowly from the Earth's rotation, and badly near the poles; in powered flight, thrust makes attitude observable except for rotation about the thrust direction, until the pitch program turns it.
+
+**Learning objectives.**
+1. Derive the gyrocompassing heading accuracy limit δψ ≈ ε_E / (Ω cos L) and the leveling limit δθ ≈ b_a / g.
+2. See why gyrocompassing degrades with latitude.
+3. Recognize the single-vector problem (E1) in a different guise during ascent.
+
+**Models.**
+- Phase 1, on the pad: stationary vehicle at latitude L (Cape Canaveral 28.5°, Vandenberg 34.7°, Kodiak 57.4°, a slider to 89°). Local-level NED with Earth rate Ω = 15.041 °/h (Ωᴺ = Ω cos L, Ωᴰ = −Ω sin L). Optional wind sway (small random angular motion). Measurement: zero-velocity update δv = 0, σ 0.001 m/s at 10 Hz.
+- Phase 2, ascent: GPS-aided (1 Hz position and velocity). Thrust acceleration rising from about 1.3 g to 4 g, along the body roll axis; pitch program from vertical to about 30° above the horizon over ~150 s, then gravity turn. Flat Earth with rotation is adequate for a few minutes.
+- IMU grades: navigation (gyro bias 0.01 °/h, accelerometer bias 50 µg) and tactical (1 °/h, 1 mg).
+
+**Why observability changes.** On the pad, specific force is straight up, so accelerometers reveal tilt but not heading (E1 with gravity as the vector). Heading enters only through Earth rate: the attitude error dynamics include ψ̇ = −Ωⁿ × ψ − Cᵇⁿ δω, so a heading error rotates the horizontal Earth-rate component Ω cos L into a tilt rate, which the accelerometers then see. An east gyro bias produces the same tilt rate, which sets the limit δψ ≈ ε_E / (Ω cos L). Near the pole Ω cos L → 0 and heading is lost. In ascent, specific force is mostly along the thrust axis: rotation about it is invisible to GPS-aided velocity until the pitch program turns the thrust direction in inertial space.
+
+**Estimator.** Same 15-state error model as E2, with Earth rate terms added. ZUPT on the pad, GPS in flight. Hand the covariance from the pad phase into ascent.
+
+**Scenarios.** Pad alignment at Cape; same at 80° latitude; tactical vs navigation grade; ascent with an early vs late pitch-over; ascent without GPS (pure inertial).
+
+**Controls.** Live: phase (hold on pad / launch), sway on/off. Restart: latitude, IMU grade, alignment duration, pitch program timing.
+
+**Views and plots.** Globe with launch site and the Earth-rate vector split into its north and down parts; vehicle on the pad with heading uncertainty wedge; ascent trajectory with the thrust vector; vehicle axes with 3σ cones. Plots: heading and tilt 3σ (log) with the analytic limits as dashed lines; σ of the attitude error component along the specific-force direction during ascent.
+
+**"What is happening" logic.** Pad: "leveling" until tilt σ reaches b_a/g, then "gyrocompassing" with the predicted limit shown. Ascent: "rotation about thrust axis unobservable" while the specific force direction has turned less than a few degrees.
+
+**Validation.** *(verify)* Pad at L = 28.5°, navigation grade: heading σ approaches 0.01 / 13.2 rad ≈ 0.04°; tactical grade ≈ 4°. At L = 80°, ~5× worse than at 28.5°. Tilt σ approaches b_a / g. Ascent: attitude error σ along fⁿ stays near its pad value until the pitch program starts.
+
+**Pitfalls.** Earth-rate sign conventions in NED. Time constants: gyrocompassing takes minutes; let the speed slider go high enough.
+
+**References.** Titterton and Weston (2004), chapters on initial alignment and gyrocompassing. Groves (2013), INS alignment. P. G. Savage, *Strapdown Analytics*, Strapdown Associates, 2000.
+
+---
+
+### E5. Gyro Calibration Explorer
+
+**Teaching point.** A star tracker and gyro in inertial hold can only calibrate gyro bias; scale factor and misalignment errors show up only when the spacecraft rotates, one column of the error matrix per rotation axis, so calibration maneuvers are an experiment you design.
+
+**Learning objectives.**
+1. Write the gyro error model ω̃ = (I + E) ω + β + η, E = scale factors (diagonal) + misalignments (off-diagonal).
+2. Predict which elements of E a slew about a given axis reveals.
+3. Trade calibration time and slew angle against final uncertainty.
+
+**Models.**
+- Spacecraft attitude from E1's core. Star tracker gives full attitude at 1–4 Hz with anisotropic noise: 5″ about the cross-boresight axes, 30″ about the boresight (1σ) *(adjust to a tracker spec)*.
+- Gyro: bias 1 °/h, scale factor errors 500 ppm, misalignments 500 µrad (1σ), ARW 0.01 °/√h, RRW small.
+- Maneuver library the user can queue: hold (duration), slew ±90° or ±180° about b̂1, b̂2, b̂3 at a chosen rate (0.5–2 °/s), rest-to-rest profile as in E1.
+
+**Why observability changes.** Rotating about axis j at rate ω_j adds the gyro error ω_j (column j of E): s_j along axis j and the two misalignments m_ij into the other axes. In hold (ω = 0) only β matters. So each axis must be rotated about to calibrate its column, and holds between slews separate bias from scale factor.
+
+**Estimator.** 15 states: δθ (3, inertial axes as in E1), β (3), E (9, full 3×3). Star tracker update with its 3×3 R rotated into the filter's axes.
+
+**Scenarios.** Inertial hold only. Slew about b̂1 only. One slew per axis. A "Hubble-like" sequence with both directions per axis. User-designed sequence with a scorecard (total time, total angle, final worst 3σ of E).
+
+**Controls.** Live: maneuver queue builder, star tracker on/off. Restart: gyro and tracker grades.
+
+**Views and plots.** Spacecraft with tracker boresight and its anisotropic error cone; a 3×3 heat-map grid of E with each cell's 3σ/prior shown as fill (collapsing cells turn from red to green as they become observable); plots of bias and E element 3σ (log); timeline of the maneuver queue.
+
+**"What is happening" logic.** List which E cells are still at their prior and which rotation would reveal them.
+
+**Validation.** *(verify)* Hold: only β converges. Slew about b̂1: s_1, m_21, m_31 converge; the other six stay at prior. All three axes: all 15 states converge. NEES ≈ 15 on average.
+
+**Pitfalls.** Define E's index convention once (row = output axis, column = input axis) and use it in the heat map labels.
+
+**References.** M. E. Pittelkau, "Kalman filtering for spacecraft system alignment calibration," Journal of Guidance, Control, and Dynamics, 2001. F. L. Markley and J. L. Crassidis, *Fundamentals of Spacecraft Attitude Determination and Control*, Springer, 2014.
+
+---
+
+### E6. Angles-Only Navigation Explorer
+
+**Teaching point.** A camera measures only the direction to the target. Under linear relative-motion dynamics, every trajectory scaled by a constant gives exactly the same bearings, so range is unobservable until the chaser maneuvers, and then range accuracy is limited by how well the maneuver is known.
+
+**Learning objectives.**
+1. Show the scale ambiguity of angles-only navigation under Clohessy–Wiltshire dynamics.
+2. See a known Δv break the ambiguity, and find maneuvers that fail to.
+3. Build a range-error budget: bearing noise vs Δv execution error.
+
+**Models.**
+- Target in a 500 km circular orbit (n from altitude). Chaser relative state in LVLH (radial, along-track, cross-track), CW dynamics with exact Φ. Optional curvilinear or nonlinear truth as an advanced toggle.
+- Start: chaser ~2 km behind on V-bar, or on a natural football or drifting orbit (presets).
+- Camera: LOS unit vector at 1 Hz, σ 0.01° *(choose a plausible value)*.
+- Impulsive Δv commanded by the user: direction (radial, along-track, cross-track or along LOS), magnitude 0.05–1 m/s, execution error 1% magnitude and 0.5° pointing (1σ).
+- Initial uncertainty: position σ 20% of range along LOS, smaller across; velocity σ consistent with that.
+
+**Why observability changes.** With linear dynamics, if x(t) is a trajectory then k x(t) is too, and its LOS u = r/‖r‖ is identical, so the measurement history cannot distinguish them. A Δv is not scaled by k, so after a burn the scaled family no longer matches. Some maneuvers leave a direction unobservable; the app should compute this numerically (observability Gramian or range σ after the burn) rather than hard-code the rule.
+
+**Estimator.** 6-state EKF (relative position and velocity in LVLH), unit-vector or azimuth/elevation measurement, Δv applied as a known control with its execution error as process noise at the burn time.
+
+**Scenarios.** V-bar hold (no maneuver): range stuck. Football orbit, no maneuver: still stuck (linear CW). Radial burn. Along-track burn. Burn along the LOS. Large vs small Δv with execution error (range floor ≈ Δv error / Δv *(verify)*). Nonlinear truth toggle: weak observability without maneuvers *(verify)*.
+
+**Controls.** Live: Δv buttons with direction and magnitude, camera on/off. Restart: starting geometry, camera σ, Δv error, initial σ.
+
+**Views and plots.** LVLH plane view (radial up, along-track left) with the true trajectory and **ghost trajectories k = 0.5, 0.75, 1.5, 2** drawn faintly; before a burn the ghosts all lie on the same LOS rays; after a burn they visibly separate. The position covariance as an ellipse elongated along the LOS. Plots: range 3σ / range (log), LOS angle residuals, eigenvalues of the position covariance.
+
+**"What is happening" logic.** "Range unobservable: bearings consistent with any scale" until the ghosts' LOS histories differ by more than ~3 bearing σ; then "range observable from the maneuver".
+
+**Validation.** *(verify)* No maneuver: range σ stays at prior (plus process noise). Radial 0.1 m/s burn: range σ falls below 5% within a fraction of an orbit. Range 3σ floor scales with Δv execution σ / Δv.
+
+**Pitfalls.** The scale symmetry is exact only for linear dynamics; if the truth is nonlinear, say so on screen.
+
+**References.** D. C. Woffinden and D. K. Geller, "Observability criteria for angles-only navigation," IEEE Trans. Aerospace and Electronic Systems, 2009. D. C. Woffinden and D. K. Geller, "Relative angles-only navigation and pose estimation for autonomous orbital rendezvous," Journal of Guidance, Control, and Dynamics, 2007.
+
+---
+
+### E7. Orbit Determination Explorer
+
+**Teaching point.** What ground tracking can determine about an orbit depends on geometry and time: a single short pass leaves the orbit poorly known, more passes and stations shrink it, and force-model parameters like drag are observable only where the force is strong, with unmodeled uncertainty (density) inflating the true error.
+
+**Learning objectives.**
+1. Form the batch least-squares normal equations and the covariance P = (Hᵀ W H)⁻¹.
+2. See the RIC (radial, in-track, cross-track) structure of orbit uncertainty and its in-track growth in prediction.
+3. Estimate the ballistic coefficient and see its observability depend on altitude.
+4. Compare an estimated vs a consider parameter (density scale) and the resulting covariance realism.
+
+**Models.**
+- Dynamics: two-body + J2 + drag with exponential atmosphere (ρ = ρ₀ e^{−(h−h₀)/H}, true density scaled by an unknown factor) + cannonball SRP (no shadow, or cylindrical shadow).
+- Satellite: altitude 300–800 km slider, inclination slider, area-to-mass slider.
+- Ground stations: pick from a list (e.g. Colorado Springs, Kwajalein, Diego Garcia, Thule, Ascension, Guam) with elevation mask 10°. Measurements: range σ 10 m, range rate σ 1 cm/s, azimuth/elevation σ 0.01°, each type toggleable.
+- Earth rotation for station positions.
+
+**Why observability changes.** One pass samples a short arc from one direction, so some combinations of position and velocity (often in-track and timing) are weakly determined. Drag changes the orbit in proportion to ρ B; at high altitude ρ is tiny, so B barely affects the measurements and its σ stays near prior. Density uncertainty and B are strongly correlated (only ρ B appears), which is the case for a consider parameter.
+
+**Estimator.** Batch least squares (Gauss–Newton with the state transition matrix integrated alongside the orbit) over a user-chosen data arc, plus an optional sequential EKF to compare. States: r, v (6), B, C_r. Consider parameter: density scale factor. Show iterations converging.
+
+**Scenarios.** One pass, range only. One pass, range + angles. Three passes, one station. Two stations. 300 km vs 800 km drag estimation. Predict 2 days ahead with B estimated vs fixed at a wrong value vs considered.
+
+**Controls.** Live: prediction span, which covariance to show (formal / consider). Restart: orbit, stations, measurement types, arc length.
+
+**Views and plots.** Globe with ground track, stations, visibility arcs, and the covariance ellipsoid in RIC at the satellite; residual plot per pass; RIC 3σ vs time through the data arc and into prediction (log); σ_B and correlation(B, density).
+
+**"What is happening" logic.** Report the largest RIC σ and its growth rate in prediction; flag "drag not observable at this altitude" when σ_B / B stays above ~0.5.
+
+**Validation.** *(verify)* In-track σ in prediction grows roughly quadratically with time when B is uncertain. σ_B / B at 300 km much smaller than at 800 km for the same tracking. Consider covariance larger than the formal covariance and consistent with Monte Carlo errors.
+
+**Pitfalls.** Units (km vs m), STM accuracy (check against finite differences), and keep the batch numerically stable (scale the states, or use QR / square-root information).
+
+**References.** B. D. Tapley, B. E. Schutz and G. H. Born, *Statistical Orbit Determination*, Elsevier Academic Press, 2004. D. A. Vallado, *Fundamentals of Astrodynamics and Applications*, 4th ed., Microcosm Press, 2013. O. Montenbruck and E. Gill, *Satellite Orbits*, Springer, 2000.
+
+---
+
+### E8. Mass Properties Explorer
+
+**Teaching point.** Rate measurements can reveal a spacecraft's inertia tensor only through motion that excites it: with no known torque you can find only its shape, never its size, and each torque axis reveals one column of the inverse inertia.
+
+**Learning objectives.**
+1. Treat parameters as states (augmented-state EKF) or as unknowns in a regression.
+2. Show the scale invariance of torque-free motion (I and kI give the same ω(t)).
+3. Plan excitation to determine products of inertia.
+
+**Models.**
+- Rigid spacecraft, true inertia e.g. [120, 100, 80] kg·m² with products of inertia of a few kg·m². Euler's equation with known applied torques (reaction wheels or thrusters) τ(t), and optional unknown disturbance torque.
+- Gyro rate measurements at 10 Hz, σ from an ARW value; wheel momentum known.
+- Excitation library: torque-free tumble, torque pulses about each axis, multi-axis chirp.
+
+**Why observability changes.** I ω̇ + ω × I ω = τ. With τ = 0 the equation is linear and homogeneous in I, so k I fits the same data for any k: one direction (I itself) is unobservable. A known torque fixes the scale. Starting from rest, a torque about axis j gives ω̇ = I⁻¹ τ, which constrains the j-th column of I⁻¹ only.
+
+**Estimator.** EKF with states ω (3) and the six independent inertia elements (or the six elements of I⁻¹, which makes the torque response linear; offer both and compare). Process noise on inertia for fuel depletion (optional).
+
+**Scenarios.** Torque-free tumble (scale unobservable). Spin about a principal axis (almost nothing observable). Torque pulse about b̂1. Pulses about all axes. Multi-axis chirp.
+
+**Controls.** Live: torque commands. Restart: true inertia, gyro grade, parameterization.
+
+**Views and plots.** Inertia ellipsoid (link to the A445 polhode app's look): true vs estimated with a 3σ envelope; the body tumbling; plots of each inertia element ±3σ, principal 3σ (log), and the angle between the largest-σ eigenvector and the vector of I's elements (near 0° in the torque-free case).
+
+**"What is happening" logic.** Detect torque-free motion and report "size of I unobservable"; otherwise list which elements are still at prior.
+
+**Validation.** *(verify)* Torque-free: one eigenvalue of the parameter covariance stays at prior and its eigenvector is parallel to the true parameter vector. Torque about b̂1 from rest: the first column of I⁻¹ converges.
+
+**Pitfalls.** Positive-definiteness of the estimated inertia (project or parameterize to keep it valid). Differentiating gyro data amplifies noise: prefer the EKF or an integral form.
+
+**References.** E. Wilson, C. Lages and R. Mah, "On-line, gyro-based, mass-property identification for thruster-controlled spacecraft using recursive least squares," Proc. 45th IEEE Midwest Symposium on Circuits and Systems, 2002 (identifies the inverse inertia matrix and center of mass with RLS). J. L. Crassidis and J. L. Junkins, *Optimal Estimation of Dynamic Systems*, 2nd ed., CRC Press, 2012.
+
+---
+
+### E9. Terrain Navigation Explorer
+
+**Teaching point.** A radar altimeter over a terrain map measures height, but horizontal position enters only through the terrain slope: flat ground gives no horizontal information, a ridge gives it only across the ridge, and rough terrain can mislead an EKF into a wrong match that a particle filter avoids.
+
+**Learning objectives.**
+1. Linearize h = z − T(x, y) and see that the information direction is the terrain gradient (the single-vector idea again).
+2. Watch the horizontal error ellipse collapse only across the gradient.
+3. See why an EKF fails when the initial uncertainty is larger than the terrain correlation length, and how a particle filter represents multiple hypotheses.
+
+**Models.**
+- Vehicle at constant altitude: cruise missile (100 m above ground level, 250 m/s) or lunar lander descent (2 km altitude) presets.
+- Terrain: procedural (sum of random sinusoids or fractal noise) with selectable patches: flat plain, single straight ridge, rough hills, periodic terrain (ambiguous).
+- INS: horizontal position drift as velocity-error random walk (σ set by grade). Altimeter σ 1 m plus map error σ 2 m.
+
+**Why observability changes.** Linearizing, δh ≈ δz − ∇T · δx. Only the component of horizontal error along ∇T affects the measurement. Over a straight ridge ∇T keeps one direction, so only that component is observable (until the track turns or the gradient direction varies).
+
+**Estimator.** EKF (states x, y, z, vx, vy) and a particle filter (2000–5000 particles, systematic resampling) run side by side on the same data.
+
+**Scenarios.** Flat plain. Ridge crossing. Flying along a ridge. Rough hills with small initial σ (both filters fine). Rough hills with large initial σ (EKF locks on a wrong valley, PF finds the truth or stays multimodal). Periodic terrain (genuine ambiguity: the PF keeps several modes).
+
+**Controls.** Live: terrain patch selection by flight path, altimeter on/off. Restart: initial σ, particle count, terrain roughness and correlation length.
+
+**Views and plots.** 3D terrain surface with the flight path, the altimeter beam, the EKF ellipse and the particle cloud on the ground; gradient arrows. Plots: horizontal 3σ along and across track (log), EKF vs PF error, NEES for both.
+
+**"What is happening" logic.** From |∇T| and its direction along the recent track: "flat: no horizontal information", "one-directional gradient: only cross-ridge observable", "rich terrain", plus "EKF inconsistent" when its NEES is high.
+
+**Validation.** *(verify)* Flat: horizontal σ grows per the INS model. Ridge: σ across the ridge falls below ~10 m, along the ridge unchanged. Large initial σ on rough terrain: EKF NEES far above 2 in a sizeable fraction of random draws, PF consistent.
+
+**Pitfalls.** Terrain gradient from the map, not the truth terrain, in the filter. Particle degeneracy: show effective sample size.
+
+**References.** J. P. Golden, "Terrain contour matching (TERCOM): a cruise missile guidance aid," Proc. SPIE 0238, 1980. N. Bergman, L. Ljung and F. Gustafsson, "Terrain navigation using Bayesian statistics," IEEE Control Systems Magazine 19(3), 1999 (point-mass filter; a grid-based alternative to the particle filter worth offering as a third estimator).
+
+---
+
+### E10. Filter Consistency Explorer
+
+**Teaching point.** A filter's covariance is a claim; NEES and NIS tests check the claim, and mistuning, unmodeled errors and false observability make it lie.
+
+**Learning objectives.**
+1. Compute NEES and NIS and their chi-square bounds for N Monte Carlo runs.
+2. See the effects of process noise too small (overconfident, then divergent) and too large (noisy estimates).
+3. Revisit E1's false observability as a consistency failure.
+
+**Models.** Two systems selectable: a 1D constant-velocity target with position measurements (simple, fast), and E1's Sun-only attitude case (body vs inertial error). Truth with adjustable unmodeled effects: a bias, a maneuver, mismatched noise.
+
+**Estimator.** KF/EKF as appropriate; N = 50–200 Monte Carlo runs in a Web Worker if needed.
+
+**Scenarios.** Correct tuning. Q × 0.01. Q × 100. Unmodeled bias. E1 body-frame MEKF.
+
+**Views and plots.** Average NEES and NIS over time with 95% chi-square bands; spaghetti plot of errors with the ±3σ envelope; histogram of final normalized errors vs the expected chi-square density.
+
+**Validation.** Correct tuning: averaged NEES inside the 95% band about 95% of the time. Q × 0.01: NEES rises out of the band.
+
+**References.** Y. Bar-Shalom, X. R. Li and T. Kirubarajan, *Estimation with Applications to Tracking and Navigation*, Wiley, 2001. G. P. Huang, A. I. Mourikis and S. I. Roumeliotis, "Observability-based rules for designing consistent EKF SLAM estimators," International Journal of Robotics Research, 2010.
+
+---
+
+## Module 2: Propagating uncertainty
+
+These specs are shorter; expand each to the full template before building.
+
+### P1. Orbit Uncertainty Propagation
+
+**Teaching point.** A Gaussian in Cartesian coordinates stops describing orbit uncertainty after a few orbits: velocity uncertainty turns into along-track spread that curves along the orbit (a "banana"), which a linearized covariance ellipsoid cannot represent, though the same uncertainty stays nearly Gaussian in orbital elements.
+
+**Content.** Initial state with a covariance (e.g. 100 m, 0.1 m/s). Propagate three ways side by side: linear covariance (STM), unscented transform (sigma points), Monte Carlo (500–2000 samples, Web Worker). Show the cloud and ellipsoids in RIC and in orbital-element space; a Mahalanobis-distance histogram against χ²₃ to show where the Gaussian assumption breaks. Reuse the E7 orbit core.
+
+**Validation.** *(verify)* After several orbits with velocity σ dominant, many more Monte Carlo samples fall outside the LinCov Cartesian 3σ ellipsoid than χ² predicts; in elements the fraction is close to the χ² value.
+
+**References.** J. L. Junkins, M. R. Akella and K. T. Alfriend, "Non-Gaussian error propagation in orbital mechanics," Journal of the Astronautical Sciences, 1996. S. J. Julier and J. K. Uhlmann, "Unscented filtering and nonlinear estimation," Proceedings of the IEEE, 2004.
+
+### P2. Collision Probability Explorer
+
+**Teaching point.** Probability of collision depends on the covariance as much as on the miss distance, and more uncertainty can make the computed probability smaller (dilution), so a low P_c is not by itself evidence of safety.
+
+**Content.** Short-encounter 2D model in the encounter plane: miss vector, combined covariance, combined hard-body radius. Integrate P_c numerically. Slider to scale the covariance; plot P_c against the scale factor and mark the maximum. Optional 3D conjunction geometry from two orbits.
+
+**Validation.** For an isotropic covariance σ and small hard-body radius R, P_c ≈ (R² / 2σ²) exp(−d² / 2σ²), which peaks at σ = d / √2. Check the numerical integral against this.
+
+**References.** D. Modenini, G. Curzi and A. Locarini, "Relations between collision probability, Mahalanobis distance, and confidence intervals for conjunction assessment," Journal of Spacecraft and Rockets 59(4), 2022 (dilution of probability). J. R. Foster and H. S. Estes, NASA JSC report on the 2D collision probability, 1992 *(find the exact citation)*. M. S. Balch, R. Martin and S. Ferson, "Satellite conjunction analysis and the false confidence theorem," Proceedings of the Royal Society A, 2019.
+
+### P3. Entry Dispersion Explorer
+
+**Teaching point.** Monte Carlo turns uncertain entry conditions and models into a landing footprint, and a sensitivity analysis shows which uncertainty to spend effort reducing.
+
+**Content.** 3-DOF planar or spherical-Earth ballistic or lifting entry. Dispersed inputs: entry flight-path angle, velocity, ballistic coefficient, L/D, density scale, winds. N runs (Web Worker), footprint with 50/90/99% ellipses, downrange vs crossrange; sensitivity by one-at-a-time and by rank correlation; "reduce this σ by half" buttons to see the footprint shrink.
+
+**Validation.** *(verify)* Footprint elongated downrange; flight-path angle and density dominate downrange spread for a ballistic entry.
+
+**References.** Vallado (2013), reentry chapter. R. D. Braun and R. M. Manning, "Mars exploration entry, descent, and landing challenges," Journal of Spacecraft and Rockets, 2007.
+
+---
+
+## Module 3: Characterizing uncertainty
+
+### C1. Allan Variance Explorer
+
+**Teaching point.** The noise numbers every filter app uses (ARW, bias instability, RRW) come from Allan deviation plots of real sensor data, each term showing up as a distinct slope, and the Allan deviation itself is uncertain when the record is short.
+
+**Content.** Simulate a gyro record (hours, at 100 Hz) from white rate noise (ARW N), bias instability (approximated by a sum of Gauss–Markov processes), and rate random walk (K). Compute the overlapping Allan deviation; overlay the −½, 0 and +½ slope lines; read N at τ = 1 s, K at τ = 3 s, bias instability from the flat region (÷ 0.664). Show confidence bands from the number of clusters. "Use these values" sends the fitted numbers to the filter apps as URL parameters (optional).
+
+**Validation.** *(verify)* Recovered N and K within ~10% of truth for a long enough record; the error bars widen at long τ.
+
+**References.** IEEE Std 952-1997, "IEEE Standard Specification Format Guide and Test Procedure for Single-Axis Interferometric Fiber Optic Gyros" (Annex C, Allan variance). N. El-Sheimy, H. Hou and X. Niu, "Analysis and modeling of inertial sensors using Allan variance," IEEE Trans. Instrumentation and Measurement, 2008.
+
+---
+
+## Ideas backlog
+
+Not yet specified; candidates for later modules or apps.
+
+- Square-root and information filters, and when numerical precision matters.
+- Batch vs sequential estimation on the same data (smoothing).
+- Multi-sensor fusion and sensor fault detection with NIS (chi-square gating).
+- Star tracker and sensor field-of-view constraints in attitude determination (extends E1).
+- Polynomial chaos expansion vs Monte Carlo for propagation (extends P1).
+- Bayesian calibration of an aerodynamic or thermal model from test data.
+- Design margins and reliability: probability of exceeding a structural or thermal limit.
+- Covariance analysis for mission design (linear covariance in place of Monte Carlo).
