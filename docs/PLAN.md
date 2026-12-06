@@ -20,7 +20,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 | E6 | Angles-Only Navigation Explorer | `angles-only-navigation-explorer/` | `__aonav` | Done |
 | E7 | Orbit Determination Explorer | `orbit-determination-explorer/` | `__od` | Planned |
 | E8 | Mass Properties Explorer | `mass-properties-explorer/` | `__mass` | Planned |
-| E9 | Terrain Navigation Explorer | `terrain-navigation-explorer/` | `__trn` | Planned |
+| E9 | Terrain Navigation Explorer | `terrain-navigation-explorer/` | `__trn` | Done |
 | E10 | Filter Consistency Explorer | `filter-consistency-explorer/` | `__nees` | Planned |
 | P1 | Orbit Uncertainty Propagation | `orbit-uncertainty-propagation/` | `__oprop` | Planned |
 | P2 | Collision Probability Explorer | `collision-probability-explorer/` | `__pc` | Planned |
@@ -347,37 +347,50 @@ Possible follow-ups: a range-parameterized bank of filters or a particle filter 
 
 ---
 
-### E9. Terrain Navigation Explorer
+### E9. Terrain Navigation Explorer (done)
+
+Built. Validation: `node tools/validate_trn.js` (12 checks, all pass; about a minute). Key results worth reusing:
+
+- Flat plain: horizontal σ follows the INS model exactly (182 m after 300 s, from 50 m, with a 0.05 m/s/√s velocity-error random walk), while altitude is pinned to 0.1 m.
+- Ridge crossing (north–south ridge, 80 m high, 300 m half-width): σ across the ridge falls from 50 m to 7 m in one pass; σ along it is unchanged (52 m).
+- **On a uniform slope, sideways position is confused with altitude.** Flying along the ridge's flank (slope 0.23), only z − s·x is observable, so cross-ridge σ stalls at about 33 m, set by the 10 m altitude prior divided by the slope. Along the crest, curvature separates the two (cross-ridge σ 13 m, altitude 0.2 m). The spec's "only cross-ridge observable" holds only when altitude is known.
+- Rough hills, 50 m prior: EKF and PF agree, both consistent (NEES 1.9 and 2.0, errors about 3 m).
+- **Rough hills, 500 m prior:** the EKF ends outside its own 3σ ellipse in 62% of 50 runs (mean error 2.7 km, often with a 3σ of about 10 m); the regularized PF in 2% (mean error 37 m). A plain bootstrap PF with the same 3000 particles fails in 35% (mean error 466 m): particles about 55 m apart over terrain that changes about 15 m between them commit to chance matches.
+- Periodic terrain: ridges every 800 m in x ("washboard"). The EKF ends more than 100 m off in 33% of runs; the PF keeps the true match in 97%, with about half its mass there and the rest on matches one ridge away. An egg-crate (periodic in both x and y) was tried first: about 30 equal modes within the prior, more than 3000 particles can hold.
+- Simplifications: constant barometric altitude (330 m) with altitude as a state, straight legs and 3 °/s turns at 250 m/s, white map error (σ 2 m, correlation about 30 m, below the 62 m sample spacing), map = 20 m grid with bilinear interpolation, altimeter σ 1 m at 4 Hz, no beam width.
+
+Possible follow-ups: a point-mass (grid) filter as a third estimator; map error with a long correlation length (filters overconfident unless modelled); the lunar descent preset; terrain-aided turns chosen to maximise information.
 
 **Teaching point.** A radar altimeter over a terrain map measures height, but horizontal position enters only through the terrain slope: flat ground gives no horizontal information, a ridge gives it only across the ridge, and rough terrain can mislead an EKF into a wrong match that a particle filter avoids.
 
 **Learning objectives.**
 1. Linearize h = z − T(x, y) and see that the information direction is the terrain gradient (the single-vector idea again).
-2. Watch the horizontal error ellipse collapse only across the gradient.
-3. See why an EKF fails when the initial uncertainty is larger than the terrain correlation length, and how a particle filter represents multiple hypotheses.
+2. Watch the horizontal error ellipse collapse only across the gradient, and see a uniform slope trade sideways position for altitude.
+3. See why an EKF fails when the initial uncertainty is larger than the terrain correlation length, and how a particle filter represents several hypotheses.
 
-**Models.**
-- Vehicle at constant altitude: cruise missile (100 m above ground level, 250 m/s) or lunar lander descent (2 km altitude) presets.
-- Terrain: procedural (sum of random sinusoids or fractal noise) with selectable patches: flat plain, single straight ridge, rough hills, periodic terrain (ambiguous).
-- INS: horizontal position drift as velocity-error random walk (σ set by grade). Altimeter σ 1 m plus map error σ 2 m.
+**Models (as built).**
+- Map: four patches around the origin, blended over ±1.5 km: SW flat plain (100 m), SE a north–south ridge at x = 15 km (80 exp(−((x − 15 km)/300 m)²)), NW rough hills (40 sinusoids, wavelengths 400–2000 m, 40 m rms), NE washboard (40 sin(2πx/800 m) (1 + 0.4 sin(2πy/4 km))). Stored as a 20 m grid in 2 km tiles, built lazily; bilinear interpolation is the map. True terrain = map + map error (24 sinusoids, wavelengths 60–150 m, 2 m rms).
+- Vehicle: 250 m/s at constant barometric altitude 330 m, heading commands at 3 °/s. INS velocity error a random walk: 0.015 (good), 0.05 (tactical, default) or 0.15 m/s/√s (poor); altitude random walk 0.01 m/√s.
+- Radar altimeter: height above the true terrain at 4 Hz, σ 1 m.
+- Prior (also the truth's distribution): horizontal σ 50 m or 500 m, velocity error 0.3 m/s, altitude 10 m.
 
-**Why observability changes.** Linearizing, δh ≈ δz − ∇T · δx. Only the component of horizontal error along ∇T affects the measurement. Over a straight ridge ∇T keeps one direction, so only that component is observable (until the track turns or the gradient direction varies).
+**Estimators (as built).** Both estimate [x, y, z, e_x, e_y] with x⁺ = x + (v_INS − e) Δt (linear) and h = z − T(x, y), R = σ_alt² + σ_map².
+- EKF: H = [−∂T/∂x, −∂T/∂y, 1, 0, 0] from the map at the estimate; Joseph-form scalar update.
+- Regularized PF (3000 particles by default): each particle is a kernel N(0, h²C) in (x, y, z) with h² = N^(−1/3) and C the particles' covariance, which widens its likelihood by Hᵀh²CH; progressive correction adds 20 m (decaying with τ = 5 s) to the likelihood σ at the start; systematic resampling when ESS < N/10, with kernel jitter and Liu–West shrinkage (keeps mean and covariance). The (x, y, z) kernel keeps the PF consistent on the flank (NEES 3.0; with an (x, y) kernel it collapsed along the z − s·x line). Toggle: plain bootstrap PF (point particles, exact likelihood, resampling at N/2).
 
-**Estimator.** EKF (states x, y, z, vx, vy) and a particle filter (2000–5000 particles, systematic resampling) run side by side on the same data.
+**Scenarios (as built).** Flat plain (west); ridge crossing (east); along the ridge flank (north); along the crest (north); rough hills with 50 m and 500 m priors; washboard (500 m); plain bootstrap PF on the 500 m hills. The large-prior scenarios use fixed draws that show the point (hills and bootstrap draw 5, washboard draw 11).
 
-**Scenarios.** Flat plain. Ridge crossing. Flying along a ridge. Rough hills with small initial σ (both filters fine). Rough hills with large initial σ (EKF locks on a wrong valley, PF finds the truth or stays multimodal). Periodic terrain (genuine ambiguity: the PF keeps several modes).
+**Controls.** Live: turn 45° or 90° left or right, altimeter on/off. Restart: initial horizontal σ, particle count (500–10 000), PF type, INS grade, initial altitude σ, map error σ.
 
-**Controls.** Live: terrain patch selection by flight path, altimeter on/off. Restart: initial σ, particle count, terrain roughness and correlation length.
+**Views and plots (as built).** 3D: an 8 km terrain patch around the vehicle (heights ×3), true and EKF paths, the altimeter beam, the EKF 3σ ellipse and the particles draped on the ground, the gradient arrow. Map: shaded relief, top-down, zooming to fit the truth, the EKF ellipse and the particle cloud; true track, gradient arrow, scale bar. Plots: horizontal 3σ along and across track (EKF, PF, log); error from the truth with each filter's 3σ (log); NEES (30 s average, ideal 2); terrain slope along and across track; particle ESS / N.
 
-**Views and plots.** 3D terrain surface with the flight path, the altimeter beam, the EKF ellipse and the particle cloud on the ground; gradient arrows. Plots: horizontal 3σ along and across track (log), EKF vs PF error, NEES for both.
+**"What is happening" logic (as built).** From the information the terrain under the true track has offered over the last 20 s, J = Σ HᵀH/R in (x, y, z), and its horizontal Schur complement after the altitude: altimeter off; flat (no horizontal information); uniform slope (horizontal information that the altitude absorbs); one direction observable (across the gradient only); rich terrain. Notes when the PF holds several matches, when EKF and PF disagree beyond both 3σ, when either NEES runs high, and when few particles carry weight.
 
-**"What is happening" logic.** From |∇T| and its direction along the recent track: "flat: no horizontal information", "one-directional gradient: only cross-ridge observable", "rich terrain", plus "EKF inconsistent" when its NEES is high.
+**Validation (verified; `tools/validate_trn.js`).** Map grid error 0.07 m rms; flat σ 182 m after 300 s as predicted; ridge crossing 7 m across, 52 m along; flank 33 m across, limited by altitude; small-prior hills NEES 1.9 / 2.0; large-prior hills outside 3σ: EKF 62%, regularized PF 2%, bootstrap PF 35%; washboard: EKF wrong 33%, PF keeps the true match 97%.
 
-**Validation.** *(verify)* Flat: horizontal σ grows per the INS model. Ridge: σ across the ridge falls below ~10 m, along the ridge unchanged. Large initial σ on rough terrain: EKF NEES far above 2 in a sizeable fraction of random draws, PF consistent.
+**Pitfalls.** Terrain gradient from the map, not the truth terrain, in the filters (done). Particle degeneracy: show the ESS (done). Map error correlated over more than the sample spacing makes both filters overconfident. Keep altitude as a state, or a uniform slope will appear to fix position.
 
-**Pitfalls.** Terrain gradient from the map, not the truth terrain, in the filter. Particle degeneracy: show effective sample size.
-
-**References.** J. P. Golden, "Terrain contour matching (TERCOM): a cruise missile guidance aid," Proc. SPIE 0238, 1980. N. Bergman, L. Ljung and F. Gustafsson, "Terrain navigation using Bayesian statistics," IEEE Control Systems Magazine 19(3), 1999 (point-mass filter; a grid-based alternative to the particle filter worth offering as a third estimator).
+**References.** J. P. Golden, "Terrain contour matching (TERCOM): a cruise missile guidance aid," Proc. SPIE 0238, 1980. N. Bergman, L. Ljung and F. Gustafsson, "Terrain navigation using Bayesian statistics," IEEE Control Systems Magazine 19(3), 1999 (point-mass filter). C. Musso, N. Oudjane and F. Le Gland, "Improving regularised particle filters," in *Sequential Monte Carlo Methods in Practice*, Springer, 2001 (*check before citing*). J. Liu and M. West, "Combined parameter and state estimation in simulation-based filtering," same volume, 2001.
 
 ---
 
