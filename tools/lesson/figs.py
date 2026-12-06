@@ -522,3 +522,71 @@ def fig_e6_key():
 
 
 FIGS.update({'E6_SETUP': fig_e6_setup, 'E6_KEY': fig_e6_key})
+
+
+# ================================================================ E9: terrain navigation
+def fig_e9_setup():
+    o = []
+    xs = [10 + i * 4 for i in range(146)]
+    def T(x):
+        return 196 - 34 * math.exp(-((x - 330) / 42) ** 2) - 10 * math.sin(x / 23) - 6 * math.sin(x / 9.0 + 1)
+    ground = ' L'.join(f'{x},{f(T(x))}' for x in xs)
+    o.append(f'<path d="M10,240 L{ground} L590,240 Z" style="fill:var(--ground);stroke:var(--grid)" stroke-width="1.4"/>')
+    mp = ' L'.join(f'{x},{f(T(x) + 2.5 * math.sin(x / 3.1))}' for x in xs)
+    o.append(f'<path d="M{mp}" style="stroke:var(--est);fill:none" stroke-width="1.2" stroke-dasharray="4 3"/>')
+    o.append(text(584, 232, 'stored map T(x, y)', 'ts', 'end', ' style="fill:var(--est)"'))
+    zA = 64
+    o.append(f'<line x1="10" y1="{zA}" x2="590" y2="{zA}" style="stroke:var(--muted)" stroke-dasharray="2 5"/>')
+    ax = 300
+    pts = [(ax + 30, zA), (ax - 16, zA - 10), (ax - 10, zA), (ax - 16, zA + 10)]
+    o.append('<polygon points="' + ' '.join(f'{f(x)},{f(y)}' for x, y in pts) + '" style="fill:var(--hull);stroke:var(--hull-edge)" stroke-width="1.4"/>')
+    o.append(arrow(ax + 60, zA, ax + 120, zA, 'var(--ink)', 1.6, 8))
+    o.append(text(ax + 126, zA + 5, '250 m/s', 'ts', 'start'))
+    o.append(f'<line x1="{ax}" y1="{zA + 10}" x2="{ax}" y2="{f(T(ax))}" style="stroke:var(--beam)" stroke-width="2.4"/>')
+    o.append(text(ax + 8, (zA + T(ax)) / 2 + 4, 'radar altimeter: h', 'tb', 'start', ' style="fill:var(--beam)"'))
+    o.append(arrow(40, 236, 40, zA + 3, 'var(--c1)', 1.4, 7))
+    o.append(text(48, zA + 18, 'altitude z', 'ts', 'start', ' style="fill:var(--c1)"'))
+    o.append(text(ax - 30, zA - 18, 'INS: position, drifting', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(16, 22, 'Side view', 'ts', 'start', ' style="fill:var(--muted)"'))
+    return svg(600, 246, ''.join(o), 'Side view: an aircraft at constant altitude above rough terrain; a radar altimeter measures the height above the ground, which is compared with a stored terrain map')
+
+
+def fig_e9_key():
+    o = []
+    titles = ('Flat plain', 'Crossing a ridge', 'Rough hills')
+    res = (('no horizontal information', 'var(--cov)'), ('fixes only across the ridge', 'var(--accent)'), ('several valleys may fit', 'var(--cov)'))
+    for k in range(3):
+        x0, cx, cy = 10 + 196 * k, 105 + 196 * k, 118
+        o.append(f'<rect x="{x0}" y="34" width="186" height="168" rx="6" style="fill:var(--ground);stroke:var(--grid)"/>')
+        o.append(text(cx, 22, titles[k], 'tb', 'middle'))
+        o.append(text(cx, 222, res[k][0], 'tb', 'middle', f' style="fill:{res[k][1]}"'))
+    # flat: a circle that only grows
+    cx, cy = 105, 118
+    o.append(f'<circle cx="{cx}" cy="{cy}" r="34" style="fill:none;stroke:var(--est)" stroke-dasharray="4 3"/>')
+    o.append(f'<circle cx="{cx}" cy="{cy}" r="52" style="fill:var(--est);stroke:var(--est)" fill-opacity=".12" stroke-width="1.6"/>')
+    o.append(text(cx, 192, 'σ grows with the INS drift', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    # ridge: a N–S stripe, thin ellipse, gradient arrow
+    cx = 301
+    o.append(f'<defs><linearGradient id="rdg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--grid)" stop-opacity="0"/><stop offset=".5" style="stop-color:var(--grid)" stop-opacity="1"/><stop offset="1" style="stop-color:var(--grid)" stop-opacity="0"/></linearGradient></defs>')
+    o.append(f'<rect x="{cx - 34}" y="35" width="68" height="166" style="fill:url(#rdg)"/>')
+    o.append(f'<ellipse cx="{cx}" cy="{cy}" rx="7" ry="52" style="fill:var(--est);stroke:var(--est)" fill-opacity=".14" stroke-width="1.6"/>')
+    o.append(arrow(cx - 70, cy + 40, cx - 20, cy + 40, 'var(--grad)', 2.2, 8))
+    o.append(text(cx - 74, cy + 30, 'slope', 'ts', 'start', ' style="fill:var(--grad)"'))
+    o.append(text(cx, 192, 'ridge runs north–south', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    # hills: blobs, particle clusters, EKF ellipse on a wrong match
+    cx = 497
+    rnd = random.Random(3)
+    for (bx, by, r) in ((cx - 50, 70, 22), (cx + 40, 84, 26), (cx - 20, 150, 28), (cx + 52, 160, 18), (cx + 4, 108, 12)):
+        o.append(f'<circle cx="{bx}" cy="{by}" r="{r}" style="fill:var(--grid)" opacity=".55"/>')
+    for (mx, my, n) in ((cx - 30, 118, 34), (cx + 30, 132, 18)):
+        for _ in range(n):
+            o.append(f'<circle cx="{f(mx + rnd.gauss(0, 7))}" cy="{f(my + rnd.gauss(0, 7))}" r="1.8" style="fill:var(--pf)"/>')
+    o.append(f'<ellipse cx="{cx + 30}" cy="132" rx="9" ry="7" style="fill:none;stroke:var(--est)" stroke-width="1.8"/>')
+    o.append(f'<circle cx="{cx - 30}" cy="118" r="3.5" style="fill:var(--ink)"/>')
+    o.append(text(cx - 30, 100, 'truth', 'ts', 'middle'))
+    o.append(text(cx + 46, 152, 'EKF', 'ts', 'start', ' style="fill:var(--est)"'))
+    o.append(text(cx, 192, 'particles keep both matches', 'ts', 'middle', ' style="fill:var(--pf)"'))
+    return svg(600, 232, ''.join(o), 'Top view of the horizontal position uncertainty. Flat plain: the uncertainty circle only grows. Ridge: the ellipse collapses across the ridge only. Rough hills with a poor start: the particles hold two candidate matches while the EKF commits to the wrong one')
+
+
+FIGS.update({'E9_SETUP': fig_e9_setup, 'E9_KEY': fig_e9_key})

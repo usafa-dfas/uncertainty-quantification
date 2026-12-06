@@ -1,0 +1,216 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Terrain Navigation Explorer</div>
+      <div class="ovw-sub">An aircraft without GPS measures its height above the ground and compares it with a map. What can that tell it about where it is? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>Cruise missiles, aircraft that must work when GPS is jammed, and landers descending to the Moon all use <b>terrain-referenced navigation</b>. A radar altimeter measures the height above the ground directly below. The vehicle knows its own altitude, so that height reveals the terrain elevation beneath it. Matching a string of those elevations against a stored map tells it where it is, and corrects its drifting inertial navigation.</p>
+        <p>This app asks: <b>which directions of position can one altimeter see, and when does the filter's linear picture of the terrain mislead it?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>A height measurement depends on horizontal position only through the slope of the terrain. Flat ground says nothing about where you are; a straight ridge fixes position only across the ridge; on a uniform slope, a sideways shift looks just like an altitude error. Rough terrain is informative, but if the starting position is uncertain by more than the size of its features, several places can match, and a Kalman filter may lock onto the wrong one while a particle filter keeps every candidate alive.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_E9_SETUP}}
+          <figcaption>The altimeter measures height above the ground (1 m, 1σ) four times per second. The map is stored on a 20 m grid and differs slightly from the real terrain.</figcaption>
+        </figure>
+        <p>The app flies a vehicle at 250 m/s and constant altitude over four kinds of terrain: a flat plain, a north–south ridge, rough hills and a "washboard" of repeating ridges. Its inertial navigation gives a position that drifts slowly. Two filters estimate the same five numbers, horizontal position, altitude and the INS velocity error, from the same altimeter readings:</p>
+        <ul>
+          <li>An <b>extended Kalman filter</b> (EKF) represents its belief as one Gaussian and linearizes the terrain at its current estimate.</li>
+          <li>A <b>particle filter</b> represents it as thousands of candidate positions (particles), each weighted by how well the map height under it matches the measurement. It can hold several separate candidates at once.</li>
+        </ul>
+        <p>Both report 3<span class="sym">σ</span> along and across the track, a bound the true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the true position and shows each filter's real error beside its 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: the slope is the only clue</h3>
+        <figure class="fig">{{FIG_E9_KEY}}
+          <figcaption>Top view of the horizontal position uncertainty over three kinds of terrain.</figcaption>
+        </figure>
+        <p>Move the vehicle a little sideways and the height it measures changes by the terrain slope times the shift. So the altimeter sees horizontal position only along the <b>terrain gradient</b>, the direction of steepest slope, the same single-direction idea as a Sun sensor seeing only two of three angles.</p>
+        <ul>
+          <li><b>Flat ground</b> has no gradient: altitude is pinned at once, but horizontal position is <b>unobservable</b> and its uncertainty grows with the INS drift.</li>
+          <li><b>A straight ridge</b> has a gradient only across it: crossing it collapses the uncertainty across the ridge, while along the ridge nothing is learned.</li>
+          <li><b>A uniform slope</b> adds a twist: shifting sideways by δ<span class="sym">x</span> changes the height exactly as an altitude error of slope × δ<span class="sym">x</span> would. Only the combination is known, so sideways position is only as good as the altitude. Curvature (a crest, a valley) separates the two.</li>
+          <li><b>Rough hills</b> have gradients in every direction and fix position in all of them, if the filter starts near the truth.</li>
+        </ul>
+        <h4>When the linear picture fails</h4>
+        <p>An EKF assumes the terrain is a straight-line slope across its whole uncertainty. That is fine when the uncertainty is small compared with the terrain's features. With a 500 m starting uncertainty over hills a few hundred meters across, the slope at the EKF's guess says little about the slope at the truth. The EKF can slide into the nearest valley that matches and report a small, confident, wrong answer. A particle filter evaluates the map at every candidate, so it can wait until the terrain rules the wrong ones out.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. What the altimeter measures</span>
+          <div class="deq"><i>h</i> = <i>z</i> − <i>T</i>(<i>x</i>, <i>y</i>) + <i>v</i></div>
+          <dl class="where">
+            <dt>h</dt><dd>the measured height above the ground</dd>
+            <dt>z</dt><dd>the vehicle's altitude above the map's datum</dd>
+            <dt>T(x, y)</dt><dd>the terrain elevation at horizontal position (<span class="sym">x</span>, <span class="sym">y</span>), from the map</dd>
+            <dt>v</dt><dd>altimeter noise plus map error, about 2 m (1σ) together</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. Linearized: only the gradient is seen</span>
+          <div class="deq"><i>δh</i> ≈ <i>δz</i> − ∇<i>T</i> · <i>δr</i>, &emsp; ∇<i>T</i> = [∂<i>T</i>/∂<i>x</i>, ∂<i>T</i>/∂<i>y</i>]</div>
+          <dl class="where">
+            <dt>δr</dt><dd>the horizontal position error</dd>
+            <dt>∇T</dt><dd>the terrain gradient: its direction is the steepest slope, its length the slope</dd>
+          </dl>
+          <p style="margin-top:10px">A horizontal error perpendicular to ∇<span class="sym">T</span> does not change <span class="sym">h</span> at all. With ∇<span class="sym">T</span> = 0 (flat), no horizontal error does. On a uniform slope <span class="sym">s</span> in <span class="sym">x</span>, only <span class="sym">δz</span> − <span class="sym">s δx</span> appears, so <span class="sym">σ</span><sub class="n">x</sub> can fall no lower than about <span class="sym">σ</span><sub class="n">z</sub>/<span class="sym">s</span>.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. The particle filter: Bayes' rule, particle by particle</span>
+          <div class="deq"><i>w</i><sub>i</sub> ← <i>w</i><sub>i</sub> · exp(−(<i>h</i> − <i>z</i><sub>i</sub> + <i>T</i>(<i>x</i><sub>i</sub>, <i>y</i><sub>i</sub>))<sup>2</sup> / 2<i>R</i>)</div>
+          <dl class="where">
+            <dt>w<sub>i</sub></dt><dd>the weight of particle <span class="sym">i</span>: how plausible that candidate position is</dd>
+            <dt>R</dt><dd>the measurement noise variance</dd>
+          </dl>
+          <p style="margin-top:10px">Each particle predicts the height it would measure; those that predict well gain weight. No linearization is needed, which is why the particle filter copes with rough terrain and several matches. Its cost is thousands of map lookups per measurement. When few particles carry the weight (low <b>effective sample size</b>), the filter <b>resamples</b>: copies the good particles and drops the poor ones.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a flight and restarts it. <b>Flight</b> controls are live: turn left or right 45° (<kbd>←</kbd> <kbd>→</kbd>) or 90°, altimeter on or off (<kbd>A</kbd>). <b>Filters and sensors</b> restart the run.</span></li>
+          <li><b>3D terrain view</b><span>The terrain, the true path with the <span class="sw" style="--sw:var(--beam)"></span>altimeter beam, the <span class="sw" style="--sw:var(--est)"></span>EKF with its 3<span class="sym">σ</span> ellipse, the <span class="sw" style="--sw:var(--pf)"></span>particles and the <span class="sw" style="--sw:var(--grad)"></span>terrain gradient under the vehicle: the only horizontal direction the altimeter can see.</span></li>
+          <li><b>Map view</b><span>Top-down, zoomed to the uncertainty: where the EKF and the particles think the vehicle is, against the terrain.</span></li>
+          <li><b>History plot</b><span><b>Position 3σ</b>: along and across the track for each filter (log). <b>Error</b>: each filter's true error against its 3<span class="sym">σ</span> (log). <b>NEES</b>: ideal 2; far above means a confident, wrong filter. <b>Terrain slope</b> under the vehicle. <b>Particle ESS</b>: how many particles carry the weight. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads both filters and the terrain and says which situation they are in and why. The line below it gives your current step or a thing to try.</span></li>
+          <li><b>Tables</b><span>Each filter's 3<span class="sym">σ</span> along and across the track and its true error, red when outside 3<span class="sym">σ</span>. <b>What the terrain offers</b> shows the horizontal information from the slope.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 30× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="flat">
+            <h4>Flat ground says nothing</h4>
+            <p>Flying west over a flat plain, starting 50 m uncertain (1σ).</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The altimeter reads height to 1 m, four times a second. What happens to the altitude uncertainty, and to the horizontal one?</span></p>
+            <div class="watch">Altitude is pinned within seconds, but both filters' horizontal 3σ grows with the INS drift, the particle cloud spreads evenly, and the <b>Terrain slope</b> plot shows zero. Turn toward terrain with relief.</div>
+          </li>
+          <li class="step" data-scen="ridgeX">
+            <h4>A ridge fixes one direction</h4>
+            <p>Flying east, straight across a north–south ridge.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Crossing the ridge, will the position become known east–west, north–south, or both?</span></p>
+            <div class="watch">At the crossing the particle cloud and the EKF ellipse collapse east–west only, into a thin north–south strip. On the <b>Position 3σ</b> plot, along-track 3σ (here east–west) drops to about 20 m while across-track does not move.</div>
+          </li>
+          <li class="step" data-scen="flank">
+            <h4>A slope looks like an altitude error</h4>
+            <p>Flying north along the steep flank of the ridge.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The ground slopes steeply to the side the whole time. Will the east–west position become well known?</span></p>
+            <div class="watch">It stalls near 100 m (3σ): on a uniform slope a sideways shift looks exactly like an altitude error, so position is only as good as altitude. Compare with <b>Along the crest</b>, where the curvature separates the two.</div>
+          </li>
+          <li class="step" data-scen="hillsS">
+            <h4>Rough hills, good start</h4>
+            <p>Rough hills, starting 50 m uncertain.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will the EKF and the particle filter agree, and how well will they know the position?</span></p>
+            <div class="watch">Both lock on within seconds, to a few meters in every direction, and agree. On the <b>NEES</b> plot both sit near the ideal of 2: honest.</div>
+          </li>
+          <li class="step" data-scen="hillsL">
+            <h4>Rough hills, poor start</h4>
+            <p>The same hills, but starting 500 m uncertain (1σ): larger than the hills themselves.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Which filter will find the right position: the EKF, the particle filter, both, or neither?</span></p>
+            <div class="watch">The particle cloud searches the whole area, then collapses onto the truth. The EKF linearizes at a guess that may be in the wrong valley and often converges there, with a small 3σ and a large true error (the <b>Error</b> plot). Press <kbd>N</kbd> for new random draws: the EKF fails in more than half of them, the particle filter rarely.</div>
+          </li>
+          <li class="step" data-scen="periodic">
+            <h4>Washboard terrain <span class="tag">Going further</span></h4>
+            <p>Ridges every 800 m, with a 500 m start.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Positions 800 m apart give identical height profiles. What will the particle cloud do?</span></p>
+            <div class="watch">In the map view the cloud splits into several strips, one ridge apart, and keeps them: the terrain cannot tell them apart. Its mean can sit between strips, so a single best estimate is not meaningful here. The EKF picks one strip and claims to be sure. Turn north or south (<kbd>←</kbd> <kbd>→</kbd>) to change what the terrain can say.</div>
+          </li>
+          <li class="step" data-scen="boot">
+            <h4>A plain particle filter <span class="tag">Going further</span></h4>
+            <p>Step 5 again, with a plain (bootstrap) particle filter instead of the regularized one.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">3000 particles spread over a 500 m uncertainty. Will that be enough?</span></p>
+          </li>
+        </ol>
+        <p>On your own: from the flat plain, turn toward the ridge; switch the altimeter off (<kbd>A</kbd>) over the hills; try a <b>Poor</b> INS.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="1">
+          <p class="qq">An aircraft flies over a long, straight valley running east–west. What can its altimeter teach it about position?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Position in every direction.</button>
+            <button class="btn opt" type="button">The north–south position, across the valley, but not east–west along it.</button>
+            <button class="btn opt" type="button">The east–west position, along the valley.</button>
+            <button class="btn opt" type="button">Nothing: valleys have no slope.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The terrain gradient points across the valley (north–south), and the altimeter sees position only along the gradient. Along the valley the terrain does not change, so sliding east or west changes nothing.</p>
+        </div>
+        <div class="quiz" data-ans="2">
+          <p class="qq">Flying along a hillside with a uniform 20% slope, altitude is uncertain by 10 m (1σ). About how well can the cross-slope position be known?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">To about 1 m, the altimeter noise.</button>
+            <button class="btn opt" type="button">To about 2 m.</button>
+            <button class="btn opt" type="button">To about 50 m.</button>
+            <button class="btn opt" type="button">Not at all.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>On a uniform slope only altitude minus slope times sideways position is observable, so <span class="sym">σ</span><sub class="n">x</sub> ≈ <span class="sym">σ</span><sub class="n">z</sub> / slope = 10 m / 0.2 = 50 m.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">Why can a particle filter succeed where an EKF fails, when the starting uncertainty is large?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">It checks the map at thousands of candidate positions, so it does not rely on the slope at one guess.</button>
+            <button class="btn opt" type="button">It uses a better altimeter.</button>
+            <button class="btn opt" type="button">It runs at a higher rate.</button>
+            <button class="btn opt" type="button">It ignores the INS.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The EKF linearizes the terrain at its estimate. When the truth is several hills away, that slope is meaningless and the EKF can converge to a wrong valley. Particles keep several matches alive until the terrain rules out all but one.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Linearize <span class="sym">h</span> = <span class="sym">z</span> − <span class="sym">T</span>(<span class="sym">x</span>, <span class="sym">y</span>) and see that the information direction is the terrain gradient.</li>
+            <li>Watch the horizontal error ellipse collapse only across the gradient, and see a uniform slope trade sideways position for altitude.</li>
+            <li>Explain why an EKF fails when the initial uncertainty is larger than the terrain's features, and how a particle filter represents several hypotheses.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“Steep terrain always fixes position.”</b> A uniform slope fixes only a combination of position and altitude (step 3).</li>
+            <li><b>“A small σ means the filter has found the answer.”</b> An EKF that locked onto the wrong valley reports a small σ too (step 5).</li>
+            <li><b>“More particles always fix a particle filter.”</b> How the particles are spread and weighted matters as much (step 7).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>A lunar lander uses terrain-relative navigation during descent. What terrain would you choose to fly over before the landing site, and why?</summary>
+            <p>Terrain with gradients in several directions (craters, varied relief) whose features are larger than the incoming position uncertainty, so the first matches are unambiguous. Avoid long straight features and flat maria, and avoid repeating patterns such as fields of similar craters.</p></details>
+          <details><summary>Why does the map's own error matter, and what happens if it is correlated over long distances?</summary>
+            <p>Map error adds directly to the measurement noise. If it is white (uncorrelated between samples), the filter can average it down. If it is correlated over hundreds of meters, a whole stretch of the map is shifted together, and a filter that models it as white becomes overconfident: it believes it averaged down an error that never averaged.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Constant altitude and speed; straight legs and 3 °/s turns; map error white below the map's sample spacing; altimeter with no beam width; four idealized terrain patches.</p>
+          <h4>References</h4>
+          <p class="refs">N. Bergman, L. Ljung and F. Gustafsson, “Terrain navigation using Bayesian statistics,” <i>IEEE Control Systems Magazine</i>, 19(3), 1999.<br>F. Gustafsson et al., “Particle filters for positioning, navigation, and tracking,” <i>IEEE Transactions on Signal Processing</i>, 50(2), 2002.<br>M. S. Arulampalam, S. Maskell, N. Gordon and T. Clapp, “A tutorial on particle filters for online nonlinear/non-Gaussian Bayesian tracking,” <i>IEEE Transactions on Signal Processing</i>, 50(2), 2002.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

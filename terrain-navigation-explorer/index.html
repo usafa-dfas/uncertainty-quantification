@@ -245,6 +245,127 @@ details.keys .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index
 .pop dd { margin: 0; color: var(--muted); }
 kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
 
+/* <lesson:css> */
+/* ---------- lesson overview, "What is σ?" and the start prompt (shared by every app) ---------- */
+.btn.lesson { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: var(--accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); border-color: var(--accent); }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; font-weight: 600; }
+.hist-head .sigbtn { padding: 3px 9px; font-size: 13px; border-color: color-mix(in srgb, var(--cov) 45%, var(--rule)); }
+.views { position: relative; }
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(440px, calc(100% - 32px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 18px 16px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn.play { font-size: 16px; padding: 8px 20px; }
+.startcue .sub { font-size: 12.5px; color: var(--muted); }
+.vwatch.flash { animation: vflash 1.6s ease-out; }
+@keyframes vflash { 0%, 30% { background: color-mix(in srgb, var(--accent) 30%, var(--view)); } 100% { background: var(--view); } }
+
+dialog.ovw, dialog.sigd { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; }
+dialog.ovw::backdrop, dialog.sigd::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw { width: min(960px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-title { font-size: 26px; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 178px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 78ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; }
+.ovw-body h4 { margin: 16px 0 6px; font-size: 16.5px; }
+.ovw-body p { margin: 0 0 11px; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 4px; vertical-align: 0; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.big .lbl, .eqb .lab { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); }
+.fig svg .t { font-size: 15px; fill: var(--ink); }
+.fig svg .tb { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.fig svg .ts { font-size: 13.5px; fill: var(--ink); }
+.fig svg .tm { font-size: 13.5px; fill: var(--muted); }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.eqb { margin: 16px 0 14px; }
+.deq { font-family: var(--f-math); font-size: 21px; text-align: center; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; white-space: nowrap; }
+.deq i { font-style: italic; } .deq sub, .deq sup { font-size: .68em; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 10px 0 0; font-size: 15px; }
+dl.where dt { font-family: var(--f-math); font-style: italic; font-size: 17px; text-align: right; }
+dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0; counter-reset: st; display: grid; gap: 12px; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--good); color: var(--panel); }
+li.step.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; padding: 7px 10px; line-height: 1.35; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--cov); background: color-mix(in srgb, var(--cov) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+.quiz .why .verdict { margin-right: 6px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; } #ovwTerms dd { margin: 0; color: var(--muted); }
+details.inst > summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+details.inst[open] > summary { margin-bottom: 8px; }
+.refs { font-size: 14.5px; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot .check { font-size: 14px; }
+
+dialog.sigd { width: min(660px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+dialog.sigd[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.sigd .ovw-body { padding: 0 22px 22px; }
+.sigd .ovw-body > section { padding-top: 14px; }
+.sigd .ovw-title { font-size: 22px; }
+
+@media (max-width: 760px) {
+  dialog.ovw, dialog.sigd { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; }
+  .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; }
+  .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, dialog.sigd, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; }
+  .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .eqb, li.step, .quiz { break-inside: avoid; }
+  .ovw-body h3, .ovw-body h4, .eqb .lab { break-after: avoid; }
+}
+/* </lesson:css> */
 /* ---------- responsive ---------- */
 @media (max-width: 1279px) {
   html, body { height: auto; }
@@ -289,11 +410,13 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
     </div>
     <p class="lede">A radar altimeter measures height above the ground. Against a terrain map that fixes altitude, but horizontal position only through the slope: flat ground says nothing, a ridge fixes only the direction across it, and rough or repetitive terrain can lure a Kalman filter into a wrong match that a particle filter avoids.</p>
     <div class="top-actions">
+      <button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, how to use the app, and step-by-step things to try (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
       <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
       <details class="keys" id="keys">
         <summary class="btn" title="Keyboard shortcuts for this app">Shortcuts</summary>
         <div class="pop">
           <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
             <dt><kbd>R</kbd></dt><dd>Restart from <span class="sym">t</span> = 0</dd>
             <dt><kbd>N</kbd></dt><dd>New random draw</dd>
@@ -367,6 +490,12 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
   <!-- ================= stage ================= -->
   <main class="stage">
     <div class="views" id="views" data-layout="both">
+      <div class="startcue" id="startCue" hidden>
+        <span class="lbl" id="cueLbl">Ready</span>
+        <div class="q" id="cueQ"></div>
+        <button class="btn play" type="button" id="cuePlay" title="Run the simulation (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Press Play to start</button>
+        <span class="sub">or press Space<span> · <button class="linkbtn" type="button" id="cueOvw" title="Open the lesson overview (O)">Lesson overview</button></span></span>
+      </div>
       <div class="viewport" id="vpL">
         <canvas class="gl" id="glL" aria-label="3D view of the terrain, the flight path, the altimeter beam and both filters' estimates"></canvas>
         <div class="labels" id="labelsL"></div>
@@ -419,6 +548,7 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
           <button class="btn" type="button" data-plot="slope" title="Terrain slope along and across the track under the vehicle">Terrain slope</button>
           <button class="btn" type="button" data-plot="ess" title="Effective sample size of the particle filter as a fraction of the particles. Low means few particles carry the weight">Particle ESS</button>
         </div>
+        <button class="btn sigbtn" type="button" id="sigBtn" data-sig title="What σ and 3σ mean, and how to read the ±3σ bands and red errors">What is <span class="sym">σ</span>?</button>
         <span class="spacer"></span>
         <span class="hint2">Drag to pan · Scroll to zoom · Double-click to reset</span>
         <button class="btn" type="button" id="liveBtn" aria-pressed="true" title="Scroll the history plot with the run, showing the most recent stretch. Drag or zoom the plot to leave live mode">Live</button>
@@ -439,6 +569,9 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
       <details class="terms">
         <summary title="Short definitions of the terms used in this app">New to this? Key terms</summary>
         <dl>
+          <dt><span class="sym">σ</span>, 3<span class="sym">σ</span></dt><dd>Standard deviation: the typical size of an error. The true error should lie within ±3<span class="sym">σ</span> about 99.7% of the time.</dd>
+          <dt>Truth and error</dt><dd>The simulation knows the true position; the error is estimate minus truth. A real filter never sees it.</dd>
+          <dt>Observable</dt><dd>A quantity is observable if different values of it produce different measurements. Over flat ground, horizontal position is not.</dd>
           <dt>Terrain-referenced navigation</dt><dd>Comparing a sensed terrain profile (here, height above ground from a radar altimeter) with a stored map to find where you are.</dd>
           <dt>Gradient ∇<span class="sym">T</span></dt><dd>The direction and steepness of the terrain slope. A horizontal error changes the predicted height by ∇<span class="sym">T</span> · δ<span class="sym">x</span>, so only the component along the gradient is seen.</dd>
           <dt>Altitude–slope confusion</dt><dd>On a uniform slope, moving sideways by δ<span class="sym">x</span> changes the height above ground exactly as an altitude error of slope × δ<span class="sym">x</span> would. Only the combination is known until the slope changes.</dd>
@@ -448,6 +581,7 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
           <dt>Regularized PF</dt><dd>Treats each particle as a small blob, so a sparse cloud does not commit to the first chance match; the likelihood also starts wide and tightens over a few seconds (progressive correction).</dd>
           <dt>NEES</dt><dd><span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span> for horizontal position: averages 2 for an honest filter.</dd>
         </dl>
+        <p class="note" style="margin-top:8px">More, with interactive examples: <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>.</p>
       </details>
     </section>
 
@@ -489,6 +623,252 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
   </aside>
 </div>
 
+<!-- <lesson:dialogs> -->
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Terrain Navigation Explorer</div>
+      <div class="ovw-sub">An aircraft without GPS measures its height above the ground and compares it with a map. What can that tell it about where it is? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>Cruise missiles, aircraft that must work when GPS is jammed, and landers descending to the Moon all use <b>terrain-referenced navigation</b>. A radar altimeter measures the height above the ground directly below. The vehicle knows its own altitude, so that height reveals the terrain elevation beneath it. Matching a string of those elevations against a stored map tells it where it is, and corrects its drifting inertial navigation.</p>
+        <p>This app asks: <b>which directions of position can one altimeter see, and when does the filter's linear picture of the terrain mislead it?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>A height measurement depends on horizontal position only through the slope of the terrain. Flat ground says nothing about where you are; a straight ridge fixes position only across the ridge; on a uniform slope, a sideways shift looks just like an altitude error. Rough terrain is informative, but if the starting position is uncertain by more than the size of its features, several places can match, and a Kalman filter may lock onto the wrong one while a particle filter keeps every candidate alive.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig"><svg viewBox="0 0 600 246" role="img" aria-label="Side view: an aircraft at constant altitude above rough terrain; a radar altimeter measures the height above the ground, which is compared with a stored terrain map"><path d="M10,240 L10,186.6 L14,187 L18,188.1 L22,189.6 L26,191 L30,191.9 L34,192 L38,191.3 L42,189.8 L46,187.9 L50,186.2 L54,184.9 L58,184.7 L62,185.7 L66,188 L70,191.4 L74,195.6 L78,199.9 L82,203.9 L86,207.1 L90,209 L94,209.5 L98,208.8 L102,207 L106,204.7 L110,202.3 L114,200.4 L118,199.1 L122,198.8 L126,199.3 L130,200.3 L134,201.5 L138,202.3 L142,202.4 L146,201.3 L150,199.2 L154,196 L158,192.2 L162,188.2 L166,184.6 L170,181.9 L174,180.4 L178,180.4 L182,181.8 L186,184.4 L190,187.5 L194,190.8 L198,193.8 L202,196 L206,197.2 L210,197.4 L214,196.9 L218,196 L222,195.2 L226,194.9 L230,195.4 L234,196.9 L238,199.3 L242,202.2 L246,205.3 L250,207.9 L254,209.6 L258,209.9 L262,208.5 L266,205.6 L270,201.4 L274,196.2 L278,190.5 L282,185 L286,180.1 L290,176 L294,172.9 L298,170.6 L302,168.8 L306,167.3 L310,165.6 L314,163.6 L318,161 L322,158.1 L326,155.1 L330,152.4 L334,150.6 L338,150.2 L342,151.4 L346,154.5 L350,159.3 L354,165.4 L358,172.4 L362,179.5 L366,186.1 L370,191.7 L374,195.8 L378,198.4 L382,199.6 L386,199.6 L390,199 L394,198.3 L398,197.9 L402,198 L406,198.9 L410,200.4 L414,202.1 L418,203.7 L422,204.7 L426,204.6 L430,203.4 L434,200.9 L438,197.4 L442,193.3 L446,189.1 L450,185.4 L454,182.7 L458,181.3 L462,181.3 L466,182.6 L470,184.9 L474,187.7 L478,190.5 L482,192.9 L486,194.4 L490,195 L494,194.8 L498,194 L502,193 L506,192.3 L510,192.4 L514,193.5 L518,195.6 L522,198.7 L526,202.2 L530,205.9 L534,209 L538,211.2 L542,212 L546,211.4 L550,209.3 L554,206.3 L558,202.7 L562,199 L566,195.8 L570,193.4 L574,192.2 L578,191.9 L582,192.5 L586,193.4 L590,194.3 L590,240 Z" style="fill:var(--ground);stroke:var(--grid)" stroke-width="1.4"/><path d="M10,186.4 L14,184.5 L18,187 L22,191.4 L26,193.2 L30,191.3 L34,189.5 L38,190.5 L42,191.9 L46,189.8 L50,185.1 L54,182.5 L58,184.3 L62,188 L66,189.6 L70,190 L74,193.2 L78,200 L82,206.3 L86,208.3 L90,207.3 L94,207.3 L98,209.2 L102,209.5 L106,205.6 L110,200.3 L114,198.4 L118,200 L122,201.3 L126,199.8 L130,198.1 L134,199.8 L138,203.6 L142,204.8 L146,201.4 L150,196.8 L154,194.6 L158,193.8 L162,190.5 L166,184.2 L170,179.4 L174,179.4 L178,182.4 L182,183.9 L186,183.6 L190,185 L194,190.2 L198,195.9 L202,197.8 L206,196 L210,194.9 L214,196.7 L218,198.3 L222,196.7 L226,193.3 L230,193.1 L234,197.1 L238,201.7 L242,203.4 L246,203.5 L250,205.8 L254,210.2 L258,212.4 L262,209.3 L266,203.6 L270,199.5 L274,197.2 L278,193 L282,185.4 L286,177.8 L290,174.4 L294,174.3 L298,173 L302,168.8 L306,164.9 L310,164.4 L314,165.3 L318,163.2 L322,157.6 L326,152.6 L330,151.5 L334,152.6 L338,152.2 L342,150.6 L346,152 L350,158.8 L354,167.7 L358,174.1 L362,178.2 L366,183.7 L370,191.6 L374,198.2 L378,199.8 L382,198 L386,197.3 L390,199.4 L394,200.7 L398,198.9 L402,196.1 L406,196.9 L410,201.2 L414,204.6 L418,204.3 L422,202.5 L426,202.8 L430,204.5 L434,203.4 L438,197.6 L442,191 L446,187.6 L450,186.9 L454,185 L458,181 L462,178.8 L466,181.5 L470,186.7 L474,189.9 L478,189.9 L482,190.4 L486,193.7 L490,197.1 L494,196.7 L498,192.9 L502,190.5 L506,192 L510,194.7 L514,195.1 L518,194.2 L522,196.3 L526,202.3 L530,208.3 L534,210.3 L538,209.4 L542,209.8 L546,211.9 L550,211.8 L554,207.2 L558,200.6 L562,197 L566,196.7 L570,195.9 L574,192.6 L578,189.7 L582,190.8 L586,194.7 L590,196.8" style="stroke:var(--est);fill:none" stroke-width="1.2" stroke-dasharray="4 3"/><text x="584" y="232" class="ts" text-anchor="end" style="fill:var(--est)">stored map T(x, y)</text><line x1="10" y1="64" x2="590" y2="64" style="stroke:var(--muted)" stroke-dasharray="2 5"/><polygon points="330,64 284,54 290,64 284,74" style="fill:var(--hull);stroke:var(--hull-edge)" stroke-width="1.4"/><line x1="360" y1="64" x2="412" y2="64" style="stroke:var(--ink)" stroke-width="1.6"/><polygon points="420,64 412,67.6 412,60.4" style="fill:var(--ink)"/><text x="426" y="69" class="ts" text-anchor="start">250 m/s</text><line x1="300" y1="74" x2="300" y2="169.7" style="stroke:var(--beam)" stroke-width="2.4"/><text x="308" y="120.8" class="tb" text-anchor="start" style="fill:var(--beam)">radar altimeter: h</text><line x1="40" y1="236" x2="40" y2="74" style="stroke:var(--c1)" stroke-width="1.4"/><polygon points="40,67 43.1,74 36.9,74" style="fill:var(--c1)"/><text x="48" y="82" class="ts" text-anchor="start" style="fill:var(--c1)">altitude z</text><text x="270" y="46" class="ts" text-anchor="end" style="fill:var(--muted)">INS: position, drifting</text><text x="16" y="22" class="ts" text-anchor="start" style="fill:var(--muted)">Side view</text></svg>
+          <figcaption>The altimeter measures height above the ground (1 m, 1σ) four times per second. The map is stored on a 20 m grid and differs slightly from the real terrain.</figcaption>
+        </figure>
+        <p>The app flies a vehicle at 250 m/s and constant altitude over four kinds of terrain: a flat plain, a north–south ridge, rough hills and a "washboard" of repeating ridges. Its inertial navigation gives a position that drifts slowly. Two filters estimate the same five numbers, horizontal position, altitude and the INS velocity error, from the same altimeter readings:</p>
+        <ul>
+          <li>An <b>extended Kalman filter</b> (EKF) represents its belief as one Gaussian and linearizes the terrain at its current estimate.</li>
+          <li>A <b>particle filter</b> represents it as thousands of candidate positions (particles), each weighted by how well the map height under it matches the measurement. It can hold several separate candidates at once.</li>
+        </ul>
+        <p>Both report 3<span class="sym">σ</span> along and across the track, a bound the true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the true position and shows each filter's real error beside its 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: the slope is the only clue</h3>
+        <figure class="fig"><svg viewBox="0 0 600 232" role="img" aria-label="Top view of the horizontal position uncertainty. Flat plain: the uncertainty circle only grows. Ridge: the ellipse collapses across the ridge only. Rough hills with a poor start: the particles hold two candidate matches while the EKF commits to the wrong one"><rect x="10" y="34" width="186" height="168" rx="6" style="fill:var(--ground);stroke:var(--grid)"/><text x="105" y="22" class="tb" text-anchor="middle">Flat plain</text><text x="105" y="222" class="tb" text-anchor="middle" style="fill:var(--cov)">no horizontal information</text><rect x="206" y="34" width="186" height="168" rx="6" style="fill:var(--ground);stroke:var(--grid)"/><text x="301" y="22" class="tb" text-anchor="middle">Crossing a ridge</text><text x="301" y="222" class="tb" text-anchor="middle" style="fill:var(--accent)">fixes only across the ridge</text><rect x="402" y="34" width="186" height="168" rx="6" style="fill:var(--ground);stroke:var(--grid)"/><text x="497" y="22" class="tb" text-anchor="middle">Rough hills</text><text x="497" y="222" class="tb" text-anchor="middle" style="fill:var(--cov)">several valleys may fit</text><circle cx="105" cy="118" r="34" style="fill:none;stroke:var(--est)" stroke-dasharray="4 3"/><circle cx="105" cy="118" r="52" style="fill:var(--est);stroke:var(--est)" fill-opacity=".12" stroke-width="1.6"/><text x="105" y="192" class="ts" text-anchor="middle" style="fill:var(--muted)">σ grows with the INS drift</text><defs><linearGradient id="rdg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--grid)" stop-opacity="0"/><stop offset=".5" style="stop-color:var(--grid)" stop-opacity="1"/><stop offset="1" style="stop-color:var(--grid)" stop-opacity="0"/></linearGradient></defs><rect x="267" y="35" width="68" height="166" style="fill:url(#rdg)"/><ellipse cx="301" cy="118" rx="7" ry="52" style="fill:var(--est);stroke:var(--est)" fill-opacity=".14" stroke-width="1.6"/><line x1="231" y1="158" x2="273" y2="158" style="stroke:var(--grad)" stroke-width="2.2"/><polygon points="281,158 273,161.6 273,154.4" style="fill:var(--grad)"/><text x="227" y="148" class="ts" text-anchor="start" style="fill:var(--grad)">slope</text><text x="301" y="192" class="ts" text-anchor="middle" style="fill:var(--muted)">ridge runs north–south</text><circle cx="447" cy="70" r="22" style="fill:var(--grid)" opacity=".55"/><circle cx="537" cy="84" r="26" style="fill:var(--grid)" opacity=".55"/><circle cx="477" cy="150" r="28" style="fill:var(--grid)" opacity=".55"/><circle cx="549" cy="160" r="18" style="fill:var(--grid)" opacity=".55"/><circle cx="501" cy="108" r="12" style="fill:var(--grid)" opacity=".55"/><circle cx="467.7" cy="126.8" r="1.8" style="fill:var(--pf)"/><circle cx="460.5" cy="124.9" r="1.8" style="fill:var(--pf)"/><circle cx="465.2" cy="116.2" r="1.8" style="fill:var(--pf)"/><circle cx="480.3" cy="119.1" r="1.8" style="fill:var(--pf)"/><circle cx="466.7" cy="123.1" r="1.8" style="fill:var(--pf)"/><circle cx="474.9" cy="117.8" r="1.8" style="fill:var(--pf)"/><circle cx="471.1" cy="111.2" r="1.8" style="fill:var(--pf)"/><circle cx="464.4" cy="114.9" r="1.8" style="fill:var(--pf)"/><circle cx="457.7" cy="107.4" r="1.8" style="fill:var(--pf)"/><circle cx="455.6" cy="116.3" r="1.8" style="fill:var(--pf)"/><circle cx="465.8" cy="115.8" r="1.8" style="fill:var(--pf)"/><circle cx="467.5" cy="108.7" r="1.8" style="fill:var(--pf)"/><circle cx="466.4" cy="119.7" r="1.8" style="fill:var(--pf)"/><circle cx="472.3" cy="112.1" r="1.8" style="fill:var(--pf)"/><circle cx="464.2" cy="103.9" r="1.8" style="fill:var(--pf)"/><circle cx="463.5" cy="102.6" r="1.8" style="fill:var(--pf)"/><circle cx="457.1" cy="125.7" r="1.8" style="fill:var(--pf)"/><circle cx="451.6" cy="123.6" r="1.8" style="fill:var(--pf)"/><circle cx="469.3" cy="115.8" r="1.8" style="fill:var(--pf)"/><circle cx="470.2" cy="121.7" r="1.8" style="fill:var(--pf)"/><circle cx="474.3" cy="116.4" r="1.8" style="fill:var(--pf)"/><circle cx="462.9" cy="113.8" r="1.8" style="fill:var(--pf)"/><circle cx="460.1" cy="117.7" r="1.8" style="fill:var(--pf)"/><circle cx="461.5" cy="125.5" r="1.8" style="fill:var(--pf)"/><circle cx="453.9" cy="110.3" r="1.8" style="fill:var(--pf)"/><circle cx="460.3" cy="103.3" r="1.8" style="fill:var(--pf)"/><circle cx="480.3" cy="101.1" r="1.8" style="fill:var(--pf)"/><circle cx="465" cy="114.3" r="1.8" style="fill:var(--pf)"/><circle cx="478.6" cy="104.1" r="1.8" style="fill:var(--pf)"/><circle cx="474.5" cy="112.9" r="1.8" style="fill:var(--pf)"/><circle cx="465.9" cy="113.3" r="1.8" style="fill:var(--pf)"/><circle cx="471.5" cy="110" r="1.8" style="fill:var(--pf)"/><circle cx="466.4" cy="120.5" r="1.8" style="fill:var(--pf)"/><circle cx="479.9" cy="101.2" r="1.8" style="fill:var(--pf)"/><circle cx="537.7" cy="138.6" r="1.8" style="fill:var(--pf)"/><circle cx="523.6" cy="134.1" r="1.8" style="fill:var(--pf)"/><circle cx="523.7" cy="143.5" r="1.8" style="fill:var(--pf)"/><circle cx="528.5" cy="130.5" r="1.8" style="fill:var(--pf)"/><circle cx="525.4" cy="130.6" r="1.8" style="fill:var(--pf)"/><circle cx="525.8" cy="125.8" r="1.8" style="fill:var(--pf)"/><circle cx="541.4" cy="118.6" r="1.8" style="fill:var(--pf)"/><circle cx="501.8" cy="131.1" r="1.8" style="fill:var(--pf)"/><circle cx="526" cy="134.6" r="1.8" style="fill:var(--pf)"/><circle cx="525.6" cy="131" r="1.8" style="fill:var(--pf)"/><circle cx="529.3" cy="138.8" r="1.8" style="fill:var(--pf)"/><circle cx="523.9" cy="129.4" r="1.8" style="fill:var(--pf)"/><circle cx="540.6" cy="135.7" r="1.8" style="fill:var(--pf)"/><circle cx="520.1" cy="148.3" r="1.8" style="fill:var(--pf)"/><circle cx="532.4" cy="127.9" r="1.8" style="fill:var(--pf)"/><circle cx="518.8" cy="134.1" r="1.8" style="fill:var(--pf)"/><circle cx="521.2" cy="124.6" r="1.8" style="fill:var(--pf)"/><circle cx="517.9" cy="128.5" r="1.8" style="fill:var(--pf)"/><ellipse cx="527" cy="132" rx="9" ry="7" style="fill:none;stroke:var(--est)" stroke-width="1.8"/><circle cx="467" cy="118" r="3.5" style="fill:var(--ink)"/><text x="467" y="100" class="ts" text-anchor="middle">truth</text><text x="543" y="152" class="ts" text-anchor="start" style="fill:var(--est)">EKF</text><text x="497" y="192" class="ts" text-anchor="middle" style="fill:var(--pf)">particles keep both matches</text></svg>
+          <figcaption>Top view of the horizontal position uncertainty over three kinds of terrain.</figcaption>
+        </figure>
+        <p>Move the vehicle a little sideways and the height it measures changes by the terrain slope times the shift. So the altimeter sees horizontal position only along the <b>terrain gradient</b>, the direction of steepest slope, the same single-direction idea as a Sun sensor seeing only two of three angles.</p>
+        <ul>
+          <li><b>Flat ground</b> has no gradient: altitude is pinned at once, but horizontal position is <b>unobservable</b> and its uncertainty grows with the INS drift.</li>
+          <li><b>A straight ridge</b> has a gradient only across it: crossing it collapses the uncertainty across the ridge, while along the ridge nothing is learned.</li>
+          <li><b>A uniform slope</b> adds a twist: shifting sideways by δ<span class="sym">x</span> changes the height exactly as an altitude error of slope × δ<span class="sym">x</span> would. Only the combination is known, so sideways position is only as good as the altitude. Curvature (a crest, a valley) separates the two.</li>
+          <li><b>Rough hills</b> have gradients in every direction and fix position in all of them, if the filter starts near the truth.</li>
+        </ul>
+        <h4>When the linear picture fails</h4>
+        <p>An EKF assumes the terrain is a straight-line slope across its whole uncertainty. That is fine when the uncertainty is small compared with the terrain's features. With a 500 m starting uncertainty over hills a few hundred meters across, the slope at the EKF's guess says little about the slope at the truth. The EKF can slide into the nearest valley that matches and report a small, confident, wrong answer. A particle filter evaluates the map at every candidate, so it can wait until the terrain rules the wrong ones out.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. What the altimeter measures</span>
+          <div class="deq"><i>h</i> = <i>z</i> − <i>T</i>(<i>x</i>, <i>y</i>) + <i>v</i></div>
+          <dl class="where">
+            <dt>h</dt><dd>the measured height above the ground</dd>
+            <dt>z</dt><dd>the vehicle's altitude above the map's datum</dd>
+            <dt>T(x, y)</dt><dd>the terrain elevation at horizontal position (<span class="sym">x</span>, <span class="sym">y</span>), from the map</dd>
+            <dt>v</dt><dd>altimeter noise plus map error, about 2 m (1σ) together</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. Linearized: only the gradient is seen</span>
+          <div class="deq"><i>δh</i> ≈ <i>δz</i> − ∇<i>T</i> · <i>δr</i>, &emsp; ∇<i>T</i> = [∂<i>T</i>/∂<i>x</i>, ∂<i>T</i>/∂<i>y</i>]</div>
+          <dl class="where">
+            <dt>δr</dt><dd>the horizontal position error</dd>
+            <dt>∇T</dt><dd>the terrain gradient: its direction is the steepest slope, its length the slope</dd>
+          </dl>
+          <p style="margin-top:10px">A horizontal error perpendicular to ∇<span class="sym">T</span> does not change <span class="sym">h</span> at all. With ∇<span class="sym">T</span> = 0 (flat), no horizontal error does. On a uniform slope <span class="sym">s</span> in <span class="sym">x</span>, only <span class="sym">δz</span> − <span class="sym">s δx</span> appears, so <span class="sym">σ</span><sub class="n">x</sub> can fall no lower than about <span class="sym">σ</span><sub class="n">z</sub>/<span class="sym">s</span>.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. The particle filter: Bayes' rule, particle by particle</span>
+          <div class="deq"><i>w</i><sub>i</sub> ← <i>w</i><sub>i</sub> · exp(−(<i>h</i> − <i>z</i><sub>i</sub> + <i>T</i>(<i>x</i><sub>i</sub>, <i>y</i><sub>i</sub>))<sup>2</sup> / 2<i>R</i>)</div>
+          <dl class="where">
+            <dt>w<sub>i</sub></dt><dd>the weight of particle <span class="sym">i</span>: how plausible that candidate position is</dd>
+            <dt>R</dt><dd>the measurement noise variance</dd>
+          </dl>
+          <p style="margin-top:10px">Each particle predicts the height it would measure; those that predict well gain weight. No linearization is needed, which is why the particle filter copes with rough terrain and several matches. Its cost is thousands of map lookups per measurement. When few particles carry the weight (low <b>effective sample size</b>), the filter <b>resamples</b>: copies the good particles and drops the poor ones.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a flight and restarts it. <b>Flight</b> controls are live: turn left or right 45° (<kbd>←</kbd> <kbd>→</kbd>) or 90°, altimeter on or off (<kbd>A</kbd>). <b>Filters and sensors</b> restart the run.</span></li>
+          <li><b>3D terrain view</b><span>The terrain, the true path with the <span class="sw" style="--sw:var(--beam)"></span>altimeter beam, the <span class="sw" style="--sw:var(--est)"></span>EKF with its 3<span class="sym">σ</span> ellipse, the <span class="sw" style="--sw:var(--pf)"></span>particles and the <span class="sw" style="--sw:var(--grad)"></span>terrain gradient under the vehicle: the only horizontal direction the altimeter can see.</span></li>
+          <li><b>Map view</b><span>Top-down, zoomed to the uncertainty: where the EKF and the particles think the vehicle is, against the terrain.</span></li>
+          <li><b>History plot</b><span><b>Position 3σ</b>: along and across the track for each filter (log). <b>Error</b>: each filter's true error against its 3<span class="sym">σ</span> (log). <b>NEES</b>: ideal 2; far above means a confident, wrong filter. <b>Terrain slope</b> under the vehicle. <b>Particle ESS</b>: how many particles carry the weight. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads both filters and the terrain and says which situation they are in and why. The line below it gives your current step or a thing to try.</span></li>
+          <li><b>Tables</b><span>Each filter's 3<span class="sym">σ</span> along and across the track and its true error, red when outside 3<span class="sym">σ</span>. <b>What the terrain offers</b> shows the horizontal information from the slope.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 30× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="flat">
+            <h4>Flat ground says nothing</h4>
+            <p>Flying west over a flat plain, starting 50 m uncertain (1σ).</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The altimeter reads height to 1 m, four times a second. What happens to the altitude uncertainty, and to the horizontal one?</span></p>
+            <div class="watch">Altitude is pinned within seconds, but both filters' horizontal 3σ grows with the INS drift, the particle cloud spreads evenly, and the <b>Terrain slope</b> plot shows zero. Turn toward terrain with relief.</div>
+          </li>
+          <li class="step" data-scen="ridgeX">
+            <h4>A ridge fixes one direction</h4>
+            <p>Flying east, straight across a north–south ridge.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Crossing the ridge, will the position become known east–west, north–south, or both?</span></p>
+            <div class="watch">At the crossing the particle cloud and the EKF ellipse collapse east–west only, into a thin north–south strip. On the <b>Position 3σ</b> plot, along-track 3σ (here east–west) drops to about 20 m while across-track does not move.</div>
+          </li>
+          <li class="step" data-scen="flank">
+            <h4>A slope looks like an altitude error</h4>
+            <p>Flying north along the steep flank of the ridge.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The ground slopes steeply to the side the whole time. Will the east–west position become well known?</span></p>
+            <div class="watch">It stalls near 100 m (3σ): on a uniform slope a sideways shift looks exactly like an altitude error, so position is only as good as altitude. Compare with <b>Along the crest</b>, where the curvature separates the two.</div>
+          </li>
+          <li class="step" data-scen="hillsS">
+            <h4>Rough hills, good start</h4>
+            <p>Rough hills, starting 50 m uncertain.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will the EKF and the particle filter agree, and how well will they know the position?</span></p>
+            <div class="watch">Both lock on within seconds, to a few meters in every direction, and agree. On the <b>NEES</b> plot both sit near the ideal of 2: honest.</div>
+          </li>
+          <li class="step" data-scen="hillsL">
+            <h4>Rough hills, poor start</h4>
+            <p>The same hills, but starting 500 m uncertain (1σ): larger than the hills themselves.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Which filter will find the right position: the EKF, the particle filter, both, or neither?</span></p>
+            <div class="watch">The particle cloud searches the whole area, then collapses onto the truth. The EKF linearizes at a guess that may be in the wrong valley and often converges there, with a small 3σ and a large true error (the <b>Error</b> plot). Press <kbd>N</kbd> for new random draws: the EKF fails in more than half of them, the particle filter rarely.</div>
+          </li>
+          <li class="step" data-scen="periodic">
+            <h4>Washboard terrain <span class="tag">Going further</span></h4>
+            <p>Ridges every 800 m, with a 500 m start.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Positions 800 m apart give identical height profiles. What will the particle cloud do?</span></p>
+            <div class="watch">In the map view the cloud splits into several strips, one ridge apart, and keeps them: the terrain cannot tell them apart. Its mean can sit between strips, so a single best estimate is not meaningful here. The EKF picks one strip and claims to be sure. Turn north or south (<kbd>←</kbd> <kbd>→</kbd>) to change what the terrain can say.</div>
+          </li>
+          <li class="step" data-scen="boot">
+            <h4>A plain particle filter <span class="tag">Going further</span></h4>
+            <p>Step 5 again, with a plain (bootstrap) particle filter instead of the regularized one.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">3000 particles spread over a 500 m uncertainty. Will that be enough?</span></p>
+          </li>
+        </ol>
+        <p>On your own: from the flat plain, turn toward the ridge; switch the altimeter off (<kbd>A</kbd>) over the hills; try a <b>Poor</b> INS.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="1">
+          <p class="qq">An aircraft flies over a long, straight valley running east–west. What can its altimeter teach it about position?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Position in every direction.</button>
+            <button class="btn opt" type="button">The north–south position, across the valley, but not east–west along it.</button>
+            <button class="btn opt" type="button">The east–west position, along the valley.</button>
+            <button class="btn opt" type="button">Nothing: valleys have no slope.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The terrain gradient points across the valley (north–south), and the altimeter sees position only along the gradient. Along the valley the terrain does not change, so sliding east or west changes nothing.</p>
+        </div>
+        <div class="quiz" data-ans="2">
+          <p class="qq">Flying along a hillside with a uniform 20% slope, altitude is uncertain by 10 m (1σ). About how well can the cross-slope position be known?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">To about 1 m, the altimeter noise.</button>
+            <button class="btn opt" type="button">To about 2 m.</button>
+            <button class="btn opt" type="button">To about 50 m.</button>
+            <button class="btn opt" type="button">Not at all.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>On a uniform slope only altitude minus slope times sideways position is observable, so <span class="sym">σ</span><sub class="n">x</sub> ≈ <span class="sym">σ</span><sub class="n">z</sub> / slope = 10 m / 0.2 = 50 m.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">Why can a particle filter succeed where an EKF fails, when the starting uncertainty is large?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">It checks the map at thousands of candidate positions, so it does not rely on the slope at one guess.</button>
+            <button class="btn opt" type="button">It uses a better altimeter.</button>
+            <button class="btn opt" type="button">It runs at a higher rate.</button>
+            <button class="btn opt" type="button">It ignores the INS.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The EKF linearizes the terrain at its estimate. When the truth is several hills away, that slope is meaningless and the EKF can converge to a wrong valley. Particles keep several matches alive until the terrain rules out all but one.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Linearize <span class="sym">h</span> = <span class="sym">z</span> − <span class="sym">T</span>(<span class="sym">x</span>, <span class="sym">y</span>) and see that the information direction is the terrain gradient.</li>
+            <li>Watch the horizontal error ellipse collapse only across the gradient, and see a uniform slope trade sideways position for altitude.</li>
+            <li>Explain why an EKF fails when the initial uncertainty is larger than the terrain's features, and how a particle filter represents several hypotheses.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“Steep terrain always fixes position.”</b> A uniform slope fixes only a combination of position and altitude (step 3).</li>
+            <li><b>“A small σ means the filter has found the answer.”</b> An EKF that locked onto the wrong valley reports a small σ too (step 5).</li>
+            <li><b>“More particles always fix a particle filter.”</b> How the particles are spread and weighted matters as much (step 7).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>A lunar lander uses terrain-relative navigation during descent. What terrain would you choose to fly over before the landing site, and why?</summary>
+            <p>Terrain with gradients in several directions (craters, varied relief) whose features are larger than the incoming position uncertainty, so the first matches are unambiguous. Avoid long straight features and flat maria, and avoid repeating patterns such as fields of similar craters.</p></details>
+          <details><summary>Why does the map's own error matter, and what happens if it is correlated over long distances?</summary>
+            <p>Map error adds directly to the measurement noise. If it is white (uncorrelated between samples), the filter can average it down. If it is correlated over hundreds of meters, a whole stretch of the map is shifted together, and a filter that models it as white becomes overconfident: it believes it averaged down an error that never averaged.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Constant altitude and speed; straight legs and 3 °/s turns; map error white below the map's sample spacing; altimeter with no beam width; four idealized terrain patches.</p>
+          <h4>References</h4>
+          <p class="refs">N. Bergman, L. Ljung and F. Gustafsson, “Terrain navigation using Bayesian statistics,” <i>IEEE Control Systems Magazine</i>, 19(3), 1999.<br>F. Gustafsson et al., “Particle filters for positioning, navigation, and tracking,” <i>IEEE Transactions on Signal Processing</i>, 50(2), 2002.<br>M. S. Arulampalam, S. Maskell, N. Gordon and T. Clapp, “A tutorial on particle filters for online nonlinear/non-Gaussian Bayesian tracking,” <i>IEEE Transactions on Signal Processing</i>, 50(2), 2002.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>
+
+<dialog class="sigd" id="sigd" aria-labelledby="sigTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Used in every app</div>
+      <div class="ovw-title" id="sigTitle">What is <span class="sym">σ</span>?</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-body">
+    <section>
+      <p><b><span class="sym">σ</span> (sigma) is a standard deviation: the typical size of a random error.</b> In these apps it is the filter's own estimate of how far off its estimate might be. It comes from the covariance matrix <span class="sym">P</span>: each diagonal element of <span class="sym">P</span> is a variance, <span class="sym">σ</span><sup>2</sup>, so <span class="sym">σ</span> is its square root, in the same units as the quantity.</p>
+      <figure class="fig"><svg viewBox="0 0 600 236" role="img" aria-label="Left: a bell curve with the regions within one, two and three sigma shaded. Right: an estimation error staying inside a shrinking plus or minus three sigma band"><path d="M64,150 L64,148.8 L67.2,148.3 L70.4,147.8 L73.6,147.1 L76.8,146.2 L80,145.1 L83.2,143.7 L86.4,142 L89.6,140 L92.8,137.7 L96,134.8 L99.2,131.6 L102.4,127.8 L105.6,123.6 L108.8,118.9 L112,113.6 L115.2,108 L118.4,101.9 L121.6,95.5 L124.8,88.8 L128,82.1 L131.2,75.3 L134.4,68.7 L137.6,62.3 L140.8,56.4 L144,51.2 L147.2,46.6 L150.4,42.9 L153.6,40.2 L156.8,38.6 L160,38 L163.2,38.6 L166.4,40.2 L169.6,42.9 L172.8,46.6 L176,51.2 L179.2,56.4 L182.4,62.3 L185.6,68.7 L188.8,75.3 L192,82.1 L195.2,88.8 L198.4,95.5 L201.6,101.9 L204.8,108 L208,113.6 L211.2,118.9 L214.4,123.6 L217.6,127.8 L220.8,131.6 L224,134.8 L227.2,137.7 L230.4,140 L233.6,142 L236.8,143.7 L240,145.1 L243.2,146.2 L246.4,147.1 L249.6,147.8 L252.8,148.3 L256,148.8 L256,150 Z" style="fill:var(--cov)" fill-opacity="0.14"/><path d="M96,150 L96,134.8 L98.1,132.7 L100.3,130.4 L102.4,127.8 L104.5,125.1 L106.7,122.1 L108.8,118.9 L110.9,115.4 L113.1,111.8 L115.2,108 L117.3,104 L119.5,99.8 L121.6,95.5 L123.7,91.1 L125.9,86.6 L128,82.1 L130.1,77.5 L132.3,73.1 L134.4,68.7 L136.5,64.4 L138.7,60.3 L140.8,56.4 L142.9,52.8 L145.1,49.6 L147.2,46.6 L149.3,44.1 L151.5,41.9 L153.6,40.2 L155.7,39 L157.9,38.2 L160,38 L162.1,38.2 L164.3,39 L166.4,40.2 L168.5,41.9 L170.7,44.1 L172.8,46.6 L174.9,49.6 L177.1,52.8 L179.2,56.4 L181.3,60.3 L183.5,64.4 L185.6,68.7 L187.7,73.1 L189.9,77.5 L192,82.1 L194.1,86.6 L196.3,91.1 L198.4,95.5 L200.5,99.8 L202.7,104 L204.8,108 L206.9,111.8 L209.1,115.4 L211.2,118.9 L213.3,122.1 L215.5,125.1 L217.6,127.8 L219.7,130.4 L221.9,132.7 L224,134.8 L224,150 Z" style="fill:var(--cov)" fill-opacity="0.24"/><path d="M128,150 L128,82.1 L129.1,79.8 L130.1,77.5 L131.2,75.3 L132.3,73.1 L133.3,70.9 L134.4,68.7 L135.5,66.5 L136.5,64.4 L137.6,62.3 L138.7,60.3 L139.7,58.4 L140.8,56.4 L141.9,54.6 L142.9,52.8 L144,51.2 L145.1,49.6 L146.1,48 L147.2,46.6 L148.3,45.3 L149.3,44.1 L150.4,42.9 L151.5,41.9 L152.5,41 L153.6,40.2 L154.7,39.5 L155.7,39 L156.8,38.6 L157.9,38.2 L158.9,38.1 L160,38 L161.1,38.1 L162.1,38.2 L163.2,38.6 L164.3,39 L165.3,39.5 L166.4,40.2 L167.5,41 L168.5,41.9 L169.6,42.9 L170.7,44.1 L171.7,45.3 L172.8,46.6 L173.9,48 L174.9,49.6 L176,51.2 L177.1,52.8 L178.1,54.6 L179.2,56.4 L180.3,58.4 L181.3,60.3 L182.4,62.3 L183.5,64.4 L184.5,66.5 L185.6,68.7 L186.7,70.9 L187.7,73.1 L188.8,75.3 L189.9,77.5 L190.9,79.8 L192,82.1 L192,150 Z" style="fill:var(--cov)" fill-opacity="0.38"/><path d="M25.6,150 L27.8,150 L30.1,150 L32.3,150 L34.6,149.9 L36.8,149.9 L39,149.9 L41.3,149.9 L43.5,149.9 L45.8,149.8 L48,149.8 L50.2,149.7 L52.5,149.6 L54.7,149.5 L57,149.4 L59.2,149.2 L61.4,149 L63.7,148.8 L65.9,148.5 L68.2,148.2 L70.4,147.8 L72.6,147.3 L74.9,146.7 L77.1,146.1 L79.4,145.3 L81.6,144.4 L83.8,143.4 L86.1,142.2 L88.3,140.9 L90.6,139.4 L92.8,137.7 L95,135.7 L97.3,133.6 L99.5,131.2 L101.8,128.6 L104,125.8 L106.2,122.7 L108.5,119.4 L110.7,115.8 L113,112 L115.2,108 L117.4,103.8 L119.7,99.4 L121.9,94.8 L124.2,90.2 L126.4,85.5 L128.6,80.7 L130.9,76 L133.1,71.3 L135.4,66.7 L137.6,62.3 L139.8,58.2 L142.1,54.3 L144.3,50.7 L146.6,47.5 L148.8,44.7 L151,42.3 L153.3,40.4 L155.5,39.1 L157.8,38.3 L160,38 L162.2,38.3 L164.5,39.1 L166.7,40.4 L169,42.3 L171.2,44.7 L173.4,47.5 L175.7,50.7 L177.9,54.3 L180.2,58.2 L182.4,62.3 L184.6,66.7 L186.9,71.3 L189.1,76 L191.4,80.7 L193.6,85.5 L195.8,90.2 L198.1,94.8 L200.3,99.4 L202.6,103.8 L204.8,108 L207,112 L209.3,115.8 L211.5,119.4 L213.8,122.7 L216,125.8 L218.2,128.6 L220.5,131.2 L222.7,133.6 L225,135.7 L227.2,137.7 L229.4,139.4 L231.7,140.9 L233.9,142.2 L236.2,143.4 L238.4,144.4 L240.6,145.3 L242.9,146.1 L245.1,146.7 L247.4,147.3 L249.6,147.8 L251.8,148.2 L254.1,148.5 L256.3,148.8 L258.6,149 L260.8,149.2 L263,149.4 L265.3,149.5 L267.5,149.6 L269.8,149.7 L272,149.8 L274.2,149.8 L276.5,149.9 L278.7,149.9 L281,149.9 L283.2,149.9 L285.4,149.9 L287.7,150 L289.9,150 L292.2,150 L294.4,150" style="stroke:var(--ink);fill:none" stroke-width="2"/><line x1="22.400000000000006" y1="150" x2="297.6" y2="150" style="stroke:var(--muted)" stroke-width="1"/><line x1="64" y1="150" x2="64" y2="155" style="stroke:var(--muted)"/><text x="64" y="168" class="tm" text-anchor="middle">−3σ</text><line x1="96" y1="150" x2="96" y2="155" style="stroke:var(--muted)"/><text x="96" y="168" class="tm" text-anchor="middle">−2σ</text><line x1="128" y1="150" x2="128" y2="155" style="stroke:var(--muted)"/><text x="128" y="168" class="tm" text-anchor="middle">−σ</text><line x1="160" y1="150" x2="160" y2="155" style="stroke:var(--muted)"/><text x="160" y="168" class="tm" text-anchor="middle">0</text><line x1="192" y1="150" x2="192" y2="155" style="stroke:var(--muted)"/><text x="192" y="168" class="tm" text-anchor="middle">σ</text><line x1="224" y1="150" x2="224" y2="155" style="stroke:var(--muted)"/><text x="224" y="168" class="tm" text-anchor="middle">2σ</text><line x1="256" y1="150" x2="256" y2="155" style="stroke:var(--muted)"/><text x="256" y="168" class="tm" text-anchor="middle">3σ</text><path d="M128,178 V182 H192 V178" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="198" y="186" class="ts" text-anchor="start">68.3% within ±σ</text><path d="M96,191 V195 H224 V191" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="230" y="199" class="ts" text-anchor="start">95.4% within ±2σ</text><path d="M64,204 V208 H256 V204" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="262" y="212" class="ts" text-anchor="start">99.7% within ±3σ</text><text x="20" y="22" class="tb" text-anchor="start">How often the error falls within kσ</text><path d="M352,44 L354.6,46.2 L357.3,48.3 L359.9,50.4 L362.5,52.3 L365.1,54.2 L367.8,55.9 L370.4,57.6 L373,59.2 L375.7,60.8 L378.3,62.3 L380.9,63.7 L383.6,65 L386.2,66.3 L388.8,67.5 L391.4,68.7 L394.1,69.8 L396.7,70.9 L399.3,71.9 L402,72.9 L404.6,73.9 L407.2,74.8 L409.8,75.6 L412.5,76.4 L415.1,77.2 L417.7,78 L420.4,78.7 L423,79.3 L425.6,80 L428.2,80.6 L430.9,81.2 L433.5,81.8 L436.1,82.3 L438.8,82.8 L441.4,83.3 L444,83.8 L446.7,84.3 L449.3,84.7 L451.9,85.1 L454.5,85.5 L457.2,85.9 L459.8,86.2 L462.4,86.6 L465.1,86.9 L467.7,87.2 L470.3,87.5 L472.9,87.8 L475.6,88.1 L478.2,88.4 L480.8,88.6 L483.5,88.8 L486.1,89.1 L488.7,89.3 L491.3,89.5 L494,89.7 L496.6,89.9 L499.2,90.1 L501.9,90.3 L504.5,90.4 L507.1,90.6 L509.8,90.7 L512.4,90.9 L515,91 L517.6,91.1 L520.3,91.3 L522.9,91.4 L525.5,91.5 L528.2,91.6 L530.8,91.7 L533.4,91.8 L536,91.9 L538.7,92 L541.3,92.1 L543.9,92.2 L546.6,92.3 L549.2,92.3 L551.8,92.4 L554.4,92.5 L557.1,92.6 L559.7,92.6 L562.3,92.7 L565,92.7 L567.6,92.8 L570.2,92.9 L572.9,92.9 L575.5,93 L578.1,93 L580.7,93 L583.4,93.1 L586,93.1 L586,114.9 L583.4,114.9 L580.7,115 L578.1,115 L575.5,115 L572.9,115.1 L570.2,115.1 L567.6,115.2 L565,115.3 L562.3,115.3 L559.7,115.4 L557.1,115.4 L554.4,115.5 L551.8,115.6 L549.2,115.7 L546.6,115.7 L543.9,115.8 L541.3,115.9 L538.7,116 L536,116.1 L533.4,116.2 L530.8,116.3 L528.2,116.4 L525.5,116.5 L522.9,116.6 L520.3,116.7 L517.6,116.9 L515,117 L512.4,117.1 L509.8,117.3 L507.1,117.4 L504.5,117.6 L501.9,117.7 L499.2,117.9 L496.6,118.1 L494,118.3 L491.3,118.5 L488.7,118.7 L486.1,118.9 L483.5,119.2 L480.8,119.4 L478.2,119.6 L475.6,119.9 L472.9,120.2 L470.3,120.5 L467.7,120.8 L465.1,121.1 L462.4,121.4 L459.8,121.8 L457.2,122.1 L454.5,122.5 L451.9,122.9 L449.3,123.3 L446.7,123.7 L444,124.2 L441.4,124.7 L438.8,125.2 L436.1,125.7 L433.5,126.2 L430.9,126.8 L428.2,127.4 L425.6,128 L423,128.7 L420.4,129.3 L417.7,130 L415.1,130.8 L412.5,131.6 L409.8,132.4 L407.2,133.2 L404.6,134.1 L402,135.1 L399.3,136.1 L396.7,137.1 L394.1,138.2 L391.4,139.3 L388.8,140.5 L386.2,141.7 L383.6,143 L380.9,144.3 L378.3,145.7 L375.7,147.2 L373,148.8 L370.4,150.4 L367.8,152.1 L365.1,153.8 L362.5,155.7 L359.9,157.6 L357.3,159.7 L354.6,161.8 L352,164 Z" style="fill:var(--cov)" fill-opacity=".16"/><path d="M352,44 L354.6,46.2 L357.3,48.3 L359.9,50.4 L362.5,52.3 L365.1,54.2 L367.8,55.9 L370.4,57.6 L373,59.2 L375.7,60.8 L378.3,62.3 L380.9,63.7 L383.6,65 L386.2,66.3 L388.8,67.5 L391.4,68.7 L394.1,69.8 L396.7,70.9 L399.3,71.9 L402,72.9 L404.6,73.9 L407.2,74.8 L409.8,75.6 L412.5,76.4 L415.1,77.2 L417.7,78 L420.4,78.7 L423,79.3 L425.6,80 L428.2,80.6 L430.9,81.2 L433.5,81.8 L436.1,82.3 L438.8,82.8 L441.4,83.3 L444,83.8 L446.7,84.3 L449.3,84.7 L451.9,85.1 L454.5,85.5 L457.2,85.9 L459.8,86.2 L462.4,86.6 L465.1,86.9 L467.7,87.2 L470.3,87.5 L472.9,87.8 L475.6,88.1 L478.2,88.4 L480.8,88.6 L483.5,88.8 L486.1,89.1 L488.7,89.3 L491.3,89.5 L494,89.7 L496.6,89.9 L499.2,90.1 L501.9,90.3 L504.5,90.4 L507.1,90.6 L509.8,90.7 L512.4,90.9 L515,91 L517.6,91.1 L520.3,91.3 L522.9,91.4 L525.5,91.5 L528.2,91.6 L530.8,91.7 L533.4,91.8 L536,91.9 L538.7,92 L541.3,92.1 L543.9,92.2 L546.6,92.3 L549.2,92.3 L551.8,92.4 L554.4,92.5 L557.1,92.6 L559.7,92.6 L562.3,92.7 L565,92.7 L567.6,92.8 L570.2,92.9 L572.9,92.9 L575.5,93 L578.1,93 L580.7,93 L583.4,93.1 L586,93.1" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M352,164 L354.6,161.8 L357.3,159.7 L359.9,157.6 L362.5,155.7 L365.1,153.8 L367.8,152.1 L370.4,150.4 L373,148.8 L375.7,147.2 L378.3,145.7 L380.9,144.3 L383.6,143 L386.2,141.7 L388.8,140.5 L391.4,139.3 L394.1,138.2 L396.7,137.1 L399.3,136.1 L402,135.1 L404.6,134.1 L407.2,133.2 L409.8,132.4 L412.5,131.6 L415.1,130.8 L417.7,130 L420.4,129.3 L423,128.7 L425.6,128 L428.2,127.4 L430.9,126.8 L433.5,126.2 L436.1,125.7 L438.8,125.2 L441.4,124.7 L444,124.2 L446.7,123.7 L449.3,123.3 L451.9,122.9 L454.5,122.5 L457.2,122.1 L459.8,121.8 L462.4,121.4 L465.1,121.1 L467.7,120.8 L470.3,120.5 L472.9,120.2 L475.6,119.9 L478.2,119.6 L480.8,119.4 L483.5,119.2 L486.1,118.9 L488.7,118.7 L491.3,118.5 L494,118.3 L496.6,118.1 L499.2,117.9 L501.9,117.7 L504.5,117.6 L507.1,117.4 L509.8,117.3 L512.4,117.1 L515,117 L517.6,116.9 L520.3,116.7 L522.9,116.6 L525.5,116.5 L528.2,116.4 L530.8,116.3 L533.4,116.2 L536,116.1 L538.7,116 L541.3,115.9 L543.9,115.8 L546.6,115.7 L549.2,115.7 L551.8,115.6 L554.4,115.5 L557.1,115.4 L559.7,115.4 L562.3,115.3 L565,115.3 L567.6,115.2 L570.2,115.1 L572.9,115.1 L575.5,115 L578.1,115 L580.7,115 L583.4,114.9 L586,114.9" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M352,72 L354.6,101.1 L357.3,103.8 L359.9,106.7 L362.5,114.4 L365.1,114.4 L367.8,103.6 L370.4,100.3 L373,93 L375.7,93.1 L378.3,92.1 L380.9,92.9 L383.6,105.8 L386.2,100 L388.8,97.5 L391.4,95.6 L394.1,106.8 L396.7,116.2 L399.3,119 L402,119 L404.6,114.9 L407.2,113.3 L409.8,109.3 L412.5,111.4 L415.1,108.8 L417.7,106.3 L420.4,108.7 L423,100.8 L425.6,99 L428.2,95.1 L430.9,98.9 L433.5,102.5 L436.1,104 L438.8,104.4 L441.4,102.1 L444,101.6 L446.7,103.5 L449.3,106.7 L451.9,107.9 L454.5,103.5 L457.2,106 L459.8,105 L462.4,103.6 L465.1,108 L467.7,107.2 L470.3,103.1 L472.9,108.7 L475.6,108.9 L478.2,108.4 L480.8,109.9 L483.5,107.7 L486.1,107.3 L488.7,110.4 L491.3,107.4 L494,105.3 L496.6,102.8 L499.2,99.6 L501.9,99.4 L504.5,99.8 L507.1,103.4 L509.8,102.1 L512.4,103.8 L515,104.8 L517.6,107.4 L520.3,109 L522.9,109.4 L525.5,105.9 L528.2,109.9 L530.8,112.1 L533.4,110.4 L536,106.5 L538.7,104.9 L541.3,108.6 L543.9,113 L546.6,111 L549.2,111.4 L551.8,112.6 L554.4,109.4 L557.1,106.5 L559.7,105.8 L562.3,105.1 L565,104.1 L567.6,101 L570.2,100.3 L572.9,99.8 L575.5,99.4 L578.1,103 L580.7,100.8 L583.4,99.5 L586,99.1" style="stroke:var(--ink);fill:none" stroke-width="1.6"/><line x1="352" y1="104" x2="586" y2="104" style="stroke:var(--muted)" stroke-dasharray="3 4"/><line x1="352" y1="40" x2="352" y2="168" style="stroke:var(--muted)"/><text x="586" y="182" class="tm" text-anchor="end">time →</text><text x="344" y="108" class="tm" text-anchor="end">0</text><text x="586" y="86" class="ts" text-anchor="end" style="fill:var(--cov)">+3σ</text><text x="586" y="134" class="ts" text-anchor="end" style="fill:var(--cov)">−3σ</text><text x="352" y="22" class="tb" text-anchor="start">On the plots</text><line x1="400" y1="200" x2="420" y2="200" style="stroke:var(--ink)" stroke-width="1.6"/><text x="426" y="205" class="ts" text-anchor="start">true error</text><rect x="500" y="193" width="18" height="14" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".16"/><text x="524" y="205" class="ts" text-anchor="start">±3σ band</text></svg>
+        <figcaption>If errors follow a normal (Gaussian) distribution, the true error lies within ±1<span class="sym">σ</span> about 68% of the time, within ±2<span class="sym">σ</span> about 95%, and within ±3<span class="sym">σ</span> about 99.7%.</figcaption>
+      </figure>
+      <h4>Why the apps show 3<span class="sym">σ</span></h4>
+      <p>3<span class="sym">σ</span> works as a practical bound: for any one number, an error beyond ±3<span class="sym">σ</span> should happen only about once in 370 tries. On the history plots the shaded band is ±3<span class="sym">σ</span>, and the line inside it is the true error, which only a simulation knows; a real filter never sees it. In the tables, an error turns red when it falls outside ±3<span class="sym">σ</span>.</p>
+      <h4>How to read it</h4>
+      <ul>
+        <li><b><span class="sym">σ</span> shrinking:</b> the measurements are teaching the filter about that quantity.</li>
+        <li><b><span class="sym">σ</span> staying at its starting value, or growing:</b> nothing measured so far depends on it. That is an unobservable direction.</li>
+        <li><b>Occasional red:</b> expected, especially with many numbers on screen. <b>Red that persists</b> means the filter is overconfident: its <span class="sym">σ</span> is too small. NEES checks this; it should average the number of states.</li>
+        <li><b>In two or three dimensions</b> the 3<span class="sym">σ</span> region is an ellipse or an ellipsoid. It holds about 98.9% of the probability in 2D and 97.1% in 3D. Its longest axis is the direction known worst.</li>
+      </ul>
+      <p style="margin-top:14px"><a href="../concepts/#sigma" target="_blank" rel="noopener">Common concepts →</a> explains σ with an interactive histogram, and goes on to covariance, the Kalman filter, observability and consistency. It opens in a new tab, so this app keeps its place.</p>
+    </section>
+  </div>
+</dialog>
+<!-- </lesson:dialogs> -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -805,22 +1185,22 @@ const DEFAULTS = {
 };
 const U = {
   cfg: JSON.parse(JSON.stringify(DEFAULTS)), pf: 'reg',
-  playing: !reduceMotion, speedLog: 0.7, layout: 'both', plot: 'sig', scen: 'flat', altOn: true, lview: 'chase',
+  playing: false, speedLog: 0.7, layout: 'both', plot: 'sig', scen: 'flat', altOn: true, lview: 'chase',
   lshow: { truth: true, ekf: true, pf: true, grad: true },
 };
 const SCEN = {
   flat: { start: { x: -10000, y: -30000, hdg: 270 }, pos: 50, pf: 'reg', plot: 'sig',
-    watch: 'Over flat ground the altimeter fixes altitude within seconds but says nothing about where you are: both filters\' horizontal 3σ grows with the INS drift, the particle cloud spreads evenly, and plot (d) shows zero slope. Turn toward a patch with relief.' },
+    watch: 'Over flat ground the altimeter fixes altitude within seconds but says nothing about where you are: both filters\' horizontal 3σ grows with the INS drift, the particle cloud spreads evenly, and the Terrain slope plot shows zero. Turn toward a patch with relief.' },
   ridgeX: { start: { x: 9000, y: -30000, hdg: 90 }, pos: 50, pf: 'reg', plot: 'sig',
-    watch: 'Crossing the north–south ridge at 24 s, the cloud and the EKF ellipse collapse from left to right only: they become a thin north–south strip. On plot (a), along-track 3σ (here east–west) drops to about 20 m; across-track does not move.' },
+    watch: 'Crossing the north–south ridge at 24 s, the cloud and the EKF ellipse collapse from left to right only: they become a thin north–south strip. On the Position 3σ plot, along-track 3σ (here east–west) drops to about 20 m; across-track does not move.' },
   flank: { start: { x: 14788, y: -60000, hdg: 0 }, pos: 50, pf: 'reg', plot: 'sig',
     watch: 'Flying north along the ridge\'s flank: the slope is steep, yet the east–west 3σ stalls near 100 m. On a uniform slope a sideways shift looks exactly like an altitude error. Compare with Along the crest, and with Altitude σ₀ set to 1 m.' },
   crest: { start: { x: 15000, y: -60000, hdg: 0 }, pos: 50, pf: 'reg', plot: 'sig',
     watch: 'On the crest the slope is zero, but stray east or west and the ground falls away on either side. That curvature separates position from altitude, so the east–west 3σ ends smaller than on the flank.' },
   hillsS: { start: { x: -40000, y: 30000, hdg: 90 }, pos: 50, pf: 'reg', plot: 'sig',
-    watch: 'Rough hills and a good start: both filters lock on within seconds, to a few metres in every direction, and agree. NEES (plot c) sits near 2 for both.' },
+    watch: 'Rough hills and a good start: both filters lock on within seconds, to a few metres in every direction, and agree. NEES (the NEES plot) sits near 2 for both.' },
   hillsL: { start: { x: -40000, y: 30000, hdg: 90 }, pos: 500, pf: 'reg', plot: 'err', seed: 5,
-    watch: 'Start 500 m uncertain (1σ) in hills whose features are a few hundred metres across. The EKF linearizes at a guess that may be in the wrong valley and often converges there with a confident, wrong answer (plot b). The particle cloud searches the whole area first. Press N for new draws.' },
+    watch: 'Start 500 m uncertain (1σ) in hills whose features are a few hundred metres across. The EKF linearizes at a guess that may be in the wrong valley and often converges there with a confident, wrong answer (the Error plot). The particle cloud searches the whole area first. Press N for new draws.' },
   periodic: { start: { x: 20000, y: 30000, hdg: 90 }, pos: 500, pf: 'reg', plot: 'err', seed: 11,
     watch: 'Ridges every 800 m in x: matches 800 m apart give identical height profiles. The particle cloud splits into several strips one ridge apart, and keeps them until something breaks the tie; the EKF picks one. Turn north or south to change what the terrain can say.' },
   boot: { start: { x: -40000, y: 30000, hdg: 90 }, pos: 500, pf: 'boot', plot: 'err', seed: 5,
@@ -1289,10 +1669,11 @@ function updateReadouts() {
   el('tOut').textContent = hms(S.t);
   el('stateOut').textContent = `${PATCH_NAME[a.patch]} · hdg ${fx(((S.hdg * R2D) % 360 + 360) % 360, 0)}° · ${fx(S.x[0] / 1000, 1)}, ${fx(S.x[1] / 1000, 1)} km`;
   const R = regime();
+  if (S.t === 0) { R.title = 'Paused at t = 0'; R.sub = 'No altimeter readings yet: position and altitude have their starting uncertainty. Press <b>Play</b> (Space) to start.'; R.items = []; R.cls = ''; R.pill = 'Paused at t = 0 · press Play'; }
   el('regTitle').textContent = R.title; el('regSub').innerHTML = R.sub;
   el('regList').innerHTML = R.items.map((it) => `<li><span class="sw" style="--sw:${it.sw}"></span><span>${it.html}</span></li>`).join('');
-  const watch = SCEN[U.scen] ? SCEN[U.scen].watch : 'Steer between the four terrain patches and watch which directions each one reveals.';
-  if (watch !== lastWatch) { el('regWatch').innerHTML = `<span class="lbl">Try this</span>${watch}`; lastWatch = watch; }
+  const watch = lessonWatch(SCEN[U.scen] ? SCEN[U.scen].watch : 'Steer between the four terrain patches and watch which directions each one reveals.');
+  if (watch !== lastWatch) { el('regWatch').innerHTML = watch; lastWatch = watch; }
   const pill = el('pill'); pill.textContent = R.pill; pill.className = 'overlay pill ' + R.cls;
   const row = (n, cls, f, ne) => `<tr class="${cls}"><td>${n}</td><td>${fg(3 * f.along, 3)}</td><td>${fg(3 * f.across, 3)}</td><td class="${f.err > 3 * Math.max(f.along, f.across) ? 'hot' : ''}">${fg(f.err, 3)}</td><td class="${ne > 10 ? 'hot' : ''}">${isFinite(ne) ? fx(ne, 1) : '—'}</td></tr>`;
   el('tabPos').tBodies[0].innerHTML = row('EKF', 're', a.ekf, neesE) + row('PF', 'rp', a.pf, neesP);
@@ -1405,7 +1786,9 @@ document.addEventListener('fullscreenchange', () => { fsBtn.textContent = docume
 document.addEventListener('keydown', (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();
+  if (k === 'o') { openOverview(); return; }
   if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); setPlaying(!U.playing); }
   else if (k === 'r') rebuild();
   else if (k === 'n') { U.cfg.seed++; syncInputs(); rebuild(); }
@@ -1418,6 +1801,125 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
 
+/* <lesson:js> */
+/* =========================================================
+   Lesson overview, "What is σ?" and the start prompt (shared by every app)
+   The overview's text is in <dialog id="ovw">. Its "Try this" steps are li.step elements with
+   data-scen (a SCEN name) and optional data-cfg (JSON merged into U.cfg after the scenario),
+   data-plot and data-speed; .predict .q holds the question, .watch what to look for after Play.
+   The app starts paused, and the prompt over the 3D views stays until Play while t = 0.
+   ========================================================= */
+const LS = { id: 'trn', label: '', predict: '', watch: '', done: new Set(), scroll: 0, jumpNext: false, restore: null };
+const ovw = el('ovw'), sigd = el('sigd'), ovwBody = el('ovwBody'), cue = el('startCue');
+const OVW_HIDE = 'uq-overview-hide:' + LS.id;
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const STEPS = $$('#ovw li.step');
+const SECS = $$('#ovwBody > section[data-nav]');
+el('ovwNav').innerHTML = SECS.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const navLinks = $$('#ovwNav a');
+function ovwScrollTo(node, smooth) { if (node) ovwBody.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: smooth && !reduceMotion ? 'smooth' : 'auto' }); }
+navLinks.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); ovwScrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  if (!SECS.length) return;
+  const y = ovwBody.scrollTop + 60; let cur = SECS[0];
+  for (const s of SECS) if (s.offsetTop <= y) cur = s;
+  if (ovwBody.scrollTop + ovwBody.clientHeight >= ovwBody.scrollHeight - 4) cur = SECS[SECS.length - 1];
+  navLinks.forEach((a) => { const on = a.dataset.sec === cur.id; if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+}
+ovwBody.addEventListener('scroll', spy, { passive: true });
+function markSteps() {
+  const next = STEPS.findIndex((s, i) => !LS.done.has(i));
+  STEPS.forEach((s, i) => { s.classList.toggle('done', LS.done.has(i)); s.classList.toggle('next', LS.done.size > 0 && i === next); });
+  return next;
+}
+function openOverview(sec) {
+  if (sigd.open) sigd.close();
+  setPlaying(false);
+  const next = markSteps();
+  if (!ovw.open) ovw.showModal();
+  if (sec) ovwScrollTo(el(sec));
+  else if (LS.jumpNext && next >= 0) ovwScrollTo(STEPS[next]);
+  else ovwBody.scrollTop = LS.scroll;
+  LS.jumpNext = false;
+  spy(); lessonTick();
+}
+function closeOverview() { if (ovw.open) ovw.close(); }
+ovw.addEventListener('close', () => {
+  LS.scroll = ovwBody.scrollTop;
+  if (document.activeElement === el('lessonBtn')) document.activeElement.blur();   // so Space then plays
+  lessonTick();
+});
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+sigd.addEventListener('click', (e) => { if (e.target === sigd) sigd.close(); });
+$$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+el('lessonBtn').addEventListener('click', () => openOverview());
+el('ovwShow').checked = store.get(OVW_HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(OVW_HIDE, e.target.checked ? null : '1'));
+el('ovwPrint').addEventListener('click', () => window.print());
+$$('[data-sig]').forEach((b) => b.addEventListener('click', () => { if (!sigd.open) sigd.showModal(); }));
+sigd.addEventListener('close', () => { if (document.activeElement === el('sigBtn')) document.activeElement.blur(); });
+// key terms: the rail's list, shown again in the overview
+const termsSrc = document.querySelector('.analysis details.terms dl');
+if (termsSrc && el('ovwTerms')) el('ovwTerms').appendChild(termsSrc.cloneNode(true));
+// check-your-understanding questions: data-ans is the index of the right option
+$$('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right.' : 'Not quite.';
+    why.hidden = false;
+  }));
+});
+// "Try this" steps
+STEPS.forEach((s, i) => {
+  s.insertAdjacentHTML('beforeend', '<div class="step-act"><button class="btn load" type="button" title="Set up this case, paused at t = 0, and close the overview">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div>');
+  s.querySelector('.load').addEventListener('click', () => loadStep(i));
+});
+/* a step's data-cfg overrides last only for that step: the next step or scenario gets the old values back */
+function restoreCfg() { if (!LS.restore) return false; Object.assign(U.cfg, LS.restore); LS.restore = null; return true; }
+function loadStep(i) {
+  const s = STEPS[i], d = s.dataset;
+  restoreCfg();
+  applyScenario(d.scen);
+  if (d.cfg) { const o = JSON.parse(d.cfg); LS.restore = JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(o).map((k) => [k, U.cfg[k]])))); Object.assign(U.cfg, o); syncInputs(); rebuild(); }
+  if (d.plot) { U.plot = d.plot; syncInputs(); drawPlot(); }
+  if (d.speed) { U.speedLog = Math.log10(+d.speed); syncInputs(); }
+  LS.done.add(i); LS.jumpNext = true;
+  LS.label = 'Step ' + (i + 1);
+  const q = s.querySelector('.predict .q'), w = s.querySelector('.watch');
+  LS.predict = q ? q.innerHTML : '';
+  LS.watch = w ? w.innerHTML : '';
+  closeOverview(); setPlaying(false); lastWatch = ''; updateReadouts();
+  const rw = el('regWatch'); rw.classList.remove('flash'); void rw.offsetWidth; rw.classList.add('flash');
+  lessonTick();
+}
+// choosing a scenario by hand leaves the lesson path
+$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => { LS.label = LS.predict = LS.watch = ''; lastWatch = ''; if (restoreCfg()) { syncInputs(); rebuild(); } updateReadouts(); }));
+/* the line under "What is happening": the step's question until Play, then what to look for */
+function lessonWatch(fallback) {
+  if (LS.predict) return `<span class="lbl">${LS.label} · Predict</span>${LS.predict}`;
+  return `<span class="lbl">${LS.label ? LS.label + ' · ' : ''}Try this</span>${LS.watch || fallback}`;
+}
+el('cuePlay').addEventListener('click', () => setPlaying(true));
+el('cueOvw').addEventListener('click', () => openOverview());
+let cueKey = '';
+function lessonTick() {
+  if (U.playing && LS.predict) LS.predict = '';
+  const show = !U.playing && !!SIM && SIM.t === 0 && !ovw.open;
+  if (cue.hidden === show) cue.hidden = !show;
+  if (!show) return;
+  const key = LS.label + '|' + LS.predict;
+  if (key === cueKey) return;
+  cueKey = key;
+  el('cueLbl').textContent = LS.predict ? LS.label + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = LS.predict || 'The simulation is paused at <span class="sym">t</span> = 0.';
+  el('cueOvw').parentNode.hidden = !!LS.predict;
+}
+setInterval(lessonTick, 150);
+/* </lesson:js> */
 /* =========================================================
    Boot
    ========================================================= */
@@ -1461,7 +1963,9 @@ requestAnimationFrame(frame);
 // tooltips: a slider and its number box share their label's; a checkbox's label shares the checkbox's
 $$('.slider').forEach((d) => { const t = d.querySelector('label[title]'); if (t) d.querySelectorAll('input:not([title])').forEach((i) => { i.title = t.title; }); });
 $$('input[type=checkbox][title]').forEach((i) => { const l = i.closest('label'); if (l && !l.title) l.title = i.title; });
-window.__trn = { U, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, turn, setLayout, fitL, nees: () => [neesE, neesP], info: () => infoHoriz(), regime: () => regime() };
+if (new URLSearchParams(location.search).get('overview') !== '0' && store.get(OVW_HIDE) !== '1') openOverview();
+lessonTick();
+window.__trn = { U, openOverview, closeOverview, loadStep, lesson: LS, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, turn, setLayout, fitL, nees: () => [neesE, neesP], info: () => infoHoriz(), regime: () => regime() };
 
 })();
 </script>
