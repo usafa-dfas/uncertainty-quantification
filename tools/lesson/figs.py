@@ -295,3 +295,87 @@ def fig_c_mc():
 
 
 FIGS.update({'C_CYCLE': fig_c_cycle, 'C_OBS': fig_c_obs, 'C_NOISE': fig_c_noise, 'C_MC': fig_c_mc})
+
+
+# ================================================================ E8: mass properties
+def _euler_rates(I, w0, tau, T, dt=2.0):
+    """RK4 for I w' + w x (I w) = tau, diagonal I; returns samples of w (rad/s)."""
+    def f(w):
+        Iw = [I[i] * w[i] for i in range(3)]
+        c = [w[1] * Iw[2] - w[2] * Iw[1], w[2] * Iw[0] - w[0] * Iw[2], w[0] * Iw[1] - w[1] * Iw[0]]
+        return [(tau[i] - c[i]) / I[i] for i in range(3)]
+    w, out = list(w0), [list(w0)]
+    for _ in range(int(T / dt)):
+        k1 = f(w); k2 = f([w[i] + dt / 2 * k1[i] for i in range(3)]); k3 = f([w[i] + dt / 2 * k2[i] for i in range(3)]); k4 = f([w[i] + dt * k3[i] for i in range(3)])
+        w = [w[i] + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]) for i in range(3)]
+        out.append(list(w))
+    return out
+
+
+def fig_e8_setup():
+    o = []
+    cx, cy = 250, 132
+    # body and solar panel
+    o.append(f'<rect x="{cx - 42}" y="{cy - 42}" width="84" height="84" rx="4" style="fill:var(--hull);stroke:var(--hull-edge)" stroke-width="1.5"/>')
+    o.append(f'<rect x="{cx + 42}" y="{cy - 10}" width="90" height="20" style="fill:var(--hull-edge)" opacity=".75"/>')
+    # wheel inside the body
+    o.append(f'<ellipse cx="{cx - 8}" cy="{cy + 8}" rx="20" ry="8" style="fill:var(--panel);stroke:var(--ink)" stroke-width="1.4"/>')
+    o.append(f'<line x1="{cx - 8}" y1="{cy + 8}" x2="{cx - 8}" y2="{cy - 22}" style="stroke:var(--ink)" stroke-width="1.4"/>')
+    # body axes
+    o.append(arrow(cx, cy, cx + 168, cy + 42, 'var(--c1)', 2.2, 9)); o.append(text(cx + 172, cy + 58, 'b̂₁', 'tb', 'start', ' style="fill:var(--c1);font-family:var(--f-math);font-style:italic"'))
+    o.append(arrow(cx, cy, cx - 120, cy + 64, 'var(--c2)', 2.2, 9)); o.append(text(cx - 134, cy + 82, 'b̂₂', 'tb', 'start', ' style="fill:var(--c2);font-family:var(--f-math);font-style:italic"'))
+    o.append(arrow(cx, cy, cx, cy - 112, 'var(--c3)', 2.2, 9)); o.append(text(cx + 8, cy - 104, 'b̂₃', 'tb', 'start', ' style="fill:var(--c3);font-family:var(--f-math);font-style:italic"'))
+    # rate vector and torque
+    o.append(arrow(cx, cy, cx + 92, cy - 96, 'var(--rate)', 2.6, 10)); o.append(text(cx + 98, cy - 96, 'rate ω (gyro)', 'tb', 'start', ' style="fill:var(--rate)"'))
+    o.append(f'<path d="M{cx + 120},{cy + 2} A 22 44 0 1 1 {cx + 132},{cy + 64}" style="stroke:var(--torque);fill:none" stroke-width="2.4"/>')
+    o.append(f'<polygon points="{cx + 140},{cy + 70} {cx + 126},{cy + 70} {cx + 133},{cy + 58}" style="fill:var(--torque)"/>')
+    o.append(text(cx + 182, cy + 6, 'known torque τ', 'tb', 'start', ' style="fill:var(--torque)"'))
+    o.append(text(cx + 182, cy + 24, '(thrusters)', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(cx - 64, cy - 66, 'unknown inertia I', 'tb', 'end'))
+    o.append(text(cx - 64, cy - 48, '(what the filter estimates)', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(cx, cy + 62, 'reaction wheel (inside)', 'ts', 'middle'))
+    return svg(600, 250, ''.join(o), 'A spacecraft with body axes, its rotation rate vector measured by a gyro, a known thruster torque, and a reaction wheel inside')
+
+
+def fig_e8_scale():
+    o = []
+    D = math.pi / 180
+    I = [120, 100, 80]
+    w0 = [2 * D, 1.5 * D, -1.5 * D]
+    a = _euler_rates(I, w0, [0, 0, 0], 300)
+    b = _euler_rates([2 * v for v in I], w0, [0, 0, 0], 300)
+    titles = ('Same shape, twice the size', 'No torque: identical rates', 'Known torque: different rates')
+    for k, t in enumerate(titles):
+        o.append(text(100 + 200 * k, 22, t, 'tb', 'middle'))
+    # (a) two inertia ellipses (semi-axes ∝ 1/√I)
+    for s, dash, lab, ly in ((1.0, None, 'I', 0), (1 / math.sqrt(2), '5 4', '2 I', 0)):
+        d = f' stroke-dasharray="{dash}"' if dash else ''
+        o.append(f'<ellipse cx="100" cy="116" rx="{f(78 * s)}" ry="{f(50 * s)}" transform="rotate(-18 100 116)" style="fill:var(--est);stroke:var(--est)" fill-opacity="{0.12 if s == 1 else 0.2}" stroke-width="1.8"{d}/>')
+    o.append(text(176, 92, 'I', 'tb', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+    o.append(text(118, 128, '2I', 'tb', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+    o.append(text(100, 196, 'inertia ellipsoids', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    # (b) rates for I (solid) and 2I (dashed): the same curves
+    x0, x1, yc = 216, 386, 112
+    sc = 34 / (2.6 * D)
+    for comp, col in ((0, 'var(--c1)'), (1, 'var(--c2)'), (2, 'var(--c3)')):
+        for arr, dash, wdt in ((a, None, 2.6), (b, '5 4', 1.4)):
+            pts = ' L'.join(f'{f(x0 + (x1 - x0) * i / (len(arr) - 1))},{f(yc - sc * arr[i][comp])}' for i in range(len(arr)))
+            d = f' stroke-dasharray="{dash}"' if dash else ''
+            o.append(f'<path d="M{pts}" style="stroke:{"var(--ink)" if dash else col};fill:none" stroke-width="{wdt}"{d} opacity="{0.9 if dash else 0.75}"/>')
+    o.append(f'<line x1="{x0}" y1="{yc}" x2="{x1}" y2="{yc}" style="stroke:var(--muted)" stroke-dasharray="3 4"/>')
+    o.append(text(301, 178, 'solid: I · dashed: 2I', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    o.append(text(301, 196, 'ω₁, ω₂, ω₃ over 5 minutes', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    # (c) from rest, torque about b1: ω1 = τ t / I11
+    x0, x1, y0 = 420, 580, 160
+    o.append(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="{y0}" style="stroke:var(--muted)"/><line x1="{x0}" y1="{y0}" x2="{x0}" y2="44" style="stroke:var(--muted)"/>')
+    o.append(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="56" style="stroke:var(--c1)" stroke-width="2.6"/>')
+    o.append(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="108" style="stroke:var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/>')
+    o.append(text(x1 - 4, 74, 'I', 'tb', 'end', ' style="font-family:var(--f-math);font-style:italic"'))
+    o.append(text(x1 - 4, 126, '2I', 'tb', 'end', ' style="font-family:var(--f-math);font-style:italic"'))
+    o.append(text(x0 + 4, 52, 'ω₁', 'ts', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+    o.append(text(500, 178, 'ω̇ = I⁻¹ τ: half as fast', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    o.append(text(500, 196, 'time from rest →', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    return svg(600, 206, ''.join(o), 'Left: inertia ellipsoids of I and 2I, the same shape at two sizes. Middle: with no torque, the body rates for I and 2I are identical. Right: with a known torque from rest, the larger inertia spins up half as fast')
+
+
+FIGS.update({'E8_SETUP': fig_e8_setup, 'E8_SCALE': fig_e8_scale})

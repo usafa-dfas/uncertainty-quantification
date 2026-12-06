@@ -2341,7 +2341,7 @@ el('ovwPrint').addEventListener('click', () => window.print());
 $$('[data-sig]').forEach((b) => b.addEventListener('click', () => { if (!sigd.open) sigd.showModal(); }));
 sigd.addEventListener('close', () => { if (document.activeElement === el('sigBtn')) document.activeElement.blur(); });
 // key terms: the rail's list, shown again in the overview
-const termsSrc = $('.analysis details.terms dl');
+const termsSrc = document.querySelector('.analysis details.terms dl');
 if (termsSrc && el('ovwTerms')) el('ovwTerms').appendChild(termsSrc.cloneNode(true));
 // check-your-understanding questions: data-ans is the index of the right option
 $$('#ovw .quiz').forEach((q) => {

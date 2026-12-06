@@ -454,7 +454,7 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
     <section class="group">
       <h2>Horizontal position <span class="unit">m</span></h2>
       <table class="tab" id="tabPos">
-        <thead><tr><th title="EKF or particle filter (PF)">Filter</th><th title="Horizontal 3σ along the track, m">Along 3σ</th><th title="Horizontal 3σ across the track, m">Across 3σ</th><th title="Horizontal distance from the estimate to the truth, m. The filter never sees this">Error</th><th title="Normalized estimation error squared (horizontal, 30 s average). Ideal 2">NEES</th></tr></thead>
+        <thead><tr><th title="EKF or particle filter (PF)">Filter</th><th title="Horizontal 3σ along the track, m">Along <span class="nc">3σ</span></th><th title="Horizontal 3σ across the track, m">Across <span class="nc">3σ</span></th><th title="Horizontal distance from the estimate to the truth, m. The filter never sees this">Error</th><th title="Normalized estimation error squared (horizontal, 30 s average). Ideal 2">NEES</th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="note">Along and across the current track. Error is the distance from the truth, which the filters never see; NEES is a 30 s average (ideal 2).</p>

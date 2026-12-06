@@ -1,0 +1,216 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Mass Properties Explorer</div>
+      <div class="ovw-sub">Can a spacecraft work out its own inertia just by watching how it turns? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>A spacecraft's attitude control system needs its <b>inertia tensor</b>: how hard the spacecraft is to spin about each axis. Ground estimates from CAD models are good to a few percent, and the true value changes as propellant is used, booms and arrays deploy, or a payload is released. So operators often estimate the inertia <b>on orbit</b>, from the spacecraft's own gyro measurements while it rotates.</p>
+        <p>The gyro measures the rotation rate <span class="sym">ω</span>, and how <span class="sym">ω</span> changes over time depends on the inertia, through Euler's equations. This app asks: <b>which parts of the inertia can those rate measurements reveal, and what motion does it take?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>A spacecraft tumbling freely, with no torque, rotates exactly the same way whether its inertia is <span class="sym">I</span> or twice <span class="sym">I</span>. Its rates reveal the <b>shape</b> of the inertia, never its <b>size</b>. A known torque fixes the size: from rest, a torque about one body axis reveals one column of the inverse inertia <span class="sym">I</span><sup>−1</sup>.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_E8_SETUP}}
+          <figcaption>The gyro measures the body rate ten times per second. Thrusters apply torques that the filter knows exactly. A reaction wheel, when it is spinning, stores a known angular momentum.</figcaption>
+        </figure>
+        <p>The <b>inertia tensor</b> <span class="sym">I</span> generalizes the moment of inertia from Physics II to three dimensions. It is a symmetric 3×3 matrix with three <b>moments</b> on its diagonal (<span class="sym">I</span><sub class="n">11</sub>, <span class="sym">I</span><sub class="n">22</sub>, <span class="sym">I</span><sub class="n">33</sub>) and three <b>products</b> off it (<span class="sym">I</span><sub class="n">12</sub>, <span class="sym">I</span><sub class="n">13</sub>, <span class="sym">I</span><sub class="n">23</sub>), in kg·m². The angular momentum is <span class="sym">H</span> = <span class="sym">I ω</span>. Nonzero products mean that spinning about one body axis also produces momentum about the others. The eigenvectors of <span class="sym">I</span> are the <b>principal axes</b>, the directions about which the body can spin steadily.</p>
+        <p>The app simulates a spacecraft whose true inertia is drawn at random near 120, 100 and 80 kg·m², with small products. An <b>extended Kalman filter</b> estimates nine numbers: the three body rates and six inertia parameters. The inertia never changes, so the filter treats it as states with no dynamics, a <b>parameter as a state</b>. It learns them only from how the measured rates evolve.</p>
+        <p>The filter's covariance tells you what it has learned. Its 3<span class="sym">σ</span> on each element is a bound the true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the true inertia, and shows the real error beside the filter's 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: rates show the shape, not the size</h3>
+        <figure class="fig">{{FIG_E8_SCALE}}
+          <figcaption>Middle: the three body rates of a tumbling spacecraft over five minutes, computed for <span class="sym">I</span> and for 2<span class="sym">I</span>. The curves lie exactly on top of each other. Right: from rest, the same torque spins the larger inertia up half as fast.</figcaption>
+        </figure>
+        <p>In a <b>torque-free tumble</b> every term of Euler's equation contains <span class="sym">I</span> exactly once. Double the inertia and every term doubles, so the same motion still satisfies the equation. No amount of gyro data can tell <span class="sym">I</span> from 2<span class="sym">I</span>, or from 0.9<span class="sym">I</span>. The overall <b>size</b> of the inertia (its trace) is <b>unobservable</b>. The <b>shape</b> (the inertia divided by its size) is a different matter: it decides how the rates wobble and exchange between axes, so the tumble does reveal it.</p>
+        <p>Anything that is <b>not</b> scaled along with <span class="sym">I</span> breaks the tie:</p>
+        <ul>
+          <li><b>A known torque.</b> Newton's second law for rotation: the same torque accelerates a larger inertia less. From rest, <span class="sym">ω̇</span> = <span class="sym">I</span><sup>−1</sup><span class="sym">τ</span>, so a torque about <span class="sym">b̂</span><sub class="n">1</sub> reveals the first column of <span class="sym">I</span><sup>−1</sup>, about <span class="sym">b̂</span><sub class="n">2</sub> the second, and so on. Three axes give all of <span class="sym">I</span><sup>−1</sup>, and so all of <span class="sym">I</span>.</li>
+          <li><b>A spinning reaction wheel.</b> Its stored momentum <span class="sym">h</span> is known and does not grow with <span class="sym">I</span>, so even a torque-free tumble then reveals the size.</li>
+        </ul>
+        <p>Some motions reveal very little. A steady spin about a principal axis keeps <span class="sym">ω</span> constant, so the gyro only confirms that this axis is principal.</p>
+      </section>
+
+      <section id="ov-param" data-nav="Choosing the states">
+        <h3>A trap: the filter can fool itself about the size</h3>
+        <p>How the six inertia numbers are written as states matters. If the states are simply the six elements of <span class="sym">I</span>, the direction the data cannot see (scaling all of <span class="sym">I</span> up or down together) is the direction of the filter's own estimate. That estimate moves as the shape is learned. Each update is then linearized about a slightly different "unseen" direction, and over a long tumble the filter gains information about the size that the data never contained. Its <span class="sym">σ</span> on the size falls even though nothing could have told it the size.</p>
+        <p>The app's default writes the inertia as a <b>scale</b> (one over its trace) and a <b>shape</b> (the inertia divided by its trace). Torque-free motion depends on the shape alone, so the unobservable direction is exactly the scale state, wherever the estimate is, and the filter stays honest about it. The Single-Vector Attitude Explorer teaches the same lesson for attitude: choose states whose unobservable direction does not depend on the estimate.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <p>Vectors are 3×1 columns in body axes; rates are in radians per second.</p>
+        <div class="eqb"><span class="lab">1. Euler's equation for a rigid body</span>
+          <div class="deq"><i>I ω̇</i> + <i>ω</i> × (<i>I ω</i> + <i>h</i>) = <i>τ</i></div>
+          <dl class="where">
+            <dt>I</dt><dd>the inertia tensor, what we want to know</dd>
+            <dt>ω, ω̇</dt><dd>the body rate (measured by the gyro, with noise) and its time derivative</dd>
+            <dt>h</dt><dd>the reaction wheel's stored angular momentum, known</dd>
+            <dt>τ</dt><dd>the applied torque, known (plus a tiny unknown disturbance)</dd>
+          </dl>
+          <p style="margin-top:10px">The term <span class="sym">ω</span> × <span class="sym">I ω</span> is the gyroscopic coupling: even with no torque, a body that is not spinning about a principal axis has rates that change.</p>
+        </div>
+        <div class="eqb"><span class="lab">2. Why the size is hidden</span>
+          <div class="deq"><i>τ</i> = 0, <i>h</i> = 0: &ensp; <i>k I ω̇</i> + <i>ω</i> × <i>k I ω</i> = <i>k</i> (<i>I ω̇</i> + <i>ω</i> × <i>I ω</i>) = 0 &ensp; for any <i>k</i></div>
+          <p style="margin-top:10px">Any <span class="sym">ω</span>(<span class="sym">t</span>) that works for <span class="sym">I</span> also works for <span class="sym">k I</span>. With a torque or a wheel, the right side, <span class="sym">τ</span> − <span class="sym">ω</span> × <span class="sym">h</span>, is not multiplied by <span class="sym">k</span>, and the tie breaks.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. From rest, one column at a time</span>
+          <div class="deq"><i>ω</i> ≈ 0: &ensp; <i>ω̇</i> = <i>I</i><sup>−1</sup><i>τ</i></div>
+          <p style="margin-top:10px">With <span class="sym">τ</span> along <span class="sym">b̂</span><sub class="n">1</sub>, the measured angular acceleration is <span class="sym">τ</span> times the first column of <span class="sym">I</span><sup>−1</sup>. That is three of the six numbers; the other three need a torque about another axis, or the gyroscopic coupling once the body is turning.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. Scale and shape states</span>
+          <div class="deq"><i>c</i> = 1 / tr <i>I</i>, &ensp; <i>q</i> = <i>c I</i> &ensp;⇒&ensp; <i>ω̇</i> = <i>q</i><sup>−1</sup> (<i>c τ</i> − <i>ω</i> × (<i>q ω</i> + <i>c h</i>))</div>
+          <dl class="where">
+            <dt>c</dt><dd>the scale: one over the trace (the sum of the three moments)</dd>
+            <dt>q</dt><dd>the shape: <span class="sym">I</span> divided by its trace, five free numbers since its trace is 1</dd>
+          </dl>
+          <p style="margin-top:10px">The scale <span class="sym">c</span> appears only multiplied by <span class="sym">τ</span> or <span class="sym">h</span>. With both zero, the rates do not depend on <span class="sym">c</span> at all, exactly, whatever the estimate.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a case and restarts it. <b>Maneuver</b> controls are live: choose an axis (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>), a torque and a duration, then fire a <b>Pulse</b> (<kbd>P</kbd>), a <b>Rest-to-rest</b> maneuver (<kbd>B</kbd>) or a <b>Chirp</b>. <b>Filter and spacecraft</b> controls restart the run.</span></li>
+          <li><b>Spacecraft view</b><span>The spacecraft and its body axes in inertial space, with the <span class="sw" style="--sw:var(--rate)"></span>rate <span class="sym">ω</span>, the <span class="sw" style="--sw:var(--mom)"></span>angular momentum <span class="sym">H</span> (fixed in space when there is no torque) and the <span class="sw" style="--sw:var(--torque)"></span>torque <span class="sym">τ</span>.</span></li>
+          <li><b>Inertia ellipsoid view</b><span>The true inertia ellipsoid (wireframe, which the filter never sees), the <span class="sw" style="--sw:var(--est)"></span>estimate, and <span class="sw" style="--sw:var(--samp)"></span>20 plausible inertias drawn from the filter's covariance. Where the draws disagree, the data has not decided. A size-only uncertainty shows as nested rings of one shape.</span></li>
+          <li><b>History plot</b><span><b>Principal σ</b>: the filter's <span class="sym">σ</span> along its six principal directions, as a percent of the prior (log scale). <b>Moments</b> and <b>Products</b>: the true errors inside the ±3<span class="sym">σ</span> band. <b>Scale</b>: <span class="sym">σ</span> along the size direction, which should stay at 100% with no torque or wheel. <b>Rate, torque</b>: what the gyro sees and what the thrusters do. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads the covariance and says which situation the filter is in and why. The line below it gives your current step or a thing to try.</span></li>
+          <li><b>Inertia table</b><span>Each element's estimate, 3<span class="sym">σ</span> and true error, red when outside ±3<span class="sym">σ</span>.</span></li>
+          <li><b>What the motion has revealed</b><span>One bar for each of the six independent directions of the inertia: how much the gyro data, rather than the prior, has narrowed it. A red bar is a direction the motion has not yet excited. NEES averages 9 for an honest filter.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 100× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="tumble">
+            <h4>A free tumble: shape yes, size never</h4>
+            <p>The spacecraft tumbles with no torque and no wheel.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The gyro watches the rates change for ten minutes. Will the filter learn the shape of the inertia, its size, or both?</span></p>
+            <div class="watch">In the ellipsoid view the 20 plausible inertias quickly agree on one shape but keep different sizes: nested rings. The <b>Scale</b> plot stays at 100% of its prior: the size is unobservable. Fire a <b>Pulse</b> (<kbd>P</kbd>) mid-run and watch the sizes collapse.</div>
+          </li>
+          <li class="step" data-scen="spin">
+            <h4>A steady spin teaches little</h4>
+            <p>The spacecraft spins at 3 °/s exactly about its largest-moment axis.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The rates never change. How many of the six information bars will fill?</span></p>
+            <div class="watch">Only two, both about the spin axis being principal (its products of inertia). On the <b>Principal σ</b> plot two lines fall and the other four barely move.</div>
+          </li>
+          <li class="step" data-scen="r2r1">
+            <h4>One torque axis, one column</h4>
+            <p>From rest, a rest-to-rest maneuver about <span class="sym">b̂</span><sub class="n">1</sub>: +0.1 N·m for 5 s, then −0.1 N·m for 5 s.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How many of the six information bars will this one maneuver fill? Which elements of <span class="sym">I</span><sup>−1</sup> does it reveal?</span></p>
+            <div class="watch">Three strong bars and three near zero. The three learned directions all lie in the first column of <span class="sym">I</span><sup>−1</sup>, the response to a torque about <span class="sym">b̂</span><sub class="n">1</sub>. Press <kbd>2</kbd> then <kbd>B</kbd> for a maneuver about <span class="sym">b̂</span><sub class="n">2</sub>, and watch the next column fill.</div>
+          </li>
+          <li class="step" data-scen="pulse">
+            <h4>One pulse, then the tumble does the rest</h4>
+            <p>From rest, a single 30 s torque about <span class="sym">b̂</span><sub class="n">1</sub>, after which the spacecraft is left tumbling.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">After one torque about a single axis, will all six elements of the inertia eventually be known?</span></p>
+            <div class="watch">Yes. The pulse fixes the size, and the tumble it leaves behind reveals the shape. Within a few minutes every bar fills and every element's 3σ shrinks; check the <b>Moments</b> and <b>Products</b> plots.</div>
+          </li>
+          <li class="step" data-scen="wheel">
+            <h4>Size without any torque</h4>
+            <p>The free tumble of step 1 again, but a reaction wheel inside stores 5 N·m·s of angular momentum about <span class="sym">b̂</span><sub class="n">3</sub>.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Still no torque at all. Will the size of the inertia become observable now?</span></p>
+            <div class="watch">Yes. The wheel's momentum is known and does not scale with <span class="sym">I</span>, so the <b>Scale</b> plot falls far below 100%. Set <b>Wheel</b> to 0 and the run restarts as step 1.</div>
+          </li>
+          <li class="step" data-scen="naive">
+            <h4>A filter that fools itself <span class="tag">Going further</span></h4>
+            <p>The free tumble of step 1, but the filter's states are the six elements of <span class="sym">I</span>, and its prior is twice as wide.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">There is still no torque, so the size is still unobservable. What will this filter's <b>Scale</b> plot do?</span></p>
+            <div class="watch">It falls below 100% anyway, typically to 50–70% in ten minutes: the filter claims to have learned a size the data never contained. Switch <b>Params</b> to <b>Scale + shape</b> (it restarts) and the line stays at 100%.</div>
+          </li>
+        </ol>
+        <p>On your own: <b>Rest-to-rest, all axes</b> and <b>Multi-axis chirp</b> each pin all six elements in a few minutes. Compare how long each takes, and how much the spacecraft ends up turning.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="2">
+          <p class="qq">A spacecraft tumbles freely with no torques and no wheels. After an hour of gyro data, what can the filter know about its inertia?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Everything: an hour of tumbling excites all three axes.</button>
+            <button class="btn opt" type="button">Nothing: without a torque the gyro says nothing about inertia.</button>
+            <button class="btn opt" type="button">Its shape (the ratios between elements), but not its overall size.</button>
+            <button class="btn opt" type="button">Its size, but not its shape.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>With no torque, Euler's equation is unchanged when <span class="sym">I</span> is multiplied by any constant, so <span class="sym">I</span> and 2<span class="sym">I</span> give identical rates. The way the rates exchange between axes depends on the ratios, which the tumble does reveal.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">Starting from rest, you fire a known torque about <span class="sym">b̂</span><sub class="n">2</sub> only. What does the gyro response reveal first?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The second column of <span class="sym">I</span><sup>−1</sup>.</button>
+            <button class="btn opt" type="button">The moment <span class="sym">I</span><sub class="n">22</sub> alone.</button>
+            <button class="btn opt" type="button">All six elements of <span class="sym">I</span>.</button>
+            <button class="btn opt" type="button">Only the overall size of <span class="sym">I</span>.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>From rest the gyroscopic term is negligible, so <span class="sym">ω̇</span> = <span class="sym">I</span><sup>−1</sup><span class="sym">τ</span>. A torque along <span class="sym">b̂</span><sub class="n">2</sub> picks out the second column of <span class="sym">I</span><sup>−1</sup>: three numbers, which mix several elements of <span class="sym">I</span>, not <span class="sym">I</span><sub class="n">22</sub> alone.</p>
+        </div>
+        <div class="quiz" data-ans="3">
+          <p class="qq">A filter estimating the six elements of <span class="sym">I</span> reports that its uncertainty in the size has halved during a torque-free tumble. What should you conclude?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The tumble must have been unusually informative.</button>
+            <button class="btn opt" type="button">The gyro noise must be lower than assumed.</button>
+            <button class="btn opt" type="button">The size is observable after all, given enough time.</button>
+            <button class="btn opt" type="button">The filter is overconfident: no torque-free data can reveal the size.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The scale symmetry is exact, so any shrinking of that <span class="sym">σ</span> is false information. It comes from relinearizing about an estimate whose blind direction keeps moving. Writing the states as scale and shape removes it.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Treat unknown parameters as states of a Kalman filter, and say what makes them observable.</li>
+            <li>Show from Euler's equation that torque-free motion is unchanged by scaling the inertia, and name what breaks the symmetry (a known torque, a known stored momentum).</li>
+            <li>Plan excitation: predict which elements a given maneuver reveals (one column of <span class="sym">I</span><sup>−1</sup> per torque axis from rest).</li>
+            <li>Explain how the choice of parameters decides whether an EKF stays honest about an unobservable direction.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“More data always helps.”</b> An hour of torque-free tumbling never reveals the size (step 1).</li>
+            <li><b>“A torque about b̂₁ measures I₁₁.”</b> It measures the first column of <span class="sym">I</span><sup>−1</sup>, which mixes moments and products (step 3).</li>
+            <li><b>“If the filter's σ shrinks, it has learned something.”</b> Not when the direction is unobservable: step 6 shows false information.</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why does a steady spin about a principal axis teach so little, even after a long time?</summary>
+            <p>The rates are constant, so the only information is that <span class="sym">ω</span> × <span class="sym">I ω</span> = 0: the spin axis is an eigenvector of <span class="sym">I</span>. That constrains the two products involving the spin axis and nothing else. A spin about a non-principal axis (a tumble) varies the rates and reveals much more.</p></details>
+          <details><summary>On a real mission, what limits how well the inertia can be estimated from thruster torques?</summary>
+            <p>The torque is not known exactly: thrust level, thruster misalignment and the center of mass all carry errors, and propellant slosh adds unmodeled dynamics. The app treats the torque as exact, so its precision is optimistic. In practice the center of mass and thruster parameters are estimated alongside the inertia, or the reaction wheels are used as a better-known torque source.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Rigid body; torques known exactly; a small white disturbance torque as process noise; no propellant depletion or slosh; center of mass not estimated; gyro with white noise only, at 10 Hz.</p>
+          <h4>References</h4>
+          <p class="refs">E. Wilson, C. Lages and R. Mah, “On-line gyro-based, mass-property identification for thruster-controlled spacecraft using recursive least squares,” <i>Proc. 45th Midwest Symposium on Circuits and Systems</i>, 2002.<br>F. L. Markley and J. L. Crassidis, <i>Fundamentals of Spacecraft Attitude Determination and Control</i>, Springer, 2014 (rigid-body dynamics).<br>G. P. Huang, A. I. Mourikis and S. I. Roumeliotis, “Observability-based rules for designing consistent EKF SLAM estimators,” <i>International Journal of Robotics Research</i>, 2010 (why the choice of states matters).</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

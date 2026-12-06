@@ -245,6 +245,127 @@ details.keys .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index
 .pop dd { margin: 0; color: var(--muted); }
 kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
 
+/* <lesson:css> */
+/* ---------- lesson overview, "What is σ?" and the start prompt (shared by every app) ---------- */
+.btn.lesson { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: var(--accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); border-color: var(--accent); }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; font-weight: 600; }
+.hist-head .sigbtn { padding: 3px 9px; font-size: 13px; border-color: color-mix(in srgb, var(--cov) 45%, var(--rule)); }
+.views { position: relative; }
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(440px, calc(100% - 32px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 18px 16px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn.play { font-size: 16px; padding: 8px 20px; }
+.startcue .sub { font-size: 12.5px; color: var(--muted); }
+.vwatch.flash { animation: vflash 1.6s ease-out; }
+@keyframes vflash { 0%, 30% { background: color-mix(in srgb, var(--accent) 30%, var(--view)); } 100% { background: var(--view); } }
+
+dialog.ovw, dialog.sigd { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; }
+dialog.ovw::backdrop, dialog.sigd::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw { width: min(960px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-title { font-size: 26px; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 178px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 78ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; }
+.ovw-body h4 { margin: 16px 0 6px; font-size: 16.5px; }
+.ovw-body p { margin: 0 0 11px; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 4px; vertical-align: 0; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.big .lbl, .eqb .lab { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); }
+.fig svg .t { font-size: 15px; fill: var(--ink); }
+.fig svg .tb { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.fig svg .ts { font-size: 13.5px; fill: var(--ink); }
+.fig svg .tm { font-size: 13.5px; fill: var(--muted); }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.eqb { margin: 16px 0 14px; }
+.deq { font-family: var(--f-math); font-size: 21px; text-align: center; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; white-space: nowrap; }
+.deq i { font-style: italic; } .deq sub, .deq sup { font-size: .68em; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 10px 0 0; font-size: 15px; }
+dl.where dt { font-family: var(--f-math); font-style: italic; font-size: 17px; text-align: right; }
+dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0; counter-reset: st; display: grid; gap: 12px; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--good); color: var(--panel); }
+li.step.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; padding: 7px 10px; line-height: 1.35; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--cov); background: color-mix(in srgb, var(--cov) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+.quiz .why .verdict { margin-right: 6px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; } #ovwTerms dd { margin: 0; color: var(--muted); }
+details.inst > summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+details.inst[open] > summary { margin-bottom: 8px; }
+.refs { font-size: 14.5px; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot .check { font-size: 14px; }
+
+dialog.sigd { width: min(660px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+dialog.sigd[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.sigd .ovw-body { padding: 0 22px 22px; }
+.sigd .ovw-body > section { padding-top: 14px; }
+.sigd .ovw-title { font-size: 22px; }
+
+@media (max-width: 760px) {
+  dialog.ovw, dialog.sigd { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; }
+  .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; }
+  .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, dialog.sigd, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; }
+  .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .eqb, li.step, .quiz { break-inside: avoid; }
+  .ovw-body h3, .ovw-body h4, .eqb .lab { break-after: avoid; }
+}
+/* </lesson:css> */
 /* ---------- responsive ---------- */
 @media (max-width: 1279px) {
   html, body { height: auto; }
@@ -285,11 +406,13 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     </div>
     <p class="lede">Gyros measure how a spacecraft turns, and how it turns depends on its inertia. But a tumble with no torque looks exactly the same for an inertia twice as large: rates reveal the shape of the inertia, never its size. A known torque fixes the size, one column of I⁻¹ per torque axis.</p>
     <div class="top-actions">
+      <button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, how to use the app, and step-by-step things to try (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
       <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
       <details class="keys" id="keys">
         <summary class="btn" title="Keyboard shortcuts for this app">Shortcuts</summary>
         <div class="pop">
           <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
             <dt><kbd>R</kbd></dt><dd>Restart from <span class="sym">t</span> = 0</dd>
             <dt><kbd>N</kbd></dt><dd>New random draw</dd>
@@ -365,6 +488,12 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   <!-- ================= stage ================= -->
   <main class="stage">
     <div class="views" id="views" data-layout="both">
+      <div class="startcue" id="startCue" hidden>
+        <span class="lbl" id="cueLbl">Ready</span>
+        <div class="q" id="cueQ"></div>
+        <button class="btn play" type="button" id="cuePlay" title="Run the simulation (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Press Play to start</button>
+        <span class="sub">or press Space<span> · <button class="linkbtn" type="button" id="cueOvw" title="Open the lesson overview (O)">Lesson overview</button></span></span>
+      </div>
       <div class="viewport" id="vpL">
         <canvas class="gl" id="glL" aria-label="3D view of the spacecraft turning, with its rate, momentum and torque vectors"></canvas>
         <div class="labels" id="labelsL"></div>
@@ -417,6 +546,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
           <button class="btn" type="button" data-plot="scale" title="σ along the true parameter direction (the overall size of I), % of prior. Without a torque or a wheel it should stay at 100%">Scale</button>
           <button class="btn" type="button" data-plot="rate" title="Body rates, °/s, and the commanded torque, N·m">Rate, torque</button>
         </div>
+        <button class="btn sigbtn" type="button" id="sigBtn" data-sig title="What σ and 3σ mean, and how to read the ±3σ bands and red errors">What is <span class="sym">σ</span>?</button>
         <span class="spacer"></span>
         <span class="hint2">Drag to pan · Scroll to zoom · Double-click to reset</span>
         <button class="btn" type="button" id="liveBtn" aria-pressed="true" title="Scroll the history plot with the run, showing the most recent stretch. Drag or zoom the plot to leave live mode">Live</button>
@@ -437,6 +567,10 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <details class="terms">
         <summary title="Short definitions of the terms used in this app">New to this? Key terms</summary>
         <dl>
+          <dt><span class="sym">σ</span>, 3<span class="sym">σ</span></dt><dd>Standard deviation: the typical size of an error. The true error should lie within ±3<span class="sym">σ</span> about 99.7% of the time.</dd>
+          <dt>Truth and error</dt><dd>The simulation knows the true inertia; the error is estimate minus truth. A real filter never sees it.</dd>
+          <dt>Kalman filter (EKF)</dt><dd>An estimator that predicts with a model (here Euler's equation), then corrects with each gyro reading, weighting both by their uncertainty. The extended form linearizes the nonlinear dynamics about the current estimate.</dd>
+          <dt>Observable</dt><dd>A quantity is observable if different values of it produce different measurements. The size of <span class="sym">I</span> is not, in a torque-free tumble.</dd>
           <dt>Inertia tensor <span class="sym">I</span></dt><dd>Three moments (<span class="sym">I</span><sub class="n">11</sub>, <span class="sym">I</span><sub class="n">22</sub>, <span class="sym">I</span><sub class="n">33</sub>) and three products (<span class="sym">I</span><sub class="n">12</sub>, <span class="sym">I</span><sub class="n">13</sub>, <span class="sym">I</span><sub class="n">23</sub>), in kg·m². How hard the body is to spin about each axis, and how the axes couple.</dd>
           <dt>Inertia ellipsoid</dt><dd>The surface <span class="sym">x</span><sup>T</sup><span class="sym">I x</span> = const in body axes: short where the moment is large. Its axes are the principal axes.</dd>
           <dt>Scale and shape</dt><dd>Size: the trace of <span class="sym">I</span>. Shape: <span class="sym">I</span> divided by its trace. Torque-free motion depends on the shape only.</dd>
@@ -446,13 +580,14 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
           <dt>Information λ</dt><dd>How much the measurements, not the prior, have narrowed a direction of the parameters: λ = 8 means σ fell to a third of its prior.</dd>
           <dt>NEES</dt><dd><span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span> over the nine states: averages 9 for an honest filter.</dd>
         </dl>
+        <p class="note" style="margin-top:8px">More, with interactive examples: <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>.</p>
       </details>
     </section>
 
     <section class="group">
       <h2>Inertia <span class="unit">kg·m²</span></h2>
       <table class="tab" id="tabI">
-        <thead><tr><th title="Element of the inertia tensor in body axes">Element</th><th title="Filter estimate, kg·m²">Estimate</th><th title="Filter 3σ uncertainty, kg·m²">3σ</th><th title="Estimate minus the true value, kg·m². The filter never sees this. Red when outside ±3σ">Error</th></tr></thead>
+        <thead><tr><th title="Element of the inertia tensor in body axes">Element</th><th title="Filter estimate, kg·m²">Estimate</th><th title="Filter 3σ uncertainty, kg·m²"><span class="nc">3σ</span></th><th title="Estimate minus the true value, kg·m². The filter never sees this. Red when outside ±3σ">Error</th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="note">Error is the estimate minus the true inertia, which the filter never sees.</p>
@@ -480,6 +615,252 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   </aside>
 </div>
 
+<!-- <lesson:dialogs> -->
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Mass Properties Explorer</div>
+      <div class="ovw-sub">Can a spacecraft work out its own inertia just by watching how it turns? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>A spacecraft's attitude control system needs its <b>inertia tensor</b>: how hard the spacecraft is to spin about each axis. Ground estimates from CAD models are good to a few percent, and the true value changes as propellant is used, booms and arrays deploy, or a payload is released. So operators often estimate the inertia <b>on orbit</b>, from the spacecraft's own gyro measurements while it rotates.</p>
+        <p>The gyro measures the rotation rate <span class="sym">ω</span>, and how <span class="sym">ω</span> changes over time depends on the inertia, through Euler's equations. This app asks: <b>which parts of the inertia can those rate measurements reveal, and what motion does it take?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>A spacecraft tumbling freely, with no torque, rotates exactly the same way whether its inertia is <span class="sym">I</span> or twice <span class="sym">I</span>. Its rates reveal the <b>shape</b> of the inertia, never its <b>size</b>. A known torque fixes the size: from rest, a torque about one body axis reveals one column of the inverse inertia <span class="sym">I</span><sup>−1</sup>.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig"><svg viewBox="0 0 600 250" role="img" aria-label="A spacecraft with body axes, its rotation rate vector measured by a gyro, a known thruster torque, and a reaction wheel inside"><rect x="208" y="90" width="84" height="84" rx="4" style="fill:var(--hull);stroke:var(--hull-edge)" stroke-width="1.5"/><rect x="292" y="122" width="90" height="20" style="fill:var(--hull-edge)" opacity=".75"/><ellipse cx="242" cy="140" rx="20" ry="8" style="fill:var(--panel);stroke:var(--ink)" stroke-width="1.4"/><line x1="242" y1="140" x2="242" y2="110" style="stroke:var(--ink)" stroke-width="1.4"/><line x1="250" y1="132" x2="409.3" y2="171.8" style="stroke:var(--c1)" stroke-width="2.2"/><polygon points="418,174 408.3,175.7 410.3,167.9" style="fill:var(--c1)"/><text x="422" y="190" class="tb" text-anchor="start" style="fill:var(--c1);font-family:var(--f-math);font-style:italic">b̂₁</text><line x1="250" y1="132" x2="137.9" y2="191.8" style="stroke:var(--c2)" stroke-width="2.2"/><polygon points="130,196 136,188.2 139.8,195.3" style="fill:var(--c2)"/><text x="116" y="214" class="tb" text-anchor="start" style="fill:var(--c2);font-family:var(--f-math);font-style:italic">b̂₂</text><line x1="250" y1="132" x2="250" y2="29" style="stroke:var(--c3)" stroke-width="2.2"/><polygon points="250,20 254.1,29 245.9,29" style="fill:var(--c3)"/><text x="258" y="28" class="tb" text-anchor="start" style="fill:var(--c3);font-family:var(--f-math);font-style:italic">b̂₃</text><line x1="250" y1="132" x2="335.1" y2="43.2" style="stroke:var(--rate)" stroke-width="2.6"/><polygon points="342,36 338.3,46.3 331.8,40.1" style="fill:var(--rate)"/><text x="348" y="36" class="tb" text-anchor="start" style="fill:var(--rate)">rate ω (gyro)</text><path d="M370,134 A 22 44 0 1 1 382,196" style="stroke:var(--torque);fill:none" stroke-width="2.4"/><polygon points="390,202 376,202 383,190" style="fill:var(--torque)"/><text x="432" y="138" class="tb" text-anchor="start" style="fill:var(--torque)">known torque τ</text><text x="432" y="156" class="ts" text-anchor="start" style="fill:var(--muted)">(thrusters)</text><text x="186" y="66" class="tb" text-anchor="end">unknown inertia I</text><text x="186" y="84" class="ts" text-anchor="end" style="fill:var(--muted)">(what the filter estimates)</text><text x="250" y="194" class="ts" text-anchor="middle">reaction wheel (inside)</text></svg>
+          <figcaption>The gyro measures the body rate ten times per second. Thrusters apply torques that the filter knows exactly. A reaction wheel, when it is spinning, stores a known angular momentum.</figcaption>
+        </figure>
+        <p>The <b>inertia tensor</b> <span class="sym">I</span> generalizes the moment of inertia from Physics II to three dimensions. It is a symmetric 3×3 matrix with three <b>moments</b> on its diagonal (<span class="sym">I</span><sub class="n">11</sub>, <span class="sym">I</span><sub class="n">22</sub>, <span class="sym">I</span><sub class="n">33</sub>) and three <b>products</b> off it (<span class="sym">I</span><sub class="n">12</sub>, <span class="sym">I</span><sub class="n">13</sub>, <span class="sym">I</span><sub class="n">23</sub>), in kg·m². The angular momentum is <span class="sym">H</span> = <span class="sym">I ω</span>. Nonzero products mean that spinning about one body axis also produces momentum about the others. The eigenvectors of <span class="sym">I</span> are the <b>principal axes</b>, the directions about which the body can spin steadily.</p>
+        <p>The app simulates a spacecraft whose true inertia is drawn at random near 120, 100 and 80 kg·m², with small products. An <b>extended Kalman filter</b> estimates nine numbers: the three body rates and six inertia parameters. The inertia never changes, so the filter treats it as states with no dynamics, a <b>parameter as a state</b>. It learns them only from how the measured rates evolve.</p>
+        <p>The filter's covariance tells you what it has learned. Its 3<span class="sym">σ</span> on each element is a bound the true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the true inertia, and shows the real error beside the filter's 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: rates show the shape, not the size</h3>
+        <figure class="fig"><svg viewBox="0 0 600 206" role="img" aria-label="Left: inertia ellipsoids of I and 2I, the same shape at two sizes. Middle: with no torque, the body rates for I and 2I are identical. Right: with a known torque from rest, the larger inertia spins up half as fast"><text x="100" y="22" class="tb" text-anchor="middle">Same shape, twice the size</text><text x="300" y="22" class="tb" text-anchor="middle">No torque: identical rates</text><text x="500" y="22" class="tb" text-anchor="middle">Known torque: different rates</text><ellipse cx="100" cy="116" rx="78" ry="50" transform="rotate(-18 100 116)" style="fill:var(--est);stroke:var(--est)" fill-opacity="0.12" stroke-width="1.8"/><ellipse cx="100" cy="116" rx="55.2" ry="35.4" transform="rotate(-18 100 116)" style="fill:var(--est);stroke:var(--est)" fill-opacity="0.2" stroke-width="1.8" stroke-dasharray="5 4"/><text x="176" y="92" class="tb" text-anchor="start" style="font-family:var(--f-math);font-style:italic">I</text><text x="118" y="128" class="tb" text-anchor="start" style="font-family:var(--f-math);font-style:italic">2I</text><text x="100" y="196" class="ts" text-anchor="middle" style="fill:var(--muted)">inertia ellipsoids</text><path d="M216,85.8 L217.1,86 L218.3,86.2 L219.4,86.4 L220.5,86.5 L221.7,86.7 L222.8,86.9 L223.9,87.1 L225.1,87.2 L226.2,87.4 L227.3,87.6 L228.5,87.8 L229.6,87.9 L230.7,88.1 L231.9,88.3 L233,88.4 L234.1,88.6 L235.3,88.8 L236.4,88.9 L237.5,89.1 L238.7,89.2 L239.8,89.3 L240.9,89.5 L242.1,89.6 L243.2,89.8 L244.3,89.9 L245.5,90 L246.6,90.1 L247.7,90.2 L248.9,90.3 L250,90.4 L251.1,90.5 L252.3,90.6 L253.4,90.7 L254.5,90.8 L255.7,90.9 L256.8,90.9 L257.9,91 L259.1,91.1 L260.2,91.1 L261.3,91.2 L262.5,91.2 L263.6,91.2 L264.7,91.3 L265.9,91.3 L267,91.3 L268.1,91.3 L269.3,91.3 L270.4,91.3 L271.5,91.3 L272.7,91.3 L273.8,91.3 L274.9,91.2 L276.1,91.2 L277.2,91.2 L278.3,91.1 L279.5,91.1 L280.6,91 L281.7,91 L282.9,90.9 L284,90.8 L285.1,90.7 L286.3,90.7 L287.4,90.6 L288.5,90.5 L289.7,90.4 L290.8,90.3 L291.9,90.1 L293.1,90 L294.2,89.9 L295.3,89.8 L296.5,89.6 L297.6,89.5 L298.7,89.4 L299.9,89.2 L301,89.1 L302.1,88.9 L303.3,88.8 L304.4,88.6 L305.5,88.5 L306.7,88.3 L307.8,88.1 L308.9,88 L310.1,87.8 L311.2,87.6 L312.3,87.4 L313.5,87.3 L314.6,87.1 L315.7,86.9 L316.9,86.7 L318,86.6 L319.1,86.4 L320.3,86.2 L321.4,86 L322.5,85.9 L323.7,85.7 L324.8,85.5 L325.9,85.4 L327.1,85.2 L328.2,85 L329.3,84.9 L330.5,84.7 L331.6,84.6 L332.7,84.4 L333.9,84.3 L335,84.2 L336.1,84 L337.3,83.9 L338.4,83.8 L339.5,83.7 L340.7,83.6 L341.8,83.5 L342.9,83.4 L344.1,83.3 L345.2,83.2 L346.3,83.2 L347.5,83.1 L348.6,83.1 L349.7,83 L350.9,83 L352,83 L353.1,83 L354.3,82.9 L355.4,82.9 L356.5,83 L357.7,83 L358.8,83 L359.9,83 L361.1,83.1 L362.2,83.1 L363.3,83.2 L364.5,83.3 L365.6,83.3 L366.7,83.4 L367.9,83.5 L369,83.6 L370.1,83.7 L371.3,83.8 L372.4,83.9 L373.5,84.1 L374.7,84.2 L375.8,84.3 L376.9,84.5 L378.1,84.6 L379.2,84.7 L380.3,84.9 L381.5,85.1 L382.6,85.2 L383.7,85.4 L384.9,85.6 L386,85.7" style="stroke:var(--c1);fill:none" stroke-width="2.6" opacity="0.75"/><path d="M216,85.8 L217.1,86 L218.3,86.2 L219.4,86.4 L220.5,86.5 L221.7,86.7 L222.8,86.9 L223.9,87.1 L225.1,87.2 L226.2,87.4 L227.3,87.6 L228.5,87.8 L229.6,87.9 L230.7,88.1 L231.9,88.3 L233,88.4 L234.1,88.6 L235.3,88.8 L236.4,88.9 L237.5,89.1 L238.7,89.2 L239.8,89.3 L240.9,89.5 L242.1,89.6 L243.2,89.8 L244.3,89.9 L245.5,90 L246.6,90.1 L247.7,90.2 L248.9,90.3 L250,90.4 L251.1,90.5 L252.3,90.6 L253.4,90.7 L254.5,90.8 L255.7,90.9 L256.8,90.9 L257.9,91 L259.1,91.1 L260.2,91.1 L261.3,91.2 L262.5,91.2 L263.6,91.2 L264.7,91.3 L265.9,91.3 L267,91.3 L268.1,91.3 L269.3,91.3 L270.4,91.3 L271.5,91.3 L272.7,91.3 L273.8,91.3 L274.9,91.2 L276.1,91.2 L277.2,91.2 L278.3,91.1 L279.5,91.1 L280.6,91 L281.7,91 L282.9,90.9 L284,90.8 L285.1,90.7 L286.3,90.7 L287.4,90.6 L288.5,90.5 L289.7,90.4 L290.8,90.3 L291.9,90.1 L293.1,90 L294.2,89.9 L295.3,89.8 L296.5,89.6 L297.6,89.5 L298.7,89.4 L299.9,89.2 L301,89.1 L302.1,88.9 L303.3,88.8 L304.4,88.6 L305.5,88.5 L306.7,88.3 L307.8,88.1 L308.9,88 L310.1,87.8 L311.2,87.6 L312.3,87.4 L313.5,87.3 L314.6,87.1 L315.7,86.9 L316.9,86.7 L318,86.6 L319.1,86.4 L320.3,86.2 L321.4,86 L322.5,85.9 L323.7,85.7 L324.8,85.5 L325.9,85.4 L327.1,85.2 L328.2,85 L329.3,84.9 L330.5,84.7 L331.6,84.6 L332.7,84.4 L333.9,84.3 L335,84.2 L336.1,84 L337.3,83.9 L338.4,83.8 L339.5,83.7 L340.7,83.6 L341.8,83.5 L342.9,83.4 L344.1,83.3 L345.2,83.2 L346.3,83.2 L347.5,83.1 L348.6,83.1 L349.7,83 L350.9,83 L352,83 L353.1,83 L354.3,82.9 L355.4,82.9 L356.5,83 L357.7,83 L358.8,83 L359.9,83 L361.1,83.1 L362.2,83.1 L363.3,83.2 L364.5,83.3 L365.6,83.3 L366.7,83.4 L367.9,83.5 L369,83.6 L370.1,83.7 L371.3,83.8 L372.4,83.9 L373.5,84.1 L374.7,84.2 L375.8,84.3 L376.9,84.5 L378.1,84.6 L379.2,84.7 L380.3,84.9 L381.5,85.1 L382.6,85.2 L383.7,85.4 L384.9,85.6 L386,85.7" style="stroke:var(--ink);fill:none" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.9"/><path d="M216,92.4 L217.1,91.8 L218.3,91.3 L219.4,90.8 L220.5,90.3 L221.7,89.8 L222.8,89.3 L223.9,88.9 L225.1,88.4 L226.2,88 L227.3,87.6 L228.5,87.2 L229.6,86.8 L230.7,86.4 L231.9,86 L233,85.7 L234.1,85.3 L235.3,85 L236.4,84.7 L237.5,84.4 L238.7,84.1 L239.8,83.8 L240.9,83.5 L242.1,83.3 L243.2,83 L244.3,82.8 L245.5,82.6 L246.6,82.4 L247.7,82.2 L248.9,82 L250,81.8 L251.1,81.6 L252.3,81.5 L253.4,81.3 L254.5,81.2 L255.7,81.1 L256.8,81 L257.9,80.9 L259.1,80.8 L260.2,80.7 L261.3,80.6 L262.5,80.6 L263.6,80.5 L264.7,80.5 L265.9,80.4 L267,80.4 L268.1,80.4 L269.3,80.4 L270.4,80.4 L271.5,80.4 L272.7,80.4 L273.8,80.4 L274.9,80.5 L276.1,80.5 L277.2,80.6 L278.3,80.7 L279.5,80.8 L280.6,80.8 L281.7,80.9 L282.9,81.1 L284,81.2 L285.1,81.3 L286.3,81.5 L287.4,81.6 L288.5,81.8 L289.7,82 L290.8,82.1 L291.9,82.3 L293.1,82.5 L294.2,82.8 L295.3,83 L296.5,83.2 L297.6,83.5 L298.7,83.8 L299.9,84 L301,84.3 L302.1,84.6 L303.3,84.9 L304.4,85.3 L305.5,85.6 L306.7,86 L307.8,86.3 L308.9,86.7 L310.1,87.1 L311.2,87.5 L312.3,87.9 L313.5,88.3 L314.6,88.8 L315.7,89.3 L316.9,89.7 L318,90.2 L319.1,90.7 L320.3,91.2 L321.4,91.7 L322.5,92.3 L323.7,92.8 L324.8,93.4 L325.9,94 L327.1,94.6 L328.2,95.2 L329.3,95.8 L330.5,96.4 L331.6,97.1 L332.7,97.7 L333.9,98.4 L335,99 L336.1,99.7 L337.3,100.4 L338.4,101.1 L339.5,101.8 L340.7,102.6 L341.8,103.3 L342.9,104 L344.1,104.8 L345.2,105.5 L346.3,106.3 L347.5,107 L348.6,107.8 L349.7,108.5 L350.9,109.3 L352,110.1 L353.1,110.9 L354.3,111.6 L355.4,112.4 L356.5,113.2 L357.7,114 L358.8,114.7 L359.9,115.5 L361.1,116.3 L362.2,117 L363.3,117.8 L364.5,118.6 L365.6,119.3 L366.7,120 L367.9,120.8 L369,121.5 L370.1,122.2 L371.3,122.9 L372.4,123.6 L373.5,124.3 L374.7,125 L375.8,125.7 L376.9,126.3 L378.1,127 L379.2,127.6 L380.3,128.3 L381.5,128.9 L382.6,129.5 L383.7,130.1 L384.9,130.6 L386,131.2" style="stroke:var(--c2);fill:none" stroke-width="2.6" opacity="0.75"/><path d="M216,92.4 L217.1,91.8 L218.3,91.3 L219.4,90.8 L220.5,90.3 L221.7,89.8 L222.8,89.3 L223.9,88.9 L225.1,88.4 L226.2,88 L227.3,87.6 L228.5,87.2 L229.6,86.8 L230.7,86.4 L231.9,86 L233,85.7 L234.1,85.3 L235.3,85 L236.4,84.7 L237.5,84.4 L238.7,84.1 L239.8,83.8 L240.9,83.5 L242.1,83.3 L243.2,83 L244.3,82.8 L245.5,82.6 L246.6,82.4 L247.7,82.2 L248.9,82 L250,81.8 L251.1,81.6 L252.3,81.5 L253.4,81.3 L254.5,81.2 L255.7,81.1 L256.8,81 L257.9,80.9 L259.1,80.8 L260.2,80.7 L261.3,80.6 L262.5,80.6 L263.6,80.5 L264.7,80.5 L265.9,80.4 L267,80.4 L268.1,80.4 L269.3,80.4 L270.4,80.4 L271.5,80.4 L272.7,80.4 L273.8,80.4 L274.9,80.5 L276.1,80.5 L277.2,80.6 L278.3,80.7 L279.5,80.8 L280.6,80.8 L281.7,80.9 L282.9,81.1 L284,81.2 L285.1,81.3 L286.3,81.5 L287.4,81.6 L288.5,81.8 L289.7,82 L290.8,82.1 L291.9,82.3 L293.1,82.5 L294.2,82.8 L295.3,83 L296.5,83.2 L297.6,83.5 L298.7,83.8 L299.9,84 L301,84.3 L302.1,84.6 L303.3,84.9 L304.4,85.3 L305.5,85.6 L306.7,86 L307.8,86.3 L308.9,86.7 L310.1,87.1 L311.2,87.5 L312.3,87.9 L313.5,88.3 L314.6,88.8 L315.7,89.3 L316.9,89.7 L318,90.2 L319.1,90.7 L320.3,91.2 L321.4,91.7 L322.5,92.3 L323.7,92.8 L324.8,93.4 L325.9,94 L327.1,94.6 L328.2,95.2 L329.3,95.8 L330.5,96.4 L331.6,97.1 L332.7,97.7 L333.9,98.4 L335,99 L336.1,99.7 L337.3,100.4 L338.4,101.1 L339.5,101.8 L340.7,102.6 L341.8,103.3 L342.9,104 L344.1,104.8 L345.2,105.5 L346.3,106.3 L347.5,107 L348.6,107.8 L349.7,108.5 L350.9,109.3 L352,110.1 L353.1,110.9 L354.3,111.6 L355.4,112.4 L356.5,113.2 L357.7,114 L358.8,114.7 L359.9,115.5 L361.1,116.3 L362.2,117 L363.3,117.8 L364.5,118.6 L365.6,119.3 L366.7,120 L367.9,120.8 L369,121.5 L370.1,122.2 L371.3,122.9 L372.4,123.6 L373.5,124.3 L374.7,125 L375.8,125.7 L376.9,126.3 L378.1,127 L379.2,127.6 L380.3,128.3 L381.5,128.9 L382.6,129.5 L383.7,130.1 L384.9,130.6 L386,131.2" style="stroke:var(--ink);fill:none" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.9"/><path d="M216,131.6 L217.1,131.3 L218.3,130.9 L219.4,130.6 L220.5,130.2 L221.7,129.8 L222.8,129.4 L223.9,129.1 L225.1,128.7 L226.2,128.3 L227.3,127.9 L228.5,127.5 L229.6,127.1 L230.7,126.7 L231.9,126.3 L233,125.9 L234.1,125.4 L235.3,125 L236.4,124.6 L237.5,124.2 L238.7,123.8 L239.8,123.3 L240.9,122.9 L242.1,122.5 L243.2,122 L244.3,121.6 L245.5,121.2 L246.6,120.8 L247.7,120.3 L248.9,119.9 L250,119.4 L251.1,119 L252.3,118.6 L253.4,118.1 L254.5,117.7 L255.7,117.3 L256.8,116.8 L257.9,116.4 L259.1,116 L260.2,115.5 L261.3,115.1 L262.5,114.7 L263.6,114.2 L264.7,113.8 L265.9,113.3 L267,112.9 L268.1,112.5 L269.3,112 L270.4,111.6 L271.5,111.2 L272.7,110.7 L273.8,110.3 L274.9,109.9 L276.1,109.4 L277.2,109 L278.3,108.5 L279.5,108.1 L280.6,107.7 L281.7,107.2 L282.9,106.8 L284,106.4 L285.1,105.9 L286.3,105.5 L287.4,105.1 L288.5,104.6 L289.7,104.2 L290.8,103.8 L291.9,103.3 L293.1,102.9 L294.2,102.5 L295.3,102 L296.5,101.6 L297.6,101.2 L298.7,100.7 L299.9,100.3 L301,99.9 L302.1,99.5 L303.3,99.1 L304.4,98.6 L305.5,98.2 L306.7,97.8 L307.8,97.4 L308.9,97 L310.1,96.6 L311.2,96.2 L312.3,95.8 L313.5,95.4 L314.6,95 L315.7,94.6 L316.9,94.2 L318,93.9 L319.1,93.5 L320.3,93.1 L321.4,92.8 L322.5,92.4 L323.7,92.1 L324.8,91.8 L325.9,91.4 L327.1,91.1 L328.2,90.8 L329.3,90.5 L330.5,90.2 L331.6,90 L332.7,89.7 L333.9,89.4 L335,89.2 L336.1,89 L337.3,88.7 L338.4,88.5 L339.5,88.3 L340.7,88.1 L341.8,88 L342.9,87.8 L344.1,87.7 L345.2,87.5 L346.3,87.4 L347.5,87.3 L348.6,87.2 L349.7,87.1 L350.9,87.1 L352,87 L353.1,87 L354.3,87 L355.4,87 L356.5,87 L357.7,87 L358.8,87.1 L359.9,87.1 L361.1,87.2 L362.2,87.3 L363.3,87.4 L364.5,87.5 L365.6,87.7 L366.7,87.8 L367.9,88 L369,88.2 L370.1,88.3 L371.3,88.5 L372.4,88.7 L373.5,89 L374.7,89.2 L375.8,89.5 L376.9,89.7 L378.1,90 L379.2,90.3 L380.3,90.6 L381.5,90.8 L382.6,91.2 L383.7,91.5 L384.9,91.8 L386,92.1" style="stroke:var(--c3);fill:none" stroke-width="2.6" opacity="0.75"/><path d="M216,131.6 L217.1,131.3 L218.3,130.9 L219.4,130.6 L220.5,130.2 L221.7,129.8 L222.8,129.4 L223.9,129.1 L225.1,128.7 L226.2,128.3 L227.3,127.9 L228.5,127.5 L229.6,127.1 L230.7,126.7 L231.9,126.3 L233,125.9 L234.1,125.4 L235.3,125 L236.4,124.6 L237.5,124.2 L238.7,123.8 L239.8,123.3 L240.9,122.9 L242.1,122.5 L243.2,122 L244.3,121.6 L245.5,121.2 L246.6,120.8 L247.7,120.3 L248.9,119.9 L250,119.4 L251.1,119 L252.3,118.6 L253.4,118.1 L254.5,117.7 L255.7,117.3 L256.8,116.8 L257.9,116.4 L259.1,116 L260.2,115.5 L261.3,115.1 L262.5,114.7 L263.6,114.2 L264.7,113.8 L265.9,113.3 L267,112.9 L268.1,112.5 L269.3,112 L270.4,111.6 L271.5,111.2 L272.7,110.7 L273.8,110.3 L274.9,109.9 L276.1,109.4 L277.2,109 L278.3,108.5 L279.5,108.1 L280.6,107.7 L281.7,107.2 L282.9,106.8 L284,106.4 L285.1,105.9 L286.3,105.5 L287.4,105.1 L288.5,104.6 L289.7,104.2 L290.8,103.8 L291.9,103.3 L293.1,102.9 L294.2,102.5 L295.3,102 L296.5,101.6 L297.6,101.2 L298.7,100.7 L299.9,100.3 L301,99.9 L302.1,99.5 L303.3,99.1 L304.4,98.6 L305.5,98.2 L306.7,97.8 L307.8,97.4 L308.9,97 L310.1,96.6 L311.2,96.2 L312.3,95.8 L313.5,95.4 L314.6,95 L315.7,94.6 L316.9,94.2 L318,93.9 L319.1,93.5 L320.3,93.1 L321.4,92.8 L322.5,92.4 L323.7,92.1 L324.8,91.8 L325.9,91.4 L327.1,91.1 L328.2,90.8 L329.3,90.5 L330.5,90.2 L331.6,90 L332.7,89.7 L333.9,89.4 L335,89.2 L336.1,89 L337.3,88.7 L338.4,88.5 L339.5,88.3 L340.7,88.1 L341.8,88 L342.9,87.8 L344.1,87.7 L345.2,87.5 L346.3,87.4 L347.5,87.3 L348.6,87.2 L349.7,87.1 L350.9,87.1 L352,87 L353.1,87 L354.3,87 L355.4,87 L356.5,87 L357.7,87 L358.8,87.1 L359.9,87.1 L361.1,87.2 L362.2,87.3 L363.3,87.4 L364.5,87.5 L365.6,87.7 L366.7,87.8 L367.9,88 L369,88.2 L370.1,88.3 L371.3,88.5 L372.4,88.7 L373.5,89 L374.7,89.2 L375.8,89.5 L376.9,89.7 L378.1,90 L379.2,90.3 L380.3,90.6 L381.5,90.8 L382.6,91.2 L383.7,91.5 L384.9,91.8 L386,92.1" style="stroke:var(--ink);fill:none" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.9"/><line x1="216" y1="112" x2="386" y2="112" style="stroke:var(--muted)" stroke-dasharray="3 4"/><text x="301" y="178" class="ts" text-anchor="middle" style="fill:var(--muted)">solid: I · dashed: 2I</text><text x="301" y="196" class="ts" text-anchor="middle" style="fill:var(--muted)">ω₁, ω₂, ω₃ over 5 minutes</text><line x1="420" y1="160" x2="580" y2="160" style="stroke:var(--muted)"/><line x1="420" y1="160" x2="420" y2="44" style="stroke:var(--muted)"/><line x1="420" y1="160" x2="580" y2="56" style="stroke:var(--c1)" stroke-width="2.6"/><line x1="420" y1="160" x2="580" y2="108" style="stroke:var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/><text x="576" y="74" class="tb" text-anchor="end" style="font-family:var(--f-math);font-style:italic">I</text><text x="576" y="126" class="tb" text-anchor="end" style="font-family:var(--f-math);font-style:italic">2I</text><text x="424" y="52" class="ts" text-anchor="start" style="font-family:var(--f-math);font-style:italic">ω₁</text><text x="500" y="178" class="ts" text-anchor="middle" style="fill:var(--muted)">ω̇ = I⁻¹ τ: half as fast</text><text x="500" y="196" class="ts" text-anchor="middle" style="fill:var(--muted)">time from rest →</text></svg>
+          <figcaption>Middle: the three body rates of a tumbling spacecraft over five minutes, computed for <span class="sym">I</span> and for 2<span class="sym">I</span>. The curves lie exactly on top of each other. Right: from rest, the same torque spins the larger inertia up half as fast.</figcaption>
+        </figure>
+        <p>In a <b>torque-free tumble</b> every term of Euler's equation contains <span class="sym">I</span> exactly once. Double the inertia and every term doubles, so the same motion still satisfies the equation. No amount of gyro data can tell <span class="sym">I</span> from 2<span class="sym">I</span>, or from 0.9<span class="sym">I</span>. The overall <b>size</b> of the inertia (its trace) is <b>unobservable</b>. The <b>shape</b> (the inertia divided by its size) is a different matter: it decides how the rates wobble and exchange between axes, so the tumble does reveal it.</p>
+        <p>Anything that is <b>not</b> scaled along with <span class="sym">I</span> breaks the tie:</p>
+        <ul>
+          <li><b>A known torque.</b> Newton's second law for rotation: the same torque accelerates a larger inertia less. From rest, <span class="sym">ω̇</span> = <span class="sym">I</span><sup>−1</sup><span class="sym">τ</span>, so a torque about <span class="sym">b̂</span><sub class="n">1</sub> reveals the first column of <span class="sym">I</span><sup>−1</sup>, about <span class="sym">b̂</span><sub class="n">2</sub> the second, and so on. Three axes give all of <span class="sym">I</span><sup>−1</sup>, and so all of <span class="sym">I</span>.</li>
+          <li><b>A spinning reaction wheel.</b> Its stored momentum <span class="sym">h</span> is known and does not grow with <span class="sym">I</span>, so even a torque-free tumble then reveals the size.</li>
+        </ul>
+        <p>Some motions reveal very little. A steady spin about a principal axis keeps <span class="sym">ω</span> constant, so the gyro only confirms that this axis is principal.</p>
+      </section>
+
+      <section id="ov-param" data-nav="Choosing the states">
+        <h3>A trap: the filter can fool itself about the size</h3>
+        <p>How the six inertia numbers are written as states matters. If the states are simply the six elements of <span class="sym">I</span>, the direction the data cannot see (scaling all of <span class="sym">I</span> up or down together) is the direction of the filter's own estimate. That estimate moves as the shape is learned. Each update is then linearized about a slightly different "unseen" direction, and over a long tumble the filter gains information about the size that the data never contained. Its <span class="sym">σ</span> on the size falls even though nothing could have told it the size.</p>
+        <p>The app's default writes the inertia as a <b>scale</b> (one over its trace) and a <b>shape</b> (the inertia divided by its trace). Torque-free motion depends on the shape alone, so the unobservable direction is exactly the scale state, wherever the estimate is, and the filter stays honest about it. The Single-Vector Attitude Explorer teaches the same lesson for attitude: choose states whose unobservable direction does not depend on the estimate.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <p>Vectors are 3×1 columns in body axes; rates are in radians per second.</p>
+        <div class="eqb"><span class="lab">1. Euler's equation for a rigid body</span>
+          <div class="deq"><i>I ω̇</i> + <i>ω</i> × (<i>I ω</i> + <i>h</i>) = <i>τ</i></div>
+          <dl class="where">
+            <dt>I</dt><dd>the inertia tensor, what we want to know</dd>
+            <dt>ω, ω̇</dt><dd>the body rate (measured by the gyro, with noise) and its time derivative</dd>
+            <dt>h</dt><dd>the reaction wheel's stored angular momentum, known</dd>
+            <dt>τ</dt><dd>the applied torque, known (plus a tiny unknown disturbance)</dd>
+          </dl>
+          <p style="margin-top:10px">The term <span class="sym">ω</span> × <span class="sym">I ω</span> is the gyroscopic coupling: even with no torque, a body that is not spinning about a principal axis has rates that change.</p>
+        </div>
+        <div class="eqb"><span class="lab">2. Why the size is hidden</span>
+          <div class="deq"><i>τ</i> = 0, <i>h</i> = 0: &ensp; <i>k I ω̇</i> + <i>ω</i> × <i>k I ω</i> = <i>k</i> (<i>I ω̇</i> + <i>ω</i> × <i>I ω</i>) = 0 &ensp; for any <i>k</i></div>
+          <p style="margin-top:10px">Any <span class="sym">ω</span>(<span class="sym">t</span>) that works for <span class="sym">I</span> also works for <span class="sym">k I</span>. With a torque or a wheel, the right side, <span class="sym">τ</span> − <span class="sym">ω</span> × <span class="sym">h</span>, is not multiplied by <span class="sym">k</span>, and the tie breaks.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. From rest, one column at a time</span>
+          <div class="deq"><i>ω</i> ≈ 0: &ensp; <i>ω̇</i> = <i>I</i><sup>−1</sup><i>τ</i></div>
+          <p style="margin-top:10px">With <span class="sym">τ</span> along <span class="sym">b̂</span><sub class="n">1</sub>, the measured angular acceleration is <span class="sym">τ</span> times the first column of <span class="sym">I</span><sup>−1</sup>. That is three of the six numbers; the other three need a torque about another axis, or the gyroscopic coupling once the body is turning.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. Scale and shape states</span>
+          <div class="deq"><i>c</i> = 1 / tr <i>I</i>, &ensp; <i>q</i> = <i>c I</i> &ensp;⇒&ensp; <i>ω̇</i> = <i>q</i><sup>−1</sup> (<i>c τ</i> − <i>ω</i> × (<i>q ω</i> + <i>c h</i>))</div>
+          <dl class="where">
+            <dt>c</dt><dd>the scale: one over the trace (the sum of the three moments)</dd>
+            <dt>q</dt><dd>the shape: <span class="sym">I</span> divided by its trace, five free numbers since its trace is 1</dd>
+          </dl>
+          <p style="margin-top:10px">The scale <span class="sym">c</span> appears only multiplied by <span class="sym">τ</span> or <span class="sym">h</span>. With both zero, the rates do not depend on <span class="sym">c</span> at all, exactly, whatever the estimate.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a case and restarts it. <b>Maneuver</b> controls are live: choose an axis (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>), a torque and a duration, then fire a <b>Pulse</b> (<kbd>P</kbd>), a <b>Rest-to-rest</b> maneuver (<kbd>B</kbd>) or a <b>Chirp</b>. <b>Filter and spacecraft</b> controls restart the run.</span></li>
+          <li><b>Spacecraft view</b><span>The spacecraft and its body axes in inertial space, with the <span class="sw" style="--sw:var(--rate)"></span>rate <span class="sym">ω</span>, the <span class="sw" style="--sw:var(--mom)"></span>angular momentum <span class="sym">H</span> (fixed in space when there is no torque) and the <span class="sw" style="--sw:var(--torque)"></span>torque <span class="sym">τ</span>.</span></li>
+          <li><b>Inertia ellipsoid view</b><span>The true inertia ellipsoid (wireframe, which the filter never sees), the <span class="sw" style="--sw:var(--est)"></span>estimate, and <span class="sw" style="--sw:var(--samp)"></span>20 plausible inertias drawn from the filter's covariance. Where the draws disagree, the data has not decided. A size-only uncertainty shows as nested rings of one shape.</span></li>
+          <li><b>History plot</b><span><b>Principal σ</b>: the filter's <span class="sym">σ</span> along its six principal directions, as a percent of the prior (log scale). <b>Moments</b> and <b>Products</b>: the true errors inside the ±3<span class="sym">σ</span> band. <b>Scale</b>: <span class="sym">σ</span> along the size direction, which should stay at 100% with no torque or wheel. <b>Rate, torque</b>: what the gyro sees and what the thrusters do. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads the covariance and says which situation the filter is in and why. The line below it gives your current step or a thing to try.</span></li>
+          <li><b>Inertia table</b><span>Each element's estimate, 3<span class="sym">σ</span> and true error, red when outside ±3<span class="sym">σ</span>.</span></li>
+          <li><b>What the motion has revealed</b><span>One bar for each of the six independent directions of the inertia: how much the gyro data, rather than the prior, has narrowed it. A red bar is a direction the motion has not yet excited. NEES averages 9 for an honest filter.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 100× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="tumble">
+            <h4>A free tumble: shape yes, size never</h4>
+            <p>The spacecraft tumbles with no torque and no wheel.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The gyro watches the rates change for ten minutes. Will the filter learn the shape of the inertia, its size, or both?</span></p>
+            <div class="watch">In the ellipsoid view the 20 plausible inertias quickly agree on one shape but keep different sizes: nested rings. The <b>Scale</b> plot stays at 100% of its prior: the size is unobservable. Fire a <b>Pulse</b> (<kbd>P</kbd>) mid-run and watch the sizes collapse.</div>
+          </li>
+          <li class="step" data-scen="spin">
+            <h4>A steady spin teaches little</h4>
+            <p>The spacecraft spins at 3 °/s exactly about its largest-moment axis.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The rates never change. How many of the six information bars will fill?</span></p>
+            <div class="watch">Only two, both about the spin axis being principal (its products of inertia). On the <b>Principal σ</b> plot two lines fall and the other four barely move.</div>
+          </li>
+          <li class="step" data-scen="r2r1">
+            <h4>One torque axis, one column</h4>
+            <p>From rest, a rest-to-rest maneuver about <span class="sym">b̂</span><sub class="n">1</sub>: +0.1 N·m for 5 s, then −0.1 N·m for 5 s.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How many of the six information bars will this one maneuver fill? Which elements of <span class="sym">I</span><sup>−1</sup> does it reveal?</span></p>
+            <div class="watch">Three strong bars and three near zero. The three learned directions all lie in the first column of <span class="sym">I</span><sup>−1</sup>, the response to a torque about <span class="sym">b̂</span><sub class="n">1</sub>. Press <kbd>2</kbd> then <kbd>B</kbd> for a maneuver about <span class="sym">b̂</span><sub class="n">2</sub>, and watch the next column fill.</div>
+          </li>
+          <li class="step" data-scen="pulse">
+            <h4>One pulse, then the tumble does the rest</h4>
+            <p>From rest, a single 30 s torque about <span class="sym">b̂</span><sub class="n">1</sub>, after which the spacecraft is left tumbling.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">After one torque about a single axis, will all six elements of the inertia eventually be known?</span></p>
+            <div class="watch">Yes. The pulse fixes the size, and the tumble it leaves behind reveals the shape. Within a few minutes every bar fills and every element's 3σ shrinks; check the <b>Moments</b> and <b>Products</b> plots.</div>
+          </li>
+          <li class="step" data-scen="wheel">
+            <h4>Size without any torque</h4>
+            <p>The free tumble of step 1 again, but a reaction wheel inside stores 5 N·m·s of angular momentum about <span class="sym">b̂</span><sub class="n">3</sub>.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Still no torque at all. Will the size of the inertia become observable now?</span></p>
+            <div class="watch">Yes. The wheel's momentum is known and does not scale with <span class="sym">I</span>, so the <b>Scale</b> plot falls far below 100%. Set <b>Wheel</b> to 0 and the run restarts as step 1.</div>
+          </li>
+          <li class="step" data-scen="naive">
+            <h4>A filter that fools itself <span class="tag">Going further</span></h4>
+            <p>The free tumble of step 1, but the filter's states are the six elements of <span class="sym">I</span>, and its prior is twice as wide.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">There is still no torque, so the size is still unobservable. What will this filter's <b>Scale</b> plot do?</span></p>
+            <div class="watch">It falls below 100% anyway, typically to 50–70% in ten minutes: the filter claims to have learned a size the data never contained. Switch <b>Params</b> to <b>Scale + shape</b> (it restarts) and the line stays at 100%.</div>
+          </li>
+        </ol>
+        <p>On your own: <b>Rest-to-rest, all axes</b> and <b>Multi-axis chirp</b> each pin all six elements in a few minutes. Compare how long each takes, and how much the spacecraft ends up turning.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="2">
+          <p class="qq">A spacecraft tumbles freely with no torques and no wheels. After an hour of gyro data, what can the filter know about its inertia?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Everything: an hour of tumbling excites all three axes.</button>
+            <button class="btn opt" type="button">Nothing: without a torque the gyro says nothing about inertia.</button>
+            <button class="btn opt" type="button">Its shape (the ratios between elements), but not its overall size.</button>
+            <button class="btn opt" type="button">Its size, but not its shape.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>With no torque, Euler's equation is unchanged when <span class="sym">I</span> is multiplied by any constant, so <span class="sym">I</span> and 2<span class="sym">I</span> give identical rates. The way the rates exchange between axes depends on the ratios, which the tumble does reveal.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">Starting from rest, you fire a known torque about <span class="sym">b̂</span><sub class="n">2</sub> only. What does the gyro response reveal first?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The second column of <span class="sym">I</span><sup>−1</sup>.</button>
+            <button class="btn opt" type="button">The moment <span class="sym">I</span><sub class="n">22</sub> alone.</button>
+            <button class="btn opt" type="button">All six elements of <span class="sym">I</span>.</button>
+            <button class="btn opt" type="button">Only the overall size of <span class="sym">I</span>.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>From rest the gyroscopic term is negligible, so <span class="sym">ω̇</span> = <span class="sym">I</span><sup>−1</sup><span class="sym">τ</span>. A torque along <span class="sym">b̂</span><sub class="n">2</sub> picks out the second column of <span class="sym">I</span><sup>−1</sup>: three numbers, which mix several elements of <span class="sym">I</span>, not <span class="sym">I</span><sub class="n">22</sub> alone.</p>
+        </div>
+        <div class="quiz" data-ans="3">
+          <p class="qq">A filter estimating the six elements of <span class="sym">I</span> reports that its uncertainty in the size has halved during a torque-free tumble. What should you conclude?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The tumble must have been unusually informative.</button>
+            <button class="btn opt" type="button">The gyro noise must be lower than assumed.</button>
+            <button class="btn opt" type="button">The size is observable after all, given enough time.</button>
+            <button class="btn opt" type="button">The filter is overconfident: no torque-free data can reveal the size.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The scale symmetry is exact, so any shrinking of that <span class="sym">σ</span> is false information. It comes from relinearizing about an estimate whose blind direction keeps moving. Writing the states as scale and shape removes it.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Treat unknown parameters as states of a Kalman filter, and say what makes them observable.</li>
+            <li>Show from Euler's equation that torque-free motion is unchanged by scaling the inertia, and name what breaks the symmetry (a known torque, a known stored momentum).</li>
+            <li>Plan excitation: predict which elements a given maneuver reveals (one column of <span class="sym">I</span><sup>−1</sup> per torque axis from rest).</li>
+            <li>Explain how the choice of parameters decides whether an EKF stays honest about an unobservable direction.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“More data always helps.”</b> An hour of torque-free tumbling never reveals the size (step 1).</li>
+            <li><b>“A torque about b̂₁ measures I₁₁.”</b> It measures the first column of <span class="sym">I</span><sup>−1</sup>, which mixes moments and products (step 3).</li>
+            <li><b>“If the filter's σ shrinks, it has learned something.”</b> Not when the direction is unobservable: step 6 shows false information.</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why does a steady spin about a principal axis teach so little, even after a long time?</summary>
+            <p>The rates are constant, so the only information is that <span class="sym">ω</span> × <span class="sym">I ω</span> = 0: the spin axis is an eigenvector of <span class="sym">I</span>. That constrains the two products involving the spin axis and nothing else. A spin about a non-principal axis (a tumble) varies the rates and reveals much more.</p></details>
+          <details><summary>On a real mission, what limits how well the inertia can be estimated from thruster torques?</summary>
+            <p>The torque is not known exactly: thrust level, thruster misalignment and the center of mass all carry errors, and propellant slosh adds unmodeled dynamics. The app treats the torque as exact, so its precision is optimistic. In practice the center of mass and thruster parameters are estimated alongside the inertia, or the reaction wheels are used as a better-known torque source.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Rigid body; torques known exactly; a small white disturbance torque as process noise; no propellant depletion or slosh; center of mass not estimated; gyro with white noise only, at 10 Hz.</p>
+          <h4>References</h4>
+          <p class="refs">E. Wilson, C. Lages and R. Mah, “On-line gyro-based, mass-property identification for thruster-controlled spacecraft using recursive least squares,” <i>Proc. 45th Midwest Symposium on Circuits and Systems</i>, 2002.<br>F. L. Markley and J. L. Crassidis, <i>Fundamentals of Spacecraft Attitude Determination and Control</i>, Springer, 2014 (rigid-body dynamics).<br>G. P. Huang, A. I. Mourikis and S. I. Roumeliotis, “Observability-based rules for designing consistent EKF SLAM estimators,” <i>International Journal of Robotics Research</i>, 2010 (why the choice of states matters).</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>
+
+<dialog class="sigd" id="sigd" aria-labelledby="sigTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Used in every app</div>
+      <div class="ovw-title" id="sigTitle">What is <span class="sym">σ</span>?</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-body">
+    <section>
+      <p><b><span class="sym">σ</span> (sigma) is a standard deviation: the typical size of a random error.</b> In these apps it is the filter's own estimate of how far off its estimate might be. It comes from the covariance matrix <span class="sym">P</span>: each diagonal element of <span class="sym">P</span> is a variance, <span class="sym">σ</span><sup>2</sup>, so <span class="sym">σ</span> is its square root, in the same units as the quantity.</p>
+      <figure class="fig"><svg viewBox="0 0 600 236" role="img" aria-label="Left: a bell curve with the regions within one, two and three sigma shaded. Right: an estimation error staying inside a shrinking plus or minus three sigma band"><path d="M64,150 L64,148.8 L67.2,148.3 L70.4,147.8 L73.6,147.1 L76.8,146.2 L80,145.1 L83.2,143.7 L86.4,142 L89.6,140 L92.8,137.7 L96,134.8 L99.2,131.6 L102.4,127.8 L105.6,123.6 L108.8,118.9 L112,113.6 L115.2,108 L118.4,101.9 L121.6,95.5 L124.8,88.8 L128,82.1 L131.2,75.3 L134.4,68.7 L137.6,62.3 L140.8,56.4 L144,51.2 L147.2,46.6 L150.4,42.9 L153.6,40.2 L156.8,38.6 L160,38 L163.2,38.6 L166.4,40.2 L169.6,42.9 L172.8,46.6 L176,51.2 L179.2,56.4 L182.4,62.3 L185.6,68.7 L188.8,75.3 L192,82.1 L195.2,88.8 L198.4,95.5 L201.6,101.9 L204.8,108 L208,113.6 L211.2,118.9 L214.4,123.6 L217.6,127.8 L220.8,131.6 L224,134.8 L227.2,137.7 L230.4,140 L233.6,142 L236.8,143.7 L240,145.1 L243.2,146.2 L246.4,147.1 L249.6,147.8 L252.8,148.3 L256,148.8 L256,150 Z" style="fill:var(--cov)" fill-opacity="0.14"/><path d="M96,150 L96,134.8 L98.1,132.7 L100.3,130.4 L102.4,127.8 L104.5,125.1 L106.7,122.1 L108.8,118.9 L110.9,115.4 L113.1,111.8 L115.2,108 L117.3,104 L119.5,99.8 L121.6,95.5 L123.7,91.1 L125.9,86.6 L128,82.1 L130.1,77.5 L132.3,73.1 L134.4,68.7 L136.5,64.4 L138.7,60.3 L140.8,56.4 L142.9,52.8 L145.1,49.6 L147.2,46.6 L149.3,44.1 L151.5,41.9 L153.6,40.2 L155.7,39 L157.9,38.2 L160,38 L162.1,38.2 L164.3,39 L166.4,40.2 L168.5,41.9 L170.7,44.1 L172.8,46.6 L174.9,49.6 L177.1,52.8 L179.2,56.4 L181.3,60.3 L183.5,64.4 L185.6,68.7 L187.7,73.1 L189.9,77.5 L192,82.1 L194.1,86.6 L196.3,91.1 L198.4,95.5 L200.5,99.8 L202.7,104 L204.8,108 L206.9,111.8 L209.1,115.4 L211.2,118.9 L213.3,122.1 L215.5,125.1 L217.6,127.8 L219.7,130.4 L221.9,132.7 L224,134.8 L224,150 Z" style="fill:var(--cov)" fill-opacity="0.24"/><path d="M128,150 L128,82.1 L129.1,79.8 L130.1,77.5 L131.2,75.3 L132.3,73.1 L133.3,70.9 L134.4,68.7 L135.5,66.5 L136.5,64.4 L137.6,62.3 L138.7,60.3 L139.7,58.4 L140.8,56.4 L141.9,54.6 L142.9,52.8 L144,51.2 L145.1,49.6 L146.1,48 L147.2,46.6 L148.3,45.3 L149.3,44.1 L150.4,42.9 L151.5,41.9 L152.5,41 L153.6,40.2 L154.7,39.5 L155.7,39 L156.8,38.6 L157.9,38.2 L158.9,38.1 L160,38 L161.1,38.1 L162.1,38.2 L163.2,38.6 L164.3,39 L165.3,39.5 L166.4,40.2 L167.5,41 L168.5,41.9 L169.6,42.9 L170.7,44.1 L171.7,45.3 L172.8,46.6 L173.9,48 L174.9,49.6 L176,51.2 L177.1,52.8 L178.1,54.6 L179.2,56.4 L180.3,58.4 L181.3,60.3 L182.4,62.3 L183.5,64.4 L184.5,66.5 L185.6,68.7 L186.7,70.9 L187.7,73.1 L188.8,75.3 L189.9,77.5 L190.9,79.8 L192,82.1 L192,150 Z" style="fill:var(--cov)" fill-opacity="0.38"/><path d="M25.6,150 L27.8,150 L30.1,150 L32.3,150 L34.6,149.9 L36.8,149.9 L39,149.9 L41.3,149.9 L43.5,149.9 L45.8,149.8 L48,149.8 L50.2,149.7 L52.5,149.6 L54.7,149.5 L57,149.4 L59.2,149.2 L61.4,149 L63.7,148.8 L65.9,148.5 L68.2,148.2 L70.4,147.8 L72.6,147.3 L74.9,146.7 L77.1,146.1 L79.4,145.3 L81.6,144.4 L83.8,143.4 L86.1,142.2 L88.3,140.9 L90.6,139.4 L92.8,137.7 L95,135.7 L97.3,133.6 L99.5,131.2 L101.8,128.6 L104,125.8 L106.2,122.7 L108.5,119.4 L110.7,115.8 L113,112 L115.2,108 L117.4,103.8 L119.7,99.4 L121.9,94.8 L124.2,90.2 L126.4,85.5 L128.6,80.7 L130.9,76 L133.1,71.3 L135.4,66.7 L137.6,62.3 L139.8,58.2 L142.1,54.3 L144.3,50.7 L146.6,47.5 L148.8,44.7 L151,42.3 L153.3,40.4 L155.5,39.1 L157.8,38.3 L160,38 L162.2,38.3 L164.5,39.1 L166.7,40.4 L169,42.3 L171.2,44.7 L173.4,47.5 L175.7,50.7 L177.9,54.3 L180.2,58.2 L182.4,62.3 L184.6,66.7 L186.9,71.3 L189.1,76 L191.4,80.7 L193.6,85.5 L195.8,90.2 L198.1,94.8 L200.3,99.4 L202.6,103.8 L204.8,108 L207,112 L209.3,115.8 L211.5,119.4 L213.8,122.7 L216,125.8 L218.2,128.6 L220.5,131.2 L222.7,133.6 L225,135.7 L227.2,137.7 L229.4,139.4 L231.7,140.9 L233.9,142.2 L236.2,143.4 L238.4,144.4 L240.6,145.3 L242.9,146.1 L245.1,146.7 L247.4,147.3 L249.6,147.8 L251.8,148.2 L254.1,148.5 L256.3,148.8 L258.6,149 L260.8,149.2 L263,149.4 L265.3,149.5 L267.5,149.6 L269.8,149.7 L272,149.8 L274.2,149.8 L276.5,149.9 L278.7,149.9 L281,149.9 L283.2,149.9 L285.4,149.9 L287.7,150 L289.9,150 L292.2,150 L294.4,150" style="stroke:var(--ink);fill:none" stroke-width="2"/><line x1="22.400000000000006" y1="150" x2="297.6" y2="150" style="stroke:var(--muted)" stroke-width="1"/><line x1="64" y1="150" x2="64" y2="155" style="stroke:var(--muted)"/><text x="64" y="168" class="tm" text-anchor="middle">−3σ</text><line x1="96" y1="150" x2="96" y2="155" style="stroke:var(--muted)"/><text x="96" y="168" class="tm" text-anchor="middle">−2σ</text><line x1="128" y1="150" x2="128" y2="155" style="stroke:var(--muted)"/><text x="128" y="168" class="tm" text-anchor="middle">−σ</text><line x1="160" y1="150" x2="160" y2="155" style="stroke:var(--muted)"/><text x="160" y="168" class="tm" text-anchor="middle">0</text><line x1="192" y1="150" x2="192" y2="155" style="stroke:var(--muted)"/><text x="192" y="168" class="tm" text-anchor="middle">σ</text><line x1="224" y1="150" x2="224" y2="155" style="stroke:var(--muted)"/><text x="224" y="168" class="tm" text-anchor="middle">2σ</text><line x1="256" y1="150" x2="256" y2="155" style="stroke:var(--muted)"/><text x="256" y="168" class="tm" text-anchor="middle">3σ</text><path d="M128,178 V182 H192 V178" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="198" y="186" class="ts" text-anchor="start">68.3% within ±σ</text><path d="M96,191 V195 H224 V191" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="230" y="199" class="ts" text-anchor="start">95.4% within ±2σ</text><path d="M64,204 V208 H256 V204" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="262" y="212" class="ts" text-anchor="start">99.7% within ±3σ</text><text x="20" y="22" class="tb" text-anchor="start">How often the error falls within kσ</text><path d="M352,44 L354.6,46.2 L357.3,48.3 L359.9,50.4 L362.5,52.3 L365.1,54.2 L367.8,55.9 L370.4,57.6 L373,59.2 L375.7,60.8 L378.3,62.3 L380.9,63.7 L383.6,65 L386.2,66.3 L388.8,67.5 L391.4,68.7 L394.1,69.8 L396.7,70.9 L399.3,71.9 L402,72.9 L404.6,73.9 L407.2,74.8 L409.8,75.6 L412.5,76.4 L415.1,77.2 L417.7,78 L420.4,78.7 L423,79.3 L425.6,80 L428.2,80.6 L430.9,81.2 L433.5,81.8 L436.1,82.3 L438.8,82.8 L441.4,83.3 L444,83.8 L446.7,84.3 L449.3,84.7 L451.9,85.1 L454.5,85.5 L457.2,85.9 L459.8,86.2 L462.4,86.6 L465.1,86.9 L467.7,87.2 L470.3,87.5 L472.9,87.8 L475.6,88.1 L478.2,88.4 L480.8,88.6 L483.5,88.8 L486.1,89.1 L488.7,89.3 L491.3,89.5 L494,89.7 L496.6,89.9 L499.2,90.1 L501.9,90.3 L504.5,90.4 L507.1,90.6 L509.8,90.7 L512.4,90.9 L515,91 L517.6,91.1 L520.3,91.3 L522.9,91.4 L525.5,91.5 L528.2,91.6 L530.8,91.7 L533.4,91.8 L536,91.9 L538.7,92 L541.3,92.1 L543.9,92.2 L546.6,92.3 L549.2,92.3 L551.8,92.4 L554.4,92.5 L557.1,92.6 L559.7,92.6 L562.3,92.7 L565,92.7 L567.6,92.8 L570.2,92.9 L572.9,92.9 L575.5,93 L578.1,93 L580.7,93 L583.4,93.1 L586,93.1 L586,114.9 L583.4,114.9 L580.7,115 L578.1,115 L575.5,115 L572.9,115.1 L570.2,115.1 L567.6,115.2 L565,115.3 L562.3,115.3 L559.7,115.4 L557.1,115.4 L554.4,115.5 L551.8,115.6 L549.2,115.7 L546.6,115.7 L543.9,115.8 L541.3,115.9 L538.7,116 L536,116.1 L533.4,116.2 L530.8,116.3 L528.2,116.4 L525.5,116.5 L522.9,116.6 L520.3,116.7 L517.6,116.9 L515,117 L512.4,117.1 L509.8,117.3 L507.1,117.4 L504.5,117.6 L501.9,117.7 L499.2,117.9 L496.6,118.1 L494,118.3 L491.3,118.5 L488.7,118.7 L486.1,118.9 L483.5,119.2 L480.8,119.4 L478.2,119.6 L475.6,119.9 L472.9,120.2 L470.3,120.5 L467.7,120.8 L465.1,121.1 L462.4,121.4 L459.8,121.8 L457.2,122.1 L454.5,122.5 L451.9,122.9 L449.3,123.3 L446.7,123.7 L444,124.2 L441.4,124.7 L438.8,125.2 L436.1,125.7 L433.5,126.2 L430.9,126.8 L428.2,127.4 L425.6,128 L423,128.7 L420.4,129.3 L417.7,130 L415.1,130.8 L412.5,131.6 L409.8,132.4 L407.2,133.2 L404.6,134.1 L402,135.1 L399.3,136.1 L396.7,137.1 L394.1,138.2 L391.4,139.3 L388.8,140.5 L386.2,141.7 L383.6,143 L380.9,144.3 L378.3,145.7 L375.7,147.2 L373,148.8 L370.4,150.4 L367.8,152.1 L365.1,153.8 L362.5,155.7 L359.9,157.6 L357.3,159.7 L354.6,161.8 L352,164 Z" style="fill:var(--cov)" fill-opacity=".16"/><path d="M352,44 L354.6,46.2 L357.3,48.3 L359.9,50.4 L362.5,52.3 L365.1,54.2 L367.8,55.9 L370.4,57.6 L373,59.2 L375.7,60.8 L378.3,62.3 L380.9,63.7 L383.6,65 L386.2,66.3 L388.8,67.5 L391.4,68.7 L394.1,69.8 L396.7,70.9 L399.3,71.9 L402,72.9 L404.6,73.9 L407.2,74.8 L409.8,75.6 L412.5,76.4 L415.1,77.2 L417.7,78 L420.4,78.7 L423,79.3 L425.6,80 L428.2,80.6 L430.9,81.2 L433.5,81.8 L436.1,82.3 L438.8,82.8 L441.4,83.3 L444,83.8 L446.7,84.3 L449.3,84.7 L451.9,85.1 L454.5,85.5 L457.2,85.9 L459.8,86.2 L462.4,86.6 L465.1,86.9 L467.7,87.2 L470.3,87.5 L472.9,87.8 L475.6,88.1 L478.2,88.4 L480.8,88.6 L483.5,88.8 L486.1,89.1 L488.7,89.3 L491.3,89.5 L494,89.7 L496.6,89.9 L499.2,90.1 L501.9,90.3 L504.5,90.4 L507.1,90.6 L509.8,90.7 L512.4,90.9 L515,91 L517.6,91.1 L520.3,91.3 L522.9,91.4 L525.5,91.5 L528.2,91.6 L530.8,91.7 L533.4,91.8 L536,91.9 L538.7,92 L541.3,92.1 L543.9,92.2 L546.6,92.3 L549.2,92.3 L551.8,92.4 L554.4,92.5 L557.1,92.6 L559.7,92.6 L562.3,92.7 L565,92.7 L567.6,92.8 L570.2,92.9 L572.9,92.9 L575.5,93 L578.1,93 L580.7,93 L583.4,93.1 L586,93.1" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M352,164 L354.6,161.8 L357.3,159.7 L359.9,157.6 L362.5,155.7 L365.1,153.8 L367.8,152.1 L370.4,150.4 L373,148.8 L375.7,147.2 L378.3,145.7 L380.9,144.3 L383.6,143 L386.2,141.7 L388.8,140.5 L391.4,139.3 L394.1,138.2 L396.7,137.1 L399.3,136.1 L402,135.1 L404.6,134.1 L407.2,133.2 L409.8,132.4 L412.5,131.6 L415.1,130.8 L417.7,130 L420.4,129.3 L423,128.7 L425.6,128 L428.2,127.4 L430.9,126.8 L433.5,126.2 L436.1,125.7 L438.8,125.2 L441.4,124.7 L444,124.2 L446.7,123.7 L449.3,123.3 L451.9,122.9 L454.5,122.5 L457.2,122.1 L459.8,121.8 L462.4,121.4 L465.1,121.1 L467.7,120.8 L470.3,120.5 L472.9,120.2 L475.6,119.9 L478.2,119.6 L480.8,119.4 L483.5,119.2 L486.1,118.9 L488.7,118.7 L491.3,118.5 L494,118.3 L496.6,118.1 L499.2,117.9 L501.9,117.7 L504.5,117.6 L507.1,117.4 L509.8,117.3 L512.4,117.1 L515,117 L517.6,116.9 L520.3,116.7 L522.9,116.6 L525.5,116.5 L528.2,116.4 L530.8,116.3 L533.4,116.2 L536,116.1 L538.7,116 L541.3,115.9 L543.9,115.8 L546.6,115.7 L549.2,115.7 L551.8,115.6 L554.4,115.5 L557.1,115.4 L559.7,115.4 L562.3,115.3 L565,115.3 L567.6,115.2 L570.2,115.1 L572.9,115.1 L575.5,115 L578.1,115 L580.7,115 L583.4,114.9 L586,114.9" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M352,72 L354.6,101.1 L357.3,103.8 L359.9,106.7 L362.5,114.4 L365.1,114.4 L367.8,103.6 L370.4,100.3 L373,93 L375.7,93.1 L378.3,92.1 L380.9,92.9 L383.6,105.8 L386.2,100 L388.8,97.5 L391.4,95.6 L394.1,106.8 L396.7,116.2 L399.3,119 L402,119 L404.6,114.9 L407.2,113.3 L409.8,109.3 L412.5,111.4 L415.1,108.8 L417.7,106.3 L420.4,108.7 L423,100.8 L425.6,99 L428.2,95.1 L430.9,98.9 L433.5,102.5 L436.1,104 L438.8,104.4 L441.4,102.1 L444,101.6 L446.7,103.5 L449.3,106.7 L451.9,107.9 L454.5,103.5 L457.2,106 L459.8,105 L462.4,103.6 L465.1,108 L467.7,107.2 L470.3,103.1 L472.9,108.7 L475.6,108.9 L478.2,108.4 L480.8,109.9 L483.5,107.7 L486.1,107.3 L488.7,110.4 L491.3,107.4 L494,105.3 L496.6,102.8 L499.2,99.6 L501.9,99.4 L504.5,99.8 L507.1,103.4 L509.8,102.1 L512.4,103.8 L515,104.8 L517.6,107.4 L520.3,109 L522.9,109.4 L525.5,105.9 L528.2,109.9 L530.8,112.1 L533.4,110.4 L536,106.5 L538.7,104.9 L541.3,108.6 L543.9,113 L546.6,111 L549.2,111.4 L551.8,112.6 L554.4,109.4 L557.1,106.5 L559.7,105.8 L562.3,105.1 L565,104.1 L567.6,101 L570.2,100.3 L572.9,99.8 L575.5,99.4 L578.1,103 L580.7,100.8 L583.4,99.5 L586,99.1" style="stroke:var(--ink);fill:none" stroke-width="1.6"/><line x1="352" y1="104" x2="586" y2="104" style="stroke:var(--muted)" stroke-dasharray="3 4"/><line x1="352" y1="40" x2="352" y2="168" style="stroke:var(--muted)"/><text x="586" y="182" class="tm" text-anchor="end">time →</text><text x="344" y="108" class="tm" text-anchor="end">0</text><text x="586" y="86" class="ts" text-anchor="end" style="fill:var(--cov)">+3σ</text><text x="586" y="134" class="ts" text-anchor="end" style="fill:var(--cov)">−3σ</text><text x="352" y="22" class="tb" text-anchor="start">On the plots</text><line x1="400" y1="200" x2="420" y2="200" style="stroke:var(--ink)" stroke-width="1.6"/><text x="426" y="205" class="ts" text-anchor="start">true error</text><rect x="500" y="193" width="18" height="14" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".16"/><text x="524" y="205" class="ts" text-anchor="start">±3σ band</text></svg>
+        <figcaption>If errors follow a normal (Gaussian) distribution, the true error lies within ±1<span class="sym">σ</span> about 68% of the time, within ±2<span class="sym">σ</span> about 95%, and within ±3<span class="sym">σ</span> about 99.7%.</figcaption>
+      </figure>
+      <h4>Why the apps show 3<span class="sym">σ</span></h4>
+      <p>3<span class="sym">σ</span> works as a practical bound: for any one number, an error beyond ±3<span class="sym">σ</span> should happen only about once in 370 tries. On the history plots the shaded band is ±3<span class="sym">σ</span>, and the line inside it is the true error, which only a simulation knows; a real filter never sees it. In the tables, an error turns red when it falls outside ±3<span class="sym">σ</span>.</p>
+      <h4>How to read it</h4>
+      <ul>
+        <li><b><span class="sym">σ</span> shrinking:</b> the measurements are teaching the filter about that quantity.</li>
+        <li><b><span class="sym">σ</span> staying at its starting value, or growing:</b> nothing measured so far depends on it. That is an unobservable direction.</li>
+        <li><b>Occasional red:</b> expected, especially with many numbers on screen. <b>Red that persists</b> means the filter is overconfident: its <span class="sym">σ</span> is too small. NEES checks this; it should average the number of states.</li>
+        <li><b>In two or three dimensions</b> the 3<span class="sym">σ</span> region is an ellipse or an ellipsoid. It holds about 98.9% of the probability in 2D and 97.1% in 3D. Its longest axis is the direction known worst.</li>
+      </ul>
+      <p style="margin-top:14px"><a href="../concepts/#sigma" target="_blank" rel="noopener">Common concepts →</a> explains σ with an interactive histogram, and goes on to covariance, the Kalman filter, observability and consistency. It opens in a new tab, so this app keeps its place.</p>
+    </section>
+  </div>
+</dialog>
+<!-- </lesson:dialogs> -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -816,15 +1197,15 @@ const ENAME = ['I₁₁', 'I₂₂', 'I₃₃', 'I₁₂', 'I₁₃', 'I₂₃']
 const DEFAULTS = { seed: 1, pMean: [120, 100, 80, 0, 0, 0], pSig: [5, 2], w0: [2, 1.5, -1.5], wSig: 0.1, arw: 0.15, sigDist: 2e-5, hw: [0, 0, 0], param: 'S', script: [] };
 const U = {
   cfg: JSON.parse(JSON.stringify(DEFAULTS)),
-  playing: !reduceMotion, speedLog: 1, layout: 'both', plot: 'sig', scen: 'tumble', ax: 0, tq: 0.1, dur: 10,
+  playing: false, speedLog: 1, layout: 'both', plot: 'sig', scen: 'tumble', ax: 0, tq: 0.1, dur: 10,
   lshow: { w: true, h: true, tq: true }, cshow: { truth: true, est: true, samp: true },
 };
 const TUMBLE = [2, 1.5, -1.5];
 const SCEN = {
   tumble: { set: { w0: TUMBLE, wSig: 0.1, hw: [0, 0, 0], pSig: [5, 2], param: 'S' }, script: [], plot: 'scale',
-    watch: 'The tumble teaches the shape fast: the plausible ellipsoids snap to one shape within a minute. But they keep different sizes, and on plot (d) the σ along the true parameter direction stays at 100% of its prior. Fire a pulse: the sizes collapse.' },
+    watch: 'The tumble teaches the shape fast: the plausible ellipsoids snap to one shape within a minute. But they keep different sizes, and on the Scale plot the σ along the true parameter direction stays at 100% of its prior. Fire a pulse: the sizes collapse.' },
   spin: { set: { w0: [3, 0, 0], wSig: 1, hw: [0, 0, 0], pSig: [5, 2], param: 'S', spinPrincipal: true }, script: [], plot: 'sig',
-    watch: 'A steady spin about a principal axis: ω never changes, so the gyro only confirms that this axis is principal. Two of the six directions collapse on plot (a); the rest barely move.' },
+    watch: 'A steady spin about a principal axis: ω never changes, so the gyro only confirms that this axis is principal. Two of the six directions collapse on the Principal σ plot; the rest barely move.' },
   r2r1: { set: { w0: [0, 0, 0], wSig: 0.1, wSigTruth: 0.0001, hw: [0, 0, 0], pSig: [5, 2], param: 'S' }, script: [{ t: 10, kind: 'r2r', axis: 0, m: 0.1, T: 10 }], plot: 'sig',
     watch: 'From rest, a torque about b̂₁ only makes ω̇ = I⁻¹ τ: column 1 of I⁻¹. Three strong information bars, three near zero. Then press 2 and Rest-to-rest for the next column.' },
   pulse: { set: { w0: [0, 0, 0], wSig: 0.1, wSigTruth: 0.0001, hw: [0, 0, 0], pSig: [5, 2], param: 'S' }, script: [{ t: 10, kind: 'pulse', axis: 0, m: 0.1, T: 30 }], plot: 'sig',
@@ -834,7 +1215,7 @@ const SCEN = {
   chirp: { set: { w0: [0, 0, 0], wSig: 0.1, wSigTruth: 0.0001, hw: [0, 0, 0], pSig: [5, 2], param: 'S' }, script: [{ t: 10, kind: 'chirp', axis: 0, m: 0.1, T: 300 }], plot: 'diag',
     watch: 'Sweeping torques on all three axes excite everything at once: all six elements converge within a couple of minutes.' },
   wheel: { set: { w0: TUMBLE, wSig: 0.1, hw: [0, 0, 5], pSig: [5, 2], param: 'S' }, script: [], plot: 'scale',
-    watch: 'Same tumble, no torque, but a reaction wheel stores 5 N·m·s about b̂₃. That momentum is not scaled with I, so the size becomes observable: plot (d) falls far below 100%. Set the wheel to 0 and restart to compare.' },
+    watch: 'Same tumble, no torque, but a reaction wheel stores 5 N·m·s about b̂₃. That momentum is not scaled with I, so the size becomes observable: the Scale plot falls far below 100%. Set the wheel to 0 and restart to compare.' },
   naive: { set: { w0: TUMBLE, wSig: 0.1, hw: [0, 0, 0], pSig: [10, 4], param: 'I' }, script: [], plot: 'scale',
     watch: 'The torque-free tumble again, with the six elements of I as states and a wider prior (10 / 4 kg·m²). The filter\'s blind direction follows its own estimate, so as the shape is learned it leaks information into the size: σ along the scale direction falls below 100% with no torque at all, typically to 50–70% in ten minutes. Switch Params to Scale + shape: it stays at 100%.' },
 };
@@ -1179,10 +1560,11 @@ function updateReadouts() {
   el('tOut').textContent = hms(S.t);
   el('stateOut').textContent = `|ω| ${fx(nrm(S.w) * R2D, 2)} °/s${nrm(S.last.tau) > 0 ? ' · torque on' : ''}`;
   const R = regime();
+  if (S.t === 0) { R.title = 'Paused at t = 0'; R.sub = 'No measurements yet: every element has its starting uncertainty. Press <b>Play</b> (Space) to start.'; R.items = []; R.cls = ''; R.pill = 'Paused at t = 0 · press Play'; }
   el('regTitle').textContent = R.title.replace(/<[^>]+>/g, ''); el('regSub').innerHTML = R.sub;
   el('regList').innerHTML = R.items.map((it) => `<li><span class="sw" style="--sw:${it.sw}"></span><span>${it.html}</span></li>`).join('');
-  const watch = SCEN[U.scen] ? SCEN[U.scen].watch : 'Fire torques about different axes and watch which elements each one reveals.';
-  if (watch !== lastWatch) { el('regWatch').innerHTML = `<span class="lbl">Try this</span>${watch}`; lastWatch = watch; }
+  const watch = lessonWatch(SCEN[U.scen] ? SCEN[U.scen].watch : 'Fire torques about different axes and watch which elements each one reveals.');
+  if (watch !== lastWatch) { el('regWatch').innerHTML = watch; lastWatch = watch; }
   const pill = el('pill'); pill.textContent = R.pill; pill.className = 'overlay pill ' + R.cls;
   el('tabI').tBodies[0].innerHTML = [0, 1, 2, 3, 4, 5].map((i) => { const s3 = 3 * a.sdP[i]; return `<tr class="${i < 3 ? 'r' + (i + 1) : ''}"><td>${ENAME[i]}</td><td>${fs(a.pI[i], 1)}</td><td>${fg(s3, 3)}</td><td class="${Math.abs(a.e[i]) > s3 ? 'hot' : ''}">${fpair(a.e[i], s3)}</td></tr>`; }).join('');
   if (DI) {
@@ -1283,7 +1665,9 @@ document.addEventListener('fullscreenchange', () => { fsBtn.textContent = docume
 document.addEventListener('keydown', (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();
+  if (k === 'o') { openOverview(); return; }
   if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); setPlaying(!U.playing); }
   else if (k === 'r') rebuild();
   else if (k === 'n') { U.cfg.seed++; syncInputs(); rebuild(); }
@@ -1295,6 +1679,122 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
 
+/* <lesson:js> */
+/* =========================================================
+   Lesson overview, "What is σ?" and the start prompt (shared by every app)
+   The overview's text is in <dialog id="ovw">. Its "Try this" steps are li.step elements with
+   data-scen (a SCEN name) and optional data-cfg (JSON merged into U.cfg after the scenario),
+   data-plot and data-speed; .predict .q holds the question, .watch what to look for after Play.
+   The app starts paused, and the prompt over the 3D views stays until Play while t = 0.
+   ========================================================= */
+const LS = { id: 'mass', label: '', predict: '', watch: '', done: new Set(), scroll: 0, jumpNext: false };
+const ovw = el('ovw'), sigd = el('sigd'), ovwBody = el('ovwBody'), cue = el('startCue');
+const OVW_HIDE = 'uq-overview-hide:' + LS.id;
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const STEPS = $$('#ovw li.step');
+const SECS = $$('#ovwBody > section[data-nav]');
+el('ovwNav').innerHTML = SECS.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const navLinks = $$('#ovwNav a');
+function ovwScrollTo(node, smooth) { if (node) ovwBody.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: smooth && !reduceMotion ? 'smooth' : 'auto' }); }
+navLinks.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); ovwScrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  if (!SECS.length) return;
+  const y = ovwBody.scrollTop + 60; let cur = SECS[0];
+  for (const s of SECS) if (s.offsetTop <= y) cur = s;
+  if (ovwBody.scrollTop + ovwBody.clientHeight >= ovwBody.scrollHeight - 4) cur = SECS[SECS.length - 1];
+  navLinks.forEach((a) => { const on = a.dataset.sec === cur.id; if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+}
+ovwBody.addEventListener('scroll', spy, { passive: true });
+function markSteps() {
+  const next = STEPS.findIndex((s, i) => !LS.done.has(i));
+  STEPS.forEach((s, i) => { s.classList.toggle('done', LS.done.has(i)); s.classList.toggle('next', LS.done.size > 0 && i === next); });
+  return next;
+}
+function openOverview(sec) {
+  if (sigd.open) sigd.close();
+  setPlaying(false);
+  const next = markSteps();
+  if (!ovw.open) ovw.showModal();
+  if (sec) ovwScrollTo(el(sec));
+  else if (LS.jumpNext && next >= 0) ovwScrollTo(STEPS[next]);
+  else ovwBody.scrollTop = LS.scroll;
+  LS.jumpNext = false;
+  spy(); lessonTick();
+}
+function closeOverview() { if (ovw.open) ovw.close(); }
+ovw.addEventListener('close', () => {
+  LS.scroll = ovwBody.scrollTop;
+  if (document.activeElement === el('lessonBtn')) document.activeElement.blur();   // so Space then plays
+  lessonTick();
+});
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+sigd.addEventListener('click', (e) => { if (e.target === sigd) sigd.close(); });
+$$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+el('lessonBtn').addEventListener('click', () => openOverview());
+el('ovwShow').checked = store.get(OVW_HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(OVW_HIDE, e.target.checked ? null : '1'));
+el('ovwPrint').addEventListener('click', () => window.print());
+$$('[data-sig]').forEach((b) => b.addEventListener('click', () => { if (!sigd.open) sigd.showModal(); }));
+sigd.addEventListener('close', () => { if (document.activeElement === el('sigBtn')) document.activeElement.blur(); });
+// key terms: the rail's list, shown again in the overview
+const termsSrc = document.querySelector('.analysis details.terms dl');
+if (termsSrc && el('ovwTerms')) el('ovwTerms').appendChild(termsSrc.cloneNode(true));
+// check-your-understanding questions: data-ans is the index of the right option
+$$('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right.' : 'Not quite.';
+    why.hidden = false;
+  }));
+});
+// "Try this" steps
+STEPS.forEach((s, i) => {
+  s.insertAdjacentHTML('beforeend', '<div class="step-act"><button class="btn load" type="button" title="Set up this case, paused at t = 0, and close the overview">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div>');
+  s.querySelector('.load').addEventListener('click', () => loadStep(i));
+});
+function loadStep(i) {
+  const s = STEPS[i], d = s.dataset;
+  applyScenario(d.scen);
+  if (d.cfg) { Object.assign(U.cfg, JSON.parse(d.cfg)); syncInputs(); rebuild(); }
+  if (d.plot) { U.plot = d.plot; syncInputs(); drawPlot(); }
+  if (d.speed) { U.speedLog = Math.log10(+d.speed); syncInputs(); }
+  LS.done.add(i); LS.jumpNext = true;
+  LS.label = 'Step ' + (i + 1);
+  const q = s.querySelector('.predict .q'), w = s.querySelector('.watch');
+  LS.predict = q ? q.innerHTML : '';
+  LS.watch = w ? w.innerHTML : '';
+  closeOverview(); setPlaying(false); lastWatch = ''; updateReadouts();
+  const rw = el('regWatch'); rw.classList.remove('flash'); void rw.offsetWidth; rw.classList.add('flash');
+  lessonTick();
+}
+// choosing a scenario by hand leaves the lesson path
+$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => { LS.label = LS.predict = LS.watch = ''; lastWatch = ''; updateReadouts(); }));
+/* the line under "What is happening": the step's question until Play, then what to look for */
+function lessonWatch(fallback) {
+  if (LS.predict) return `<span class="lbl">${LS.label} · Predict</span>${LS.predict}`;
+  return `<span class="lbl">${LS.label ? LS.label + ' · ' : ''}Try this</span>${LS.watch || fallback}`;
+}
+el('cuePlay').addEventListener('click', () => setPlaying(true));
+el('cueOvw').addEventListener('click', () => openOverview());
+let cueKey = '';
+function lessonTick() {
+  if (U.playing && LS.predict) LS.predict = '';
+  const show = !U.playing && !!SIM && SIM.t === 0 && !ovw.open;
+  if (cue.hidden === show) cue.hidden = !show;
+  if (!show) return;
+  const key = LS.label + '|' + LS.predict;
+  if (key === cueKey) return;
+  cueKey = key;
+  el('cueLbl').textContent = LS.predict ? LS.label + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = LS.predict || 'The simulation is paused at <span class="sym">t</span> = 0.';
+  el('cueOvw').parentNode.hidden = !!LS.predict;
+}
+setInterval(lessonTick, 150);
+/* </lesson:js> */
 /* =========================================================
    Boot
    ========================================================= */
@@ -1338,7 +1838,9 @@ requestAnimationFrame(frame);
 // tooltips: a slider and its number box share their label's; a checkbox's label shares the checkbox's
 $$('.slider').forEach((d) => { const t = d.querySelector('label[title]'); if (t) d.querySelectorAll('input:not([title])').forEach((i) => { i.title = t.title; }); });
 $$('input[type=checkbox][title]').forEach((i) => { const l = i.closest('label'); if (l && !l.title) l.title = i.title; });
-window.__mass = { U, sim: () => SIM, an: () => AN, info: () => DI, advance, rebuild, applyScenario, setPlaying, fire, setLayout, nees: () => neesAvg, regime: () => regime() };
+if (new URLSearchParams(location.search).get('overview') !== '0' && store.get(OVW_HIDE) !== '1') openOverview();
+lessonTick();
+window.__mass = { U, openOverview, closeOverview, loadStep, lesson: LS, sim: () => SIM, an: () => AN, info: () => DI, advance, rebuild, applyScenario, setPlaying, fire, setLayout, nees: () => neesAvg, regime: () => regime() };
 
 })();
 </script>
