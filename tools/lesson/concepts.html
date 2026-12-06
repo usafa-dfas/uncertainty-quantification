@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common concepts · Uncertainty in Aerospace Engineering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Common concepts: one page, the same colors and fonts as the apps. Built by tools/lesson/build.py concepts */
+:root {
+  --scheme: light;
+  --paper: #eaedf0; --panel: #f9fafb; --sunken: #e1e5ea; --view: #f3f5f7;
+  --ink: #141a21; --muted: #586370; --rule: #cfd5dc;
+  --accent: #c97a00; --on-accent: #1a1305;
+  --sun: #b07800; --mag: #2257c2; --nad: #a0522d;
+  --cov: #cc2b26; --good: #1b8655;
+  --c1: #1b8655; --c2: #7340c2; --c3: #08808f;
+  --hull: #c5ccd4; --hull-edge: #39424d; --solar: #2c3a57; --earth: #b8c6d4; --earth-line: #8395aa;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --scheme: dark;
+    --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+    --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+    --accent: #ffb01f; --on-accent: #1a1305;
+    --sun: #ffc93d; --mag: #5b96ff; --nad: #e8925a;
+    --cov: #ff5d51; --good: #45c58c;
+    --c1: #45c58c; --c2: #ac8dff; --c3: #35c3cc;
+    --hull: #4a5561; --hull-edge: #d5dbe2; --solar: #4f6596; --earth: #22364c; --earth-line: #46617f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --scheme: dark;
+  --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+  --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+  --accent: #ffb01f; --on-accent: #1a1305;
+  --sun: #ffc93d; --mag: #5b96ff; --nad: #e8925a;
+  --cov: #ff5d51; --good: #45c58c;
+  --c1: #45c58c; --c2: #ac8dff; --c3: #35c3cc;
+  --hull: #4a5561; --hull-edge: #d5dbe2; --solar: #4f6596; --earth: #22364c; --earth-line: #46617f;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--f-ui); font-size: 16.5px; line-height: 1.55; -webkit-font-smoothing: antialiased; padding: 28px 20px 60px; }
+button, input { font: inherit; color: inherit; }
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.page { max-width: 1000px; margin: 0 auto; }
+header.top { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px 28px; margin-bottom: 26px; }
+header.top > div { flex: 1 1 520px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 4px 0 8px; font-size: clamp(30px, 5vw, 42px); line-height: 1.05; }
+.lede { margin: 0; max-width: 72ch; color: var(--muted); font-size: 17px; }
+.actions { display: flex; gap: 6px; }
+.btn { font-size: 14px; font-weight: 500; line-height: 1.15; padding: 6px 11px; border-radius: 6px; cursor: pointer; background: var(--panel); border: 1px solid var(--rule); color: var(--ink); text-decoration: none; display: inline-block; }
+.btn:hover { border-color: var(--muted); }
+.btn.sm { font-size: 13px; padding: 4px 9px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 34px; align-items: start; }
+nav.toc { position: sticky; top: 16px; display: grid; gap: 1px; font-size: 14.5px; max-height: calc(100vh - 32px); overflow: auto; }
+nav.toc .lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 0 10px 6px; }
+nav.toc a { text-decoration: none; color: var(--muted); padding: 5px 10px; border-radius: 6px; font-weight: 500; }
+nav.toc a:hover { color: var(--ink); }
+nav.toc a.on { color: var(--ink); background: var(--sunken); font-weight: 600; }
+article { min-width: 0; }
+article > section { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 22px 28px 20px; margin-bottom: 18px; }
+h2 { margin: 0 0 10px; font-size: 25px; line-height: 1.15; }
+h2 .n { color: var(--accent); margin-right: 8px; }
+h3 { margin: 18px 0 6px; font-size: 18px; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 5px; }
+b { font-weight: 600; }
+.one { font-size: 18px; line-height: 1.45; padding: 10px 14px; border-left: 4px solid var(--accent); background: var(--view); border-radius: 0 8px 8px 0; margin: 4px 0 16px; }
+.inapps { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 15.5px; color: var(--muted); }
+.inapps b:first-child { color: var(--ink); }
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.1em; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+.up { font-family: var(--f-math); font-style: normal; }
+.nc { text-transform: none; }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+.deq { font-family: var(--f-math); font-size: 20px; text-align: center; padding: 10px 12px; margin: 12px 0; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; }
+.deq i { font-style: italic; } .deq sub, .deq sup { font-size: .68em; }
+.deq math { font-size: 1.05em; }
+math { font-family: "STIX Two Math", "Cambria Math", math; }
+.deq.rows { display: grid; gap: 6px; text-align: left; justify-content: center; white-space: nowrap; }
+.deq.rows .l { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 12px; display: inline-block; min-width: 64px; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 8px 0 14px; font-size: 15.5px; }
+dl.where dt { font-family: var(--f-math); font-style: italic; font-size: 17px; text-align: right; }
+dl.where dd { margin: 0; color: var(--muted); }
+table.t { border-collapse: collapse; margin: 8px 0 14px; font-size: 15px; font-variant-numeric: tabular-nums; }
+table.t th, table.t td { padding: 5px 14px 5px 0; text-align: right; border-top: 1px solid var(--rule); }
+table.t th { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+table.t td:first-child, table.t th:first-child { text-align: left; }
+table.t td { font-family: var(--f-num); font-size: 14px; }
+table.t td:first-child { font-family: var(--f-ui); font-size: 15px; }
+table.notation { width: 100%; }
+table.notation td { text-align: left; font-family: var(--f-ui); font-size: 15px; vertical-align: top; }
+table.notation td:first-child { font-family: var(--f-math); font-style: italic; font-size: 18px; white-space: nowrap; width: 90px; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); }
+.fig svg .t { font-size: 15px; fill: var(--ink); } .fig svg .tb { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.fig svg .ts { font-size: 13.5px; fill: var(--ink); } .fig svg .tm { font-size: 13.5px; fill: var(--muted); }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+figcaption, .cap { font-size: 14.5px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.widget { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); padding: 12px 14px 14px; margin: 14px 0 16px; display: grid; gap: 10px; }
+.widget .wt { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.widget canvas { width: 100%; display: block; border-radius: 6px; border: 1px solid var(--rule); background: var(--view); touch-action: pan-y; }
+.wrow { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; align-items: start; }
+.wrow.ro-wide { grid-template-columns: minmax(0, 1fr) 270px; }
+.ctrls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.ctl { display: grid; grid-template-columns: max-content 130px 64px; gap: 8px; align-items: center; font-size: 14.5px; }
+.ctl input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); }
+.ctl output { font-family: var(--f-num); font-size: 13px; text-align: right; }
+.ro { display: grid; grid-template-columns: auto auto; gap: 4px 12px; margin: 0; font-size: 14.5px; align-content: start; }
+.ro dt { color: var(--muted); }
+.ro dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.ro dd.hot { color: var(--cov); } .ro dd.ok { color: var(--good); }
+.verdict { font-weight: 700; font-size: 15.5px; }
+.verdict.hot { color: var(--cov); } .verdict.ok { color: var(--good); } .verdict.mid { color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: 4px; background: var(--sw); border-radius: 2px; }
+.legend span.dot::before { width: 7px; height: 7px; border-radius: 50%; vertical-align: 1px; }
+.legend span.band::before { height: 10px; vertical-align: -1px; opacity: .35; }
+footer { color: var(--muted); font-size: 15px; margin-left: calc(210px + 34px); }
+@media (max-width: 980px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  nav.toc { position: static; display: flex; flex-wrap: wrap; gap: 4px; max-height: none; }
+  nav.toc .lbl { width: 100%; padding: 0; }
+  nav.toc a { border: 1px solid var(--rule); background: var(--panel); padding: 3px 9px; font-size: 13.5px; }
+  footer { margin-left: 0; }
+}
+@media (max-width: 700px) {
+  body { padding: 18px 10px 40px; font-size: 16px; }
+  article > section { padding: 18px 16px 16px; }
+  .wrow, .wrow.ro-wide { grid-template-columns: minmax(0, 1fr); }
+  .deq { font-size: 17px; }
+  .ctl { grid-template-columns: 110px minmax(0, 1fr) 58px; width: 100%; }
+}
+@media print {
+  body { background: #fff; padding: 0; }
+  .layout { display: block; } nav.toc, .actions, .widget .ctrls button { display: none; }
+  article > section { border: 0; padding: 0; break-inside: auto; }
+  .fig, .widget, .deq { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Uncertainty in Aerospace Engineering · Start here</div>
+      <h1>Common concepts</h1>
+      <p class="lede">The ideas every app relies on, each with the intuition first, a picture, and the one or two equations worth knowing. Read the first few sections before your first app, and come back when an app uses a term you don't know. Assumes calculus, differential equations, a little linear algebra and basic probability.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
+      <button class="btn" id="themeBtn" type="button" title="Switch between light and dark colors">Dark</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" id="toc" aria-label="Sections"><span class="lbl">On this page</span></nav>
+    <article>
+
+<section id="sigma" data-toc="Uncertainty and σ">
+  <h2><span class="n">1</span>Uncertainty and <span class="sym">σ</span></h2>
+  <p class="one">An uncertain quantity is described by a probability distribution, and its standard deviation <span class="sym">σ</span> measures the spread: the typical size of the error.</p>
+  <p>An estimate is never exact. Instead of a single number, a filter reports a best guess and how far off it might be. If you could repeat the same experiment many times, with fresh sensor noise each time, the errors would scatter. The histogram of that scatter is the error's <b>distribution</b>.</p>
+  <p>The apps model most errors as <b>normal</b> (Gaussian): the bell curve. A normal distribution is completely described by two numbers, its mean <span class="sym">μ</span> (where it is centered, zero for an unbiased estimate) and its standard deviation <span class="sym">σ</span>. The square of the standard deviation is the <b>variance</b>, the average squared distance from the mean.</p>
+  <div class="deq"><math display="block"><mi>p</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mi>σ</mi><msqrt><mrow><mn>2</mn><mi>π</mi></mrow></msqrt></mrow></mfrac><mspace width="0.25em"/><mi>exp</mi><mo>⁡</mo><mrow><mo>(</mo><mo>−</mo><mfrac><msup><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mi>μ</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup></mrow></mfrac><mo>)</mo></mrow><mo>,</mo><mspace width="1.5em"/><msup><mi>σ</mi><mn>2</mn></msup><mo>=</mo><mi>E</mi><mo stretchy="false">[</mo><msup><mrow><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mi>μ</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mo stretchy="false">]</mo></math></div>
+  <dl class="where"><dt>p(x)</dt><dd>the probability density: how likely values near <span class="sym">x</span> are</dd><dt>E[ · ]</dt><dd>the expected value, the average over many repetitions</dd></dl>
+  <div class="widget" id="wHist">
+    <span class="wt">Try it: draw samples from a normal distribution with <span class="nc">σ</span> = 1</span>
+    <div class="wrow">
+      <canvas id="cvHist" style="height:230px" aria-label="Histogram of samples with the normal curve and the regions within one, two and three sigma shaded"></canvas>
+      <div>
+        <table class="t" id="tbHist"><thead><tr><th>Within</th><th>Drawn</th><th>Expected</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="ctrls">
+      <button class="btn sm" type="button" data-draw="1">Draw 1</button>
+      <button class="btn sm" type="button" data-draw="10">Draw 10</button>
+      <button class="btn sm" type="button" data-draw="100">Draw 100</button>
+      <button class="btn sm" type="button" data-draw="1000">Draw 1000</button>
+      <button class="btn sm" type="button" data-draw="0" title="Start again with no samples">Reset</button>
+      <span class="cap" id="hN" style="margin:0"></span>
+    </div>
+  </div>
+  <p>With a few samples the fractions jump around; with thousands they settle near <b>68%</b> within ±1<span class="sym">σ</span>, <b>95%</b> within ±2<span class="sym">σ</span> and <b>99.7%</b> within ±3<span class="sym">σ</span>. That is why the apps report <b>3<span class="sym">σ</span></b>: it works as a practical bound. For any one number, an error beyond ±3<span class="sym">σ</span> should happen only about 3 times in 1000. With many numbers on screen at once, an occasional one outside is still expected.</p>
+  <p class="inapps"><b>In the apps:</b> every 3σ column in the tables, the shaded ±3σ band on every error plot, and errors shown in red when they fall outside ±3σ. Each app's <b>What is σ?</b> button summarizes this section.</p>
+</section>
+
+<section id="covariance" data-toc="Covariance">
+  <h2><span class="n">2</span>Several uncertain numbers: covariance</h2>
+  <p class="one">When several quantities are uncertain together, the covariance matrix <span class="sym">P</span> holds each one's variance and how their errors move together.</p>
+  <p>A filter usually estimates several numbers at once: three attitude angles, or a position and a velocity. Their errors are often linked. If an aircraft's estimated heading is too far east, its estimated east velocity is probably off too. The <b>covariance matrix</b> collects all of this. Its diagonal holds the variances <span class="sym">σ</span><sub class="n">i</sub><sup>2</sup>; the off-diagonal elements hold the covariances, written with the <b>correlation coefficient</b> <span class="sym">ρ</span>, which runs from −1 (errors always opposite) through 0 (unrelated) to +1 (errors always together).</p>
+  <div class="deq"><math display="block"><mi>P</mi><mo>=</mo><mi>E</mi><mo stretchy="false">[</mo><mi>e</mi><mspace width="0.1em"/><msup><mi>e</mi><mi mathvariant="normal">T</mi></msup><mo stretchy="false">]</mo><mo>,</mo><mspace width="1.5em"/><mi>P</mi><mo>=</mo><mrow><mo>[</mo><mtable><mtr><mtd><msubsup><mi>σ</mi><mi>x</mi><mn>2</mn></msubsup></mtd><mtd><mi>ρ</mi><msub><mi>σ</mi><mi>x</mi></msub><msub><mi>σ</mi><mi>y</mi></msub></mtd></mtr><mtr><mtd><mi>ρ</mi><msub><mi>σ</mi><mi>x</mi></msub><msub><mi>σ</mi><mi>y</mi></msub></mtd><mtd><msubsup><mi>σ</mi><mi>y</mi><mn>2</mn></msubsup></mtd></mtr></mtable><mo>]</mo></mrow></math></div>
+  <dl class="where"><dt>e</dt><dd>the error vector, estimate minus truth (here two components, <span class="sym">e</span><sub class="n">x</sub> and <span class="sym">e</span><sub class="n">y</sub>)</dd></dl>
+  <p>For a normal distribution, points of equal probability lie on ellipses (ellipsoids in 3D) given by <span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span> = <span class="sym">k</span><sup>2</sup>. The ellipse with <span class="sym">k</span> = 3 is the <b>3σ ellipse</b>, the region the apps draw.</p>
+  <div class="widget" id="wEll">
+    <span class="wt">Try it: shape the covariance of a 2D error</span>
+    <div class="wrow">
+      <canvas id="cvEll" style="height:380px" aria-label="Scatter of 2D errors with their one, two and three sigma ellipses and principal axes"></canvas>
+      <div>
+        <dl class="ro" id="roEll"></dl>
+      </div>
+    </div>
+    <div class="ctrls">
+      <label class="ctl"><span><span class="sym">σ</span><sub class="n">x</sub></span><input type="range" id="eSx" min="0.3" max="2" step="0.05" value="1.4"><output id="oSx"></output></label>
+      <label class="ctl"><span><span class="sym">σ</span><sub class="n">y</sub></span><input type="range" id="eSy" min="0.3" max="2" step="0.05" value="0.8"><output id="oSy"></output></label>
+      <label class="ctl"><span><span class="sym">ρ</span></span><input type="range" id="eRho" min="-0.97" max="0.97" step="0.01" value="0.7"><output id="oRho"></output></label>
+      <button class="btn sm" type="button" id="eNew" title="Draw a new set of 500 samples">New samples</button>
+    </div>
+  </div>
+  <p>The fraction of samples inside each ellipse does not depend on the sliders: shape and size change, the probability does not. It does depend on the number of dimensions:</p>
+  <table class="t"><thead><tr><th>Region</th><th>1D, ±<span class="nc">kσ</span></th><th>2D ellipse</th><th>3D ellipsoid</th></tr></thead>
+    <tbody><tr><td>1σ</td><td>68.3%</td><td>39.3%</td><td>19.9%</td></tr><tr><td>2σ</td><td>95.4%</td><td>86.5%</td><td>73.9%</td></tr><tr><td>3σ</td><td>99.7%</td><td>98.9%</td><td>97.1%</td></tr></tbody></table>
+  <p>With more dimensions there are more ways for the error to be large in at least one of them, so the same <span class="sym">k</span> encloses less probability. A 3σ ellipsoid holds about 97%, not 99.7%.</p>
+  <p class="inapps"><b>In the apps:</b> the error ellipsoid and 3σ cones in the <a href="../single-vector-attitude-explorer/">Single-Vector Attitude Explorer</a>; the 3σ ellipsoid around the chaser in the <a href="../angles-only-navigation-explorer/">Angles-Only Navigation Explorer</a>; the EKF's 3σ ellipse over the terrain in the <a href="../terrain-navigation-explorer/">Terrain Navigation Explorer</a>; the heading–velocity correlation plot in the <a href="../gps-ins-heading-explorer/">GPS/INS Heading Explorer</a>; the inertias drawn from the covariance in the <a href="../mass-properties-explorer/">Mass Properties Explorer</a>.</p>
+</section>
+
+<section id="eigen" data-toc="Principal axes">
+  <h2><span class="n">3</span>Principal axes: the eigenvalues of <span class="sym">P</span></h2>
+  <p class="one">The eigenvectors of <span class="sym">P</span> point along the axes of the error ellipsoid, and the square roots of its eigenvalues are the <span class="sym">σ</span> along those axes: the best-known and worst-known directions.</p>
+  <p>Looking at each state's <span class="sym">σ</span> on its own (the diagonal of <span class="sym">P</span>) can hide what matters. In the widget above with strong correlation, <span class="sym">x</span> and <span class="sym">y</span> each have a sizeable <span class="sym">σ</span>, but along one diagonal the error is much smaller and along the other much larger. Solving the eigenvalue problem finds these <b>principal directions</b> and their variances:</p>
+  <div class="deq"><i>P v</i><sub>i</sub> = <i>λ</i><sub>i</sub> <i>v</i><sub>i</sub>, &emsp; <i>σ</i><sub>i</sub> = √<i>λ</i><sub>i</sub></div>
+  <dl class="where"><dt>v<sub>i</sub></dt><dd>a unit vector along one axis of the ellipse or ellipsoid (the green dashed lines in the widget)</dd><dt>λ<sub>i</sub></dt><dd>the variance along that axis; <span class="sym">P</span> is symmetric, so the axes are perpendicular and every <span class="sym">λ</span><sub class="n">i</sub> ≥ 0</dd></dl>
+  <p>A small principal <span class="sym">σ</span> is a direction the measurements have pinned down. A large one that never comes down from its starting value marks a direction the measurements cannot see (section 6). The physical meaning comes from the eigenvector: "rotation about the Sun line", "range along the line of sight", "position along the ridge".</p>
+  <p>When principal <span class="sym">σ</span> values span several factors of ten, the apps plot them on a <b>log scale</b>, where each gridline is a factor of ten. A flat line on that plot is a direction learning nothing; a steady fall is learning.</p>
+  <p class="inapps"><b>In the apps:</b> the <b>Principal 3σ (log)</b> plot and the "Points along" column in the Single-Vector Attitude Explorer; the principal-axes plot in the Angles-Only Navigation Explorer; the six principal directions in the Mass Properties Explorer; along- and across-track <span class="sym">σ</span> in the Terrain Navigation Explorer; every "weakest direction" readout.</p>
+</section>
+
+<section id="fusion" data-toc="Combining information">
+  <h2><span class="n">4</span>Combining information</h2>
+  <p class="one">Two uncertain estimates of the same quantity combine into one that is better than either: a weighted average, weighted by how certain each one is.</p>
+  <p>Suppose that before measuring, you believe a quantity is near <span class="sym">m</span> with standard deviation <span class="sym">σ</span><sub class="n">p</sub>: the <b>prior</b>. A sensor then reads <span class="sym">z</span>, with noise <span class="sym">σ</span><sub class="n">z</sub>. If both are normal and independent, the best combination is:</p>
+  <div class="deq"><math display="block"><mi>K</mi><mo>=</mo><mfrac><msubsup><mi>σ</mi><mi>p</mi><mn>2</mn></msubsup><mrow><msubsup><mi>σ</mi><mi>p</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>z</mi><mn>2</mn></msubsup></mrow></mfrac><mo>,</mo><mspace width="1.2em"/><msup><mi>m</mi><mo>+</mo></msup><mo>=</mo><mi>m</mi><mo>+</mo><mi>K</mi><mo stretchy="false">(</mo><mi>z</mi><mo>−</mo><mi>m</mi><mo stretchy="false">)</mo><mo>,</mo><mspace width="1.2em"/><mfrac><mn>1</mn><msubsup><mi>σ</mi><mo>+</mo><mn>2</mn></msubsup></mfrac><mo>=</mo><mfrac><mn>1</mn><msubsup><mi>σ</mi><mi>p</mi><mn>2</mn></msubsup></mfrac><mo>+</mo><mfrac><mn>1</mn><msubsup><mi>σ</mi><mi>z</mi><mn>2</mn></msubsup></mfrac></math></div>
+  <dl class="where"><dt>K</dt><dd>the <b>gain</b>, between 0 and 1: how far to move from the prior toward the measurement</dd><dt>z − m</dt><dd>the <b>innovation</b> or residual: how much the measurement surprised you</dd><dt>m<sup>+</sup>, σ<sub>+</sub></dt><dd>the combined estimate and its standard deviation</dd></dl>
+  <div class="widget" id="wFus">
+    <span class="wt">Try it: a prior meets a measurement</span>
+    <canvas id="cvFus" style="height:240px" aria-label="Normal curves for the prior, the measurement and their combination"></canvas>
+    <div class="legend"><span style="--sw:var(--c2)">prior</span><span style="--sw:var(--mag)">measurement</span><span style="--sw:var(--good)">combined</span><span id="fusRo" style="--sw:transparent"></span></div>
+    <div class="ctrls">
+      <label class="ctl"><span>Prior <span class="sym">σ</span><sub class="n">p</sub></span><input type="range" id="fSp" min="0.2" max="3" step="0.05" value="1.5"><output id="oSp"></output></label>
+      <label class="ctl"><span>Reading <span class="sym">z</span></span><input type="range" id="fZ" min="-4" max="4" step="0.05" value="2"><output id="oZ"></output></label>
+      <label class="ctl"><span>Sensor <span class="sym">σ</span><sub class="n">z</sub></span><input type="range" id="fSz" min="0.2" max="3" step="0.05" value="1"><output id="oSz"></output></label>
+    </div>
+  </div>
+  <p>Try a poor prior (large <span class="sym">σ</span><sub class="n">p</sub>): <span class="sym">K</span> approaches 1 and the estimate jumps to the measurement. Try a poor sensor: <span class="sym">K</span> approaches 0 and the measurement barely matters. Either way the combined curve is narrower than both. The last equation says this precisely. The quantity 1/<span class="sym">σ</span><sup>2</sup> is called <b>information</b>, and <b>information adds</b>: a measurement contributes its own information to what you already had.</p>
+  <p class="inapps"><b>In the apps:</b> every measurement update in every filter is this calculation, done with matrices for several states at once (next section).</p>
+</section>
+
+<section id="kalman" data-toc="The Kalman filter">
+  <h2><span class="n">5</span>The Kalman filter loop</h2>
+  <p class="one">A Kalman filter repeats two steps: <b>predict</b> with a model, which lets the uncertainty grow, then <b>update</b> with a measurement, which combines the two as in section 4.</p>
+  <p>Between measurements the state changes. A model (integrating a gyro, an orbit, Euler's equations for a spinning body) carries the estimate forward. No model is perfect, so the filter adds <b>process noise</b> <span class="sym">Q</span> to its covariance at each step to account for what the model misses. Then a measurement arrives and the filter combines it with the prediction. With several states, the scalars of section 4 become matrices:</p>
+  <figure class="fig">{{FIG_C_CYCLE}}</figure>
+  <div class="deq rows">
+    <div><span class="l">Predict</span><i>x̂</i><sup>−</sup> = <i>Φ x̂</i>, &emsp; <i>P</i><sup>−</sup> = <i>Φ P Φ</i><sup>T</sup> + <i>Q</i></div>
+    <div><span class="l">Gain</span><i>K</i> = <i>P</i><sup>−</sup><i>H</i><sup>T</sup> (<i>H P</i><sup>−</sup><i>H</i><sup>T</sup> + <i>R</i>)<sup>−1</sup></div>
+    <div><span class="l">Update</span><i>x̂</i> = <i>x̂</i><sup>−</sup> + <i>K</i> (<i>z</i> − <i>H x̂</i><sup>−</sup>), &emsp; <i>P</i> = (<i>I</i> − <i>K H</i>) <i>P</i><sup>−</sup></div>
+  </div>
+  <dl class="where">
+    <dt>x̂, P</dt><dd>the estimate and its covariance; a superscript − marks the prediction, before the measurement</dd>
+    <dt>Φ</dt><dd>the <b>state transition matrix</b>: how the state at one step maps to the next (from the linearized equations of motion)</dd>
+    <dt>Q</dt><dd>the <b>process noise</b> covariance: uncertainty the model adds each step (gyro noise, unmodeled forces)</dd>
+    <dt>z, H, R</dt><dd>the measurement, its sensitivity to the state (<span class="sym">z</span> ≈ <span class="sym">H x</span>), and its noise covariance</dd>
+    <dt>K</dt><dd>the <b>Kalman gain</b>, the matrix version of the weight in section 4</dd>
+  </dl>
+  <p>For one state with <span class="sym">Φ</span> = <span class="sym">H</span> = 1 this is exactly section 4, with <span class="sym">P</span><sup>−</sup> = <span class="sym">P</span> + <span class="sym">Q</span> as the prior. The widget runs that filter on a quantity that wanders randomly (a random walk) and is measured with noise each step.</p>
+  <div class="widget" id="wKf">
+    <span class="wt">Try it: a one-state Kalman filter</span>
+    <canvas id="cvKf" style="height:270px" aria-label="Truth, noisy measurements and the filter estimate with its three sigma band over time"></canvas>
+    <div class="wrow">
+      <div class="legend"><span style="--sw:var(--ink)">truth</span><span class="dot" style="--sw:var(--mag)">measurements</span><span style="--sw:var(--good)">estimate</span><span class="band" style="--sw:var(--cov)">estimate ±3σ</span></div>
+      <dl class="ro" id="roKf"></dl>
+    </div>
+    <div class="ctrls">
+      <label class="ctl"><span>Process <span class="sym">σ</span><sub class="n">w</sub></span><input type="range" id="kSw" min="0.1" max="3" step="0.05" value="1"><output id="oSw"></output></label>
+      <label class="ctl"><span>Sensor <span class="sym">σ</span><sub class="n">v</sub></span><input type="range" id="kSv" min="0.5" max="10" step="0.1" value="4"><output id="oSv"></output></label>
+      <button class="btn sm" type="button" id="kNew" title="Run again with new random noise">New random draw</button>
+    </div>
+  </div>
+  <p>Watch three things. The estimate is much smoother than the measurements. The ±3σ band starts wide (a poor prior), shrinks quickly, then settles to a constant width where the growth from <span class="sym">Q</span> at each step balances the shrinking from each measurement. And the gain settles too: a noisier sensor means a smaller gain and a slower, smoother estimate.</p>
+  <h3>Nonlinear problems: the extended Kalman filter</h3>
+  <p>Rotations, orbits and terrain heights are nonlinear. The <b>extended Kalman filter</b> (EKF) linearizes them: <span class="sym">Φ</span> and <span class="sym">H</span> become Jacobians, matrices of partial derivatives, evaluated at the current estimate. That works while the errors are small enough for the linearization to hold. When they are not, or when the linearization point jitters, the filter can become overconfident (section 7). Many navigation filters are <b>error-state</b> filters: they estimate a small error relative to a reference solution and fold the correction back in.</p>
+  <p class="inapps"><b>In the apps:</b> a 6-state attitude and gyro-bias filter (MEKF) in the <a href="../single-vector-attitude-explorer/">Single-Vector Attitude Explorer</a>; a 15-state error-state EKF in the <a href="../gps-ins-heading-explorer/">GPS/INS Heading Explorer</a>; a 6-state relative-navigation EKF in the <a href="../angles-only-navigation-explorer/">Angles-Only Navigation Explorer</a>; a 9-state EKF with the inertia as states in the <a href="../mass-properties-explorer/">Mass Properties Explorer</a>; an EKF beside a particle filter in the <a href="../terrain-navigation-explorer/">Terrain Navigation Explorer</a>.</p>
+</section>
+
+<section id="observability" data-toc="Observability">
+  <h2><span class="n">6</span>Observability</h2>
+  <p class="one">A direction in the state is <b>observable</b> if different values of it produce different measurements, now or later. If not, no filter can learn it, and its <span class="sym">σ</span> stays at its prior or grows.</p>
+  <p>The update of section 5 shrinks <span class="sym">P</span> only in directions the measurement depends on. Written in terms of information (the inverse of the covariance), each measurement adds <span class="sym">H</span><sup>T</sup><span class="sym">R</span><sup>−1</sup><span class="sym">H</span>:</p>
+  <div class="deq">(<i>P</i><sup>+</sup>)<sup>−1</sup> = (<i>P</i><sup>−</sup>)<sup>−1</sup> + <i>H</i><sup>T</sup><i>R</i><sup>−1</sup><i>H</i></div>
+  <p>If some direction <span class="sym">v</span> has <span class="sym">H v</span> = 0, the measurement cannot tell <span class="sym">x</span> from <span class="sym">x</span> + <span class="sym">v</span>, and nothing is added along <span class="sym">v</span>, however many times you measure.</p>
+  <figure class="fig">{{FIG_C_OBS}}<figcaption>A 2D position measured with a sensor that reads only <span class="sym">x</span> (<span class="sym">H</span> = [1 0]). Repeating the same measurement shrinks the ellipse across <span class="sym">x</span> but never along <span class="sym">y</span>. A second, different direction of measurement makes everything observable.</figcaption></figure>
+  <h3>Observable over time, not at one instant</h3>
+  <p>Dynamics can carry an unseen state into a seen one. A position fix says nothing directly about velocity, but velocity changes position, so a few fixes in a row reveal it. Motion and maneuvers work the same way: a turn, a burn or a torque changes <span class="sym">H</span> or <span class="sym">Φ</span>, so the measurements start to depend on directions they could not see before. The information gathered over a stretch of time is the <b>observability Gramian</b>:</p>
+  <div class="deq"><i>W</i> = <span class="up">Σ</span><sub>k</sub> <i>Φ</i><sub>k</sub><sup>T</sup> <i>H</i><sub>k</sub><sup>T</sup> <i>R</i><sup>−1</sup> <i>H</i><sub>k</sub> <i>Φ</i><sub>k</sub></div>
+  <p>Here <span class="sym">Φ</span><sub class="n">k</sub> maps the starting state to step <span class="sym">k</span>, so each term is the information that measurement <span class="sym">k</span> gives about the starting state. An eigenvalue of <span class="sym">W</span> near zero marks a direction the data cannot see.</p>
+  <p><b>How to spot it in an app:</b> a principal <span class="sym">σ</span> that stays flat at its starting value on the log plot, an ellipsoid shaped like a cigar or a pancake, an observability bar near zero, or a "What is happening" card that names the weak direction.</p>
+  <p class="inapps"><b>In the apps:</b> this is the theme of Module 1. Rotation about a single reference direction (Single-Vector Attitude Explorer); heading in straight, level flight (GPS/INS Heading Explorer); range from bearings alone (Angles-Only Navigation Explorer); the overall size of the inertia without a torque (Mass Properties Explorer); position along a ridge (Terrain Navigation Explorer).</p>
+</section>
+
+<section id="consistency" data-toc="Consistency and NEES">
+  <h2><span class="n">7</span>Is the filter honest? Consistency and NEES</h2>
+  <p class="one">A filter's <span class="sym">σ</span> is a claim about its own error. A <b>consistent</b> filter's errors match that claim, and NEES is the test.</p>
+  <p>The filter never sees its true error, only its own <span class="sym">P</span>. If its model is wrong (process noise too small, an unmodeled bias, a bad linearization), <span class="sym">P</span> can report high accuracy while the real error is much larger. Such a filter is <b>overconfident</b>, and it is the dangerous kind: with a small <span class="sym">P</span> its gain is small, so it stops listening to new measurements. A <b>conservative</b> filter claims more uncertainty than it has. It is safe but wastes information.</p>
+  <p>In a simulation we know the true error <span class="sym">e</span>, so we can check the claim. The <b>normalized estimation error squared</b> scales the error by the filter's own covariance:</p>
+  <div class="deq">NEES = <i>e</i><sup>T</sup> <i>P</i><sup>−1</sup> <i>e</i> &emsp; (for one state: (<i>e</i> / <i>σ</i>)<sup>2</sup>)</div>
+  <p>If the filter is consistent, NEES averages <span class="sym">n</span>, the number of states (it follows a chi-square distribution with <span class="sym">n</span> degrees of freedom). Much larger means overconfident; much smaller means conservative.</p>
+  <div class="widget" id="wCon">
+    <span class="wt">Try it: mistune the filter</span>
+    <canvas id="cvCon" style="height:250px" aria-label="Estimation error with the filter's three sigma band over time"></canvas>
+    <div class="wrow ro-wide">
+      <div>
+        <div class="legend"><span style="--sw:var(--ink)">true error (estimate − truth)</span><span class="band" style="--sw:var(--cov)">filter ±3σ</span></div>
+        <p class="verdict" id="conV" style="margin:8px 0 0"></p>
+      </div>
+      <dl class="ro" id="roCon"></dl>
+    </div>
+    <div class="ctrls">
+      <label class="ctl"><span>Filter's <span class="sym">Q</span> ÷ true</span><input type="range" id="cQ" min="-2" max="2" step="0.05" value="0"><output id="oQ"></output></label>
+      <label class="ctl"><span>Filter's <span class="sym">R</span> ÷ true</span><input type="range" id="cR" min="-1" max="1" step="0.05" value="0"><output id="oR"></output></label>
+      <button class="btn sm" type="button" id="cNew" title="Run again with new random noise">New random draw</button>
+    </div>
+  </div>
+  <p>The plot shows one run; the numbers beside it average 50 runs, because one run is only one sample (section 9). Three things to try:</p>
+  <ul>
+    <li><b>Filter's <span class="sym">Q</span> at 0.01×.</b> The filter believes the quantity barely moves. Its band shrinks to a sliver, the true error wanders far outside it, and NEES climbs to about 35: overconfident.</li>
+    <li><b>Filter's <span class="sym">R</span> at 10×.</b> The filter distrusts its sensor. It claims <span class="sym">σ</span> ≈ 3.5 while its real error is about 2.5, and NEES falls to about 0.5: conservative.</li>
+    <li><b>Filter's <span class="sym">Q</span> at 100×.</b> The filter now follows every noisy measurement. It stays nearly honest (NEES ≈ 0.9), but its real error almost doubles. Consistency is not the same as accuracy: a filter can be honest about doing badly.</li>
+  </ul>
+  <p class="inapps"><b>In the apps:</b> every app shows NEES with its ideal value (3 for attitude, 15 for the full INS state, 6, 9, 2). The Single-Vector Attitude Explorer's body-axis filter (its last Try-this step) and the Mass Properties Explorer's choice of inertia parameters both show a filter that becomes overconfident through its linearization, not through its tuning. The Terrain Navigation Explorer plots NEES over time.</p>
+</section>
+
+<section id="noise" data-toc="Noise models">
+  <h2><span class="n">8</span>Noise models: white noise, random walk, bias</h2>
+  <p class="one">Sensor errors are built from a few pieces: <b>white noise</b> that does not remember, <b>random walks</b> that accumulate it, and <b>biases</b> that stay put.</p>
+  <figure class="fig">{{FIG_C_NOISE}}</figure>
+  <p><b>White noise</b> is independent from one sample to the next, with the same <span class="sym">σ</span> forever. Problems start when it is summed. A gyro measures rotation rate; integrating rate to get angle adds up the noise, and the sum is a <b>random walk</b> whose <span class="sym">σ</span> grows like √<span class="sym">t</span>. For a gyro this is called <b>angle random walk</b> (ARW). A <b>bias</b> is an offset that stays; integrated, it makes an error that grows like <span class="sym">t</span>, which is usually the largest error of all, and the reason filters estimate biases as extra states. Real biases also wander slowly: <b>rate random walk</b> (RRW) is a random walk of the bias itself.</p>
+  <div class="deq rows">
+    <div><span class="l">ARW</span><i>σ</i><sub>θ</sub>(<i>t</i>) = ARW · √<i>t</i></div>
+    <div><span class="l">Bias</span><i>δθ</i>(<i>t</i>) = <i>b t</i></div>
+    <div><span class="l">RRW</span><i>σ</i><sub>b</sub>(<i>t</i>) = RRW · √<i>t</i></div>
+  </div>
+  <p>The units say how to use them. ARW in °/√h: with ARW = 0.15 °/√h, after 4 hours the angle has wandered by 0.15 × √4 = 0.3° (1σ). A bias of 10 °/h makes a 10° error after one hour. RRW in °/h/√h: after one hour, the bias itself has drifted by about RRW °/h. Accelerometers follow the same pattern, with velocity random walk and biases in mg (thousandths of standard gravity).</p>
+  <p class="inapps"><b>In the apps:</b> the ARW, RRW and bias sliders in the Single-Vector Attitude Explorer and the GPS/INS Heading Explorer, and the accelerometer biases in the latter; camera, altimeter and gyro noise in the others. Where these numbers come from in real sensor data is the subject of the planned Allan Variance Explorer.</p>
+</section>
+
+<section id="montecarlo" data-toc="Monte Carlo">
+  <h2><span class="n">9</span>One run is one sample: Monte Carlo</h2>
+  <p class="one">Each run of a simulation is one draw of the random noise. To judge statistics like 3σ or NEES, look at many runs, or at one run over a long time.</p>
+  <p>The apps draw the truth's initial errors, its biases and every sensor reading's noise from a seeded random number generator, so a run can be repeated exactly. <b>New random draw</b> (<kbd>N</kbd>) changes the seed. A single run can be lucky or unlucky: one error crossing 3σ for a moment proves little, and NEES averaged over a short stretch bounces around its ideal value. <b>Monte Carlo</b> analysis repeats the run many times with different draws. If the filter is consistent, the spread of errors across runs fills its ±3σ band.</p>
+  <figure class="fig">{{FIG_C_MC}}<figcaption>Twenty runs of the filter from section 5, each with its own random noise. The errors spread out to fill the filter's ±3σ band, and very rarely leave it.</figcaption></figure>
+  <p class="inapps"><b>In the apps:</b> <b>New random draw</b> in every app, with the draw number shown; NEES averaged over recent time. The planned Filter Consistency Explorer runs full Monte Carlo NEES tests, and Module 2 propagates uncertainty by Monte Carlo.</p>
+</section>
+
+<section id="notation" data-toc="Notation">
+  <h2><span class="n">10</span>Notation used across the apps</h2>
+  <table class="t notation"><tbody>
+    <tr><td>x, x̂</td><td>the true state and the filter's estimate of it</td></tr>
+    <tr><td>e</td><td>the estimation error, estimate minus truth (only a simulation knows it)</td></tr>
+    <tr><td>P</td><td>the covariance of the error: the filter's own estimate of its uncertainty</td></tr>
+    <tr><td>σ, 3σ</td><td>standard deviation (square root of a variance) and three times it</td></tr>
+    <tr><td>ρ</td><td>correlation coefficient between two errors, from −1 to 1</td></tr>
+    <tr><td>λ</td><td>an eigenvalue (of <span class="sym">P</span>, or of the information gathered)</td></tr>
+    <tr><td>Φ</td><td>state transition matrix: how the state at one step maps to the next</td></tr>
+    <tr><td>Q</td><td>process noise covariance: what the model adds to <span class="sym">P</span> each step</td></tr>
+    <tr><td>z, H, R</td><td>measurement, its sensitivity to the state, its noise covariance</td></tr>
+    <tr><td>K</td><td>Kalman gain</td></tr>
+    <tr><td>P<sup>−</sup>, P<sup>+</sup></td><td>before and after a measurement update (also x̂<sup>−</sup>, x̂<sup>+</sup>)</td></tr>
+    <tr><td>P<sup>−1</sup></td><td>the information matrix, the inverse of the covariance</td></tr>
+    <tr><td>n</td><td>the number of states in a block; NEES should average <span class="sym">n</span></td></tr>
+    <tr><td><span class="up">NEES</span></td><td>normalized estimation error squared, <span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span></td></tr>
+    <tr><td><span class="up">ARW, RRW</span></td><td>angle random walk (°/√h) and rate random walk (°/h/√h) of a gyro</td></tr>
+    <tr><td><span class="up">EKF</span></td><td>extended Kalman filter: linearized about the current estimate</td></tr>
+  </tbody></table>
+</section>
+
+    </article>
+  </div>
+  <footer>Part of <a href="../">Uncertainty in Aerospace Engineering</a>. Each app's <b>Lesson overview</b> covers its own topic; this page covers what they share.</footer>
+</div>
+
+<script>
+(function () {
+'use strict';
+const el = (id) => document.getElementById(id);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const root = document.documentElement;
+const css = (n) => getComputedStyle(root).getPropertyValue('--' + n).trim();
+const MINUS = '−';
+const fx = (x, d) => (x < 0 && Math.abs(x) >= 0.5 * Math.pow(10, -d) ? MINUS : '') + Math.abs(x).toFixed(d);
+let C = {};
+function readC() { ['paper', 'panel', 'view', 'ink', 'muted', 'rule', 'accent', 'cov', 'good', 'mag', 'c2'].forEach((n) => { C[n] = css(n); }); C.dark = css('scheme') === 'dark'; }
+function makeRng(seed) {
+  let a = seed >>> 0, spare = null;
+  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const n = () => { if (spare !== null) { const s = spare; spare = null; return s; } let x, y, r; do { x = 2 * u() - 1; y = 2 * u() - 1; r = x * x + y * y; } while (r >= 1 || r === 0); const f = Math.sqrt(-2 * Math.log(r) / r); spare = y * f; return x * f; };
+  return { u, n };
+}
+function prep(cv) {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.max(1, Math.round(r.width)), H = Math.max(1, Math.round(r.height));
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = C.view; g.fillRect(0, 0, W, H);
+  g.font = '12px "IBM Plex Mono", ui-monospace, monospace'; g.textBaseline = 'alphabetic';
+  return { g, W, H };
+}
+const pdf = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI));
+
+/* ---------- 1. histogram ---------- */
+const HI = { s: [], r: makeRng(7) };
+function histAdd(n) { if (n === 0) HI.s = []; for (let i = 0; i < n; i++) HI.s.push(HI.r.n()); drawHist(); }
+function drawHist() {
+  const { g, W, H } = prep(el('cvHist'));
+  const m = { l: 12, r: 12, t: 12, b: 26 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const X = (v) => m.l + (v + 4) / 8 * pw;
+  const nb = 32, bw = 0.25, cnt = new Array(nb).fill(0);
+  for (const v of HI.s) { const b = Math.floor((v + 4) / bw); if (b >= 0 && b < nb) cnt[b]++; }
+  const n = HI.s.length, dens = cnt.map((c) => (n ? c / (n * bw) : 0));
+  const ymax = Math.max(0.46, ...dens) * 1.06, Y = (d) => m.t + ph - d / ymax * ph;
+  [[3, 0.07], [2, 0.09], [1, 0.13]].forEach(([k, a]) => { g.globalAlpha = a * (C.dark ? 1.6 : 1); g.fillStyle = C.cov; g.fillRect(X(-k), m.t, X(k) - X(-k), ph); });
+  g.globalAlpha = 0.62; g.fillStyle = C.mag;
+  dens.forEach((d, i) => { if (d > 0) { const x0 = X(-4 + i * bw), x1 = X(-4 + (i + 1) * bw); g.fillRect(x0 + 0.5, Y(d), x1 - x0 - 1, Y(0) - Y(d)); } });
+  g.globalAlpha = 1; g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath();
+  for (let i = 0; i <= 200; i++) { const x = -4 + 8 * i / 200; const px = X(x), py = Y(pdf(x, 0, 1)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.stroke(); g.lineWidth = 1;
+  g.strokeStyle = C.muted; g.beginPath(); g.moveTo(m.l, Y(0) + 0.5); g.lineTo(W - m.r, Y(0) + 0.5); g.stroke();
+  g.fillStyle = C.muted; g.textAlign = 'center';
+  for (let k = -3; k <= 3; k++) g.fillText(k === 0 ? '0' : (k < 0 ? MINUS : '') + (Math.abs(k) === 1 ? '' : Math.abs(k)) + 'σ', X(k), H - 8);
+  const within = (k) => (n ? 100 * HI.s.filter((v) => Math.abs(v) <= k).length / n : NaN);
+  el('tbHist').tBodies[0].innerHTML = [[1, 68.27], [2, 95.45], [3, 99.73]].map(([k, e]) => `<tr><td>±${k === 1 ? '' : k}σ</td><td>${n ? within(k).toFixed(1) + '%' : '—'}</td><td>${e}%</td></tr>`).join('')
+    + `<tr><td>Outside ±3σ</td><td>${n ? HI.s.filter((v) => Math.abs(v) > 3).length : '—'}</td><td>${n ? (n * 0.0027).toFixed(n < 400 ? 2 : 1) : '—'}</td></tr>`;
+  el('hN').textContent = `${n} sample${n === 1 ? '' : 's'} drawn`;
+}
+$$('[data-draw]').forEach((b) => b.addEventListener('click', () => histAdd(+b.dataset.draw)));
+
+/* ---------- 2–3. covariance ellipse ---------- */
+const EL = { z: [], seed: 3 };
+function ellSamples() { const r = makeRng(EL.seed); EL.z = Array.from({ length: 500 }, () => [r.n(), r.n()]); }
+function eig2(a, b, d) {
+  const m = (a + d) / 2, s = Math.sqrt(((a - d) / 2) ** 2 + b * b), th = 0.5 * Math.atan2(2 * b, a - d);
+  return { l1: m + s, l2: Math.max(0, m - s), th };
+}
+function drawEll() {
+  const sx = +el('eSx').value, sy = +el('eSy').value, rho = +el('eRho').value;
+  el('oSx').textContent = sx.toFixed(2); el('oSy').textContent = sy.toFixed(2); el('oRho').textContent = fx(rho, 2);
+  const a = sx * sx, b = rho * sx * sy, d = sy * sy, E = eig2(a, b, d), s1 = Math.sqrt(E.l1), s2 = Math.sqrt(E.l2);
+  const v1 = [Math.cos(E.th), Math.sin(E.th)], v2 = [-Math.sin(E.th), Math.cos(E.th)];
+  const { g, W, H } = prep(el('cvEll'));
+  const sc = Math.min(W, H) / 13.4, cx = W / 2, cy = H / 2, P = (x, y) => [cx + x * sc, cy - y * sc];
+  g.strokeStyle = C.rule; g.lineWidth = 1;
+  for (let k = -6; k <= 6; k++) { g.beginPath(); g.moveTo(...P(k, -6.6)); g.lineTo(...P(k, 6.6)); g.moveTo(...P(-6.6 * W / H, k)); g.lineTo(...P(6.6 * W / H, k)); g.stroke(); }
+  g.strokeStyle = C.muted; g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.moveTo(cx, 0); g.lineTo(cx, H); g.stroke();
+  g.fillStyle = C.muted; g.textAlign = 'left'; g.fillText('x', W - 14, cy - 6); g.fillText('y', cx + 6, 14);
+  const l21 = rho * sy, l22 = sy * Math.sqrt(1 - rho * rho);
+  g.fillStyle = C.ink; g.globalAlpha = C.dark ? 0.55 : 0.45;
+  for (const [z1, z2] of EL.z) { const [px, py] = P(sx * z1, l21 * z1 + l22 * z2); g.beginPath(); g.arc(px, py, 1.8, 0, 2 * Math.PI); g.fill(); }
+  g.globalAlpha = 1;
+  [1, 2, 3].forEach((k) => {
+    g.strokeStyle = C.cov; g.lineWidth = k === 3 ? 2.2 : 1.2; g.beginPath();
+    for (let i = 0; i <= 120; i++) { const t = 2 * Math.PI * i / 120, x = k * (s1 * Math.cos(t) * v1[0] + s2 * Math.sin(t) * v2[0]), y = k * (s1 * Math.cos(t) * v1[1] + s2 * Math.sin(t) * v2[1]); const p = P(x, y); i ? g.lineTo(...p) : g.moveTo(...p); }
+    g.stroke();
+    const tp = P(k * s1 * v1[0], k * s1 * v1[1]); g.fillStyle = C.cov; g.textAlign = 'left'; g.fillText(k + 'σ', tp[0] + 4, tp[1] - 4);
+  });
+  g.lineWidth = 1.6; g.strokeStyle = C.good; g.setLineDash([6, 4]);
+  [[v1, s1], [v2, s2]].forEach(([v, s]) => { g.beginPath(); g.moveTo(...P(-3 * s * v[0], -3 * s * v[1])); g.lineTo(...P(3 * s * v[0], 3 * s * v[1])); g.stroke(); });
+  g.setLineDash([]); g.lineWidth = 1;
+  const inside = (k) => 100 * EL.z.filter(([u, w]) => u * u + w * w <= k * k).length / EL.z.length;
+  const deg = ((E.th * 180 / Math.PI) + 180) % 180;
+  el('roEll').innerHTML = `<dt>P</dt><dd>[ ${fx(a, 2)}  ${fx(b, 2)} ]<br>[ ${fx(b, 2)}  ${fx(d, 2)} ]</dd>`
+    + `<dt>Principal σ₁, σ₂</dt><dd>${s1.toFixed(2)}, ${s2.toFixed(2)}</dd>`
+    + `<dt>Long axis from x</dt><dd>${deg.toFixed(0)}°</dd>`
+    + `<dt>Inside 1σ ellipse</dt><dd>${inside(1).toFixed(1)}% <span style="color:var(--muted)">(39.3)</span></dd>`
+    + `<dt>Inside 2σ ellipse</dt><dd>${inside(2).toFixed(1)}% <span style="color:var(--muted)">(86.5)</span></dd>`
+    + `<dt>Inside 3σ ellipse</dt><dd>${inside(3).toFixed(1)}% <span style="color:var(--muted)">(98.9)</span></dd>`;
+}
+['eSx', 'eSy', 'eRho'].forEach((id) => el(id).addEventListener('input', drawEll));
+el('eNew').addEventListener('click', () => { EL.seed++; ellSamples(); drawEll(); });
+
+/* ---------- 4. fusion ---------- */
+function drawFus() {
+  const sp = +el('fSp').value, z = +el('fZ').value, sz = +el('fSz').value;
+  el('oSp').textContent = sp.toFixed(2); el('oZ').textContent = fx(z, 2); el('oSz').textContent = sz.toFixed(2);
+  const K = sp * sp / (sp * sp + sz * sz), mp = K * z, spp = Math.sqrt(1 / (1 / (sp * sp) + 1 / (sz * sz)));
+  const { g, W, H } = prep(el('cvFus'));
+  const m = { l: 12, r: 12, t: 12, b: 24 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const X = (v) => m.l + (v + 6) / 12 * pw, ymax = pdf(0, 0, Math.min(sp, sz, spp)) * 1.08, Y = (d) => m.t + ph - d / ymax * ph;
+  const curve = (mu, s, col, fill) => {
+    g.beginPath(); for (let i = 0; i <= 240; i++) { const x = -6 + 12 * i / 240, px = X(x), py = Y(pdf(x, mu, s)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+    if (fill) { g.lineTo(X(6), Y(0)); g.lineTo(X(-6), Y(0)); g.closePath(); g.globalAlpha = 0.18; g.fillStyle = col; g.fill(); g.globalAlpha = 1; }
+    else { g.strokeStyle = col; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; }
+  };
+  g.strokeStyle = C.muted; g.beginPath(); g.moveTo(m.l, Y(0) + 0.5); g.lineTo(W - m.r, Y(0) + 0.5); g.stroke();
+  g.fillStyle = C.muted; g.textAlign = 'center';
+  for (let k = -6; k <= 6; k += 2) g.fillText(k === 0 ? '0' : fx(k, 0), X(k), H - 7);
+  curve(mp, spp, C.good, true); curve(0, sp, C.c2); curve(z, sz, C.mag); curve(mp, spp, C.good);
+  g.setLineDash([3, 3]); [[0, C.c2], [z, C.mag], [mp, C.good]].forEach(([x, c]) => { g.strokeStyle = c; g.beginPath(); g.moveTo(X(x), m.t); g.lineTo(X(x), Y(0)); g.stroke(); }); g.setLineDash([]);
+  el('fusRo').innerHTML = `<b style="color:var(--ink)">K = ${K.toFixed(2)}</b> · combined: <i>m</i><sup>+</sup> = ${fx(mp, 2)}, σ<sub>+</sub> = ${spp.toFixed(2)}`;
+}
+['fSp', 'fZ', 'fSz'].forEach((id) => el(id).addEventListener('input', drawFus));
+
+/* ---------- 5, 7. one-state Kalman filter ---------- */
+function track(o, seed) {
+  const r = makeRng(seed), q = o.sw * o.sw, R = o.sv * o.sv, P0 = 25, N = o.N || 150;
+  let x = r.n() * Math.sqrt(P0), xh = 0, P = P0;
+  const T = { x: [], z: [], xh: [], s: [], K: 0 };
+  for (let k = 0; k < N; k++) {
+    x += r.n() * o.sw; P += o.fQ * q;
+    const z = x + r.n() * o.sv, K = P / (P + o.fR * R);
+    xh += K * (z - xh); P *= 1 - K;
+    T.x.push(x); T.z.push(z); T.xh.push(xh); T.s.push(Math.sqrt(P)); T.K = K;
+  }
+  return T;
+}
+function timeAxes(g, W, H, m, N, lo, hi) {
+  const pw = W - m.l - m.r, ph = H - m.t - m.b, X = (k) => m.l + k / (N - 1) * pw, Y = (v) => m.t + (hi - v) / (hi - lo) * ph;
+  g.strokeStyle = C.rule; g.fillStyle = C.muted; g.textAlign = 'right';
+  const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / 4))), step = (hi - lo) / st > 20 ? st * 5 : (hi - lo) / st > 8 ? st * 2 : st;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { g.beginPath(); g.moveTo(m.l, Y(v) + 0.5); g.lineTo(W - m.r, Y(v) + 0.5); g.stroke(); g.fillText(Math.abs(v) < 1e-9 ? '0' : fx(v, step < 1 ? 1 : 0), m.l - 6, Y(v) + 4); }
+  g.textAlign = 'center'; for (let k = 0; k <= N; k += 25) g.fillText(String(k), X(Math.min(k, N - 1)), H - 7);
+  g.textAlign = 'right'; g.fillText('time step', W - m.r, H - 20);
+  return { X, Y };
+}
+const KF = { seed: 11 };
+function drawKf() {
+  const sw = +el('kSw').value, sv = +el('kSv').value;
+  el('oSw').textContent = sw.toFixed(2); el('oSv').textContent = sv.toFixed(1);
+  const T = track({ sw, sv, fQ: 1, fR: 1 }, KF.seed), N = T.x.length;
+  const { g, W, H } = prep(el('cvKf'));
+  const all = T.x.concat(T.z).concat(T.xh.map((v, i) => v + 3 * T.s[i])).concat(T.xh.map((v, i) => v - 3 * T.s[i]));
+  let lo = Math.min(...T.x, ...T.z), hi = Math.max(...T.x, ...T.z); const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const { X, Y } = timeAxes(g, W, H, { l: 44, r: 12, t: 12, b: 26 }, N, lo, hi);
+  g.save(); g.beginPath(); g.rect(44, 12, W - 56, H - 38); g.clip();
+  g.beginPath(); T.xh.forEach((v, k) => { const p = [X(k), Y(v + 3 * T.s[k])]; k ? g.lineTo(...p) : g.moveTo(...p); });
+  for (let k = N - 1; k >= 0; k--) g.lineTo(X(k), Y(T.xh[k] - 3 * T.s[k]));
+  g.closePath(); g.globalAlpha = C.dark ? 0.24 : 0.16; g.fillStyle = C.cov; g.fill(); g.globalAlpha = 1;
+  g.fillStyle = C.mag; T.z.forEach((v, k) => { g.beginPath(); g.arc(X(k), Y(v), 2, 0, 2 * Math.PI); g.fill(); });
+  const line = (a, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); a.forEach((v, k) => { const p = [X(k), Y(v)]; k ? g.lineTo(...p) : g.moveTo(...p); }); g.stroke(); };
+  line(T.x, C.ink, 1.6); line(T.xh, C.good, 2.2); g.lineWidth = 1; g.restore();
+  const half = Math.floor(N / 2); let se = 0; for (let k = half; k < N; k++) se += (T.xh[k] - T.x[k]) ** 2;
+  el('roKf').innerHTML = `<dt>Gain K, settled</dt><dd>${T.K.toFixed(2)}</dd><dt>Filter σ, settled</dt><dd>${T.s[N - 1].toFixed(2)}</dd><dt>Actual RMS error</dt><dd>${Math.sqrt(se / (N - half)).toFixed(2)}</dd><dt>Sensor σ<sub>v</sub></dt><dd>${sv.toFixed(2)}</dd>`;
+  void all;
+}
+['kSw', 'kSv'].forEach((id) => el(id).addEventListener('input', drawKf));
+el('kNew').addEventListener('click', () => { KF.seed++; drawKf(); });
+
+const CO = { seed: 21 };
+function drawCon() {
+  const fQ = Math.pow(10, +el('cQ').value), fR = Math.pow(10, +el('cR').value);
+  const fmtF = (v) => (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3)) + '×';
+  el('oQ').textContent = fmtF(fQ); el('oR').textContent = fmtF(fR);
+  const o = { sw: 1, sv: 4, fQ, fR }, T = track(o, CO.seed), N = T.x.length;
+  // Monte Carlo over 50 runs, skipping the first 20 steps (the start-up transient)
+  let nees = 0, cnt = 0, out = 0, se = 0, ss = 0;
+  for (let j = 0; j < 50; j++) { const U = track(o, 1000 + j); for (let k = 20; k < N; k++) { const e = U.xh[k] - U.x[k], s = U.s[k]; nees += (e / s) ** 2; if (Math.abs(e) > 3 * s) out++; se += e * e; ss += s * s; cnt++; } }
+  nees /= cnt;
+  const { g, W, H } = prep(el('cvCon'));
+  const e = T.xh.map((v, k) => v - T.x[k]);
+  const lim = Math.max(4, Math.min(40, Math.max(...e.slice(5).map(Math.abs), ...T.s.slice(5).map((s) => 3 * s)) * 1.1));
+  const { X, Y } = timeAxes(g, W, H, { l: 44, r: 12, t: 12, b: 26 }, N, -lim, lim);
+  g.save(); g.beginPath(); g.rect(44, 12, W - 56, H - 38); g.clip();
+  g.beginPath(); T.s.forEach((s, k) => { const p = [X(k), Y(3 * s)]; k ? g.lineTo(...p) : g.moveTo(...p); }); for (let k = N - 1; k >= 0; k--) g.lineTo(X(k), Y(-3 * T.s[k]));
+  g.closePath(); g.globalAlpha = C.dark ? 0.24 : 0.16; g.fillStyle = C.cov; g.fill(); g.globalAlpha = 1;
+  g.strokeStyle = C.muted; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(N - 1), Y(0)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = C.ink; g.lineWidth = 1.6; g.beginPath(); e.forEach((v, k) => { const p = [X(k), Y(v)]; k ? g.lineTo(...p) : g.moveTo(...p); }); g.stroke();
+  g.lineWidth = 1; g.restore();
+  const pOut = 100 * out / cnt, cls = nees > 1.4 ? 'hot' : nees < 0.7 ? 'mid' : 'ok';
+  el('roCon').innerHTML = `<dt>Filter σ (claimed)</dt><dd>${Math.sqrt(ss / cnt).toFixed(2)}</dd><dt>Actual RMS error</dt><dd>${Math.sqrt(se / cnt).toFixed(2)}</dd>`
+    + `<dt>NEES, average</dt><dd class="${cls}">${nees < 10 ? nees.toFixed(2) : nees.toFixed(0)} <span style="color:var(--muted)">(ideal 1)</span></dd>`
+    + `<dt>Time outside ±3σ</dt><dd class="${pOut > 2 ? 'hot' : ''}">${pOut.toFixed(1)}% <span style="color:var(--muted)">(0.3)</span></dd>`;
+  const v = el('conV'); v.className = 'verdict ' + cls;
+  v.textContent = cls === 'ok' ? 'Consistent: its σ matches its real error.' : cls === 'hot' ? 'Overconfident: its σ is smaller than its real error.' : 'Conservative: its σ is larger than its real error.';
+}
+['cQ', 'cR'].forEach((id) => el(id).addEventListener('input', drawCon));
+el('cNew').addEventListener('click', () => { CO.seed++; drawCon(); });
+
+/* ---------- page ---------- */
+const SECS = $$('article > section[data-toc]');
+el('toc').insertAdjacentHTML('beforeend', SECS.map((s, i) => `<a href="#${s.id}" data-sec="${s.id}">${i + 1}. ${s.dataset.toc}</a>`).join(''));
+const links = $$('#toc a');
+function spy() {
+  let cur = SECS[0]; for (const s of SECS) if (s.getBoundingClientRect().top < 120) cur = s;
+  if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) cur = SECS[SECS.length - 1];
+  links.forEach((a) => a.classList.toggle('on', a.dataset.sec === cur.id));
+}
+window.addEventListener('scroll', spy, { passive: true });
+function drawAll() { readC(); el('themeBtn').textContent = C.dark ? 'Light' : 'Dark'; drawHist(); drawEll(); drawFus(); drawKf(); drawCon(); }
+el('themeBtn').addEventListener('click', () => root.setAttribute('data-theme', C.dark ? 'light' : 'dark'));
+new MutationObserver(drawAll).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
+let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(drawAll); }).observe(document.body);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+ellSamples(); readC(); histAdd(200); drawAll(); spy();
+window.__concepts = { histAdd, drawAll, track };
+})();
+</script>
+</body>
+</html>

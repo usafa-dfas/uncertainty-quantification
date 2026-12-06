@@ -628,6 +628,7 @@ dialog.sigd[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
           <dt>ARW, RRW</dt><dd>Gyro angle random walk (white rate noise) and rate random walk (slow bias drift).</dd>
           <dt>NEES</dt><dd>Normalized estimation error squared, <span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span>. Averages 3 for an honest filter; much larger means the filter is overconfident.</dd>
         </dl>
+        <p class="note" style="margin-top:8px">More, with interactive examples: <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>.</p>
       </details>
     </section>
 
@@ -863,6 +864,7 @@ dialog.sigd[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 
       <section id="ov-terms" data-nav="Key terms">
         <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
         <div id="ovwTerms"></div>
       </section>
 
@@ -926,6 +928,7 @@ dialog.sigd[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
         <li><b>Occasional red:</b> expected, especially with many numbers on screen. <b>Red that persists</b> means the filter is overconfident: its <span class="sym">σ</span> is too small. NEES checks this; it should average the number of states.</li>
         <li><b>In two or three dimensions</b> the 3<span class="sym">σ</span> region is an ellipse or an ellipsoid. It holds about 98.9% of the probability in 2D and 97.1% in 3D. Its longest axis is the direction known worst.</li>
       </ul>
+      <p style="margin-top:14px"><a href="../concepts/#sigma" target="_blank" rel="noopener">Common concepts →</a> explains σ with an interactive histogram, and goes on to covariance, the Kalman filter, observability and consistency. It opens in a new tab, so this app keeps its place.</p>
     </section>
   </div>
 </dialog>

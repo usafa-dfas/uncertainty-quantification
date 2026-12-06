@@ -15,7 +15,7 @@ This is the private source repo. `tools/publish.sh` (run by hand, because GitHub
 - Root `index.html` is the menu, grouped by module. A live app is an `<a class="card">` linking to its folder; a planned app is a `<div class="card planned">` with a `Planned` badge. Finishing an app means converting its planned card (README.md, "Adding an app").
 - Each app lives in `<app-name>/index.html`. Folder names are given in `docs/PLAN.md`.
 - Debug handles: `window.__sva` (single-vector-attitude-explorer), `window.__gins` (gps-ins-heading-explorer), `window.__aonav` (angles-only-navigation-explorer), `window.__trn` (terrain-navigation-explorer), `window.__mass` (mass-properties-explorer). New apps add theirs here and in PLAN.md.
-- Lesson overviews are built from `tools/lesson/` (not published): see "Lesson overview" below.
+- Lesson overviews are built from `tools/lesson/` (not published): see "Lesson overview" below. So is the **Common concepts** page, `concepts/index.html`: edit `tools/lesson/concepts.html` (and its figures in `figs.py`) and run `python tools/lesson/build.py concepts`; never edit the generated page. Its widgets are DOM canvases redrawn on theme change; `window.__concepts` exposes `histAdd`, `drawAll` and `track` (the one-state Kalman filter).
 - Estimator validation scripts live in `tools/` (not published): `node tools/validate_gins.js` (E2), `node tools/validate_aonav.js` (E6), `node tools/validate_trn.js` (E9) and `node tools/validate_mass.js` (E8) run each app's Physics section, extracted from its HTML, against its PLAN.md checks.
 
 ## Running
@@ -73,6 +73,7 @@ Every app has a "Lesson overview" pop-up (a modal `<dialog id="ovw">`) that open
 - **Check yourself:** three multiple-choice `.quiz` blocks with `data-ans` (0-based index of the right option) and a hidden `.why` explanation.
 - **Key terms** are the rail's "New to this? Key terms" list, copied into the overview at boot: keep one list, in the rail. Every app defines σ and 3σ there.
 - **For instructors** is a closed `<details>`: learning objectives, misconceptions (tied to steps), discussion questions with folded answers, simplifications in the model, references.
+- Link shared ideas to the concepts page rather than re-explaining them: `../concepts/#sigma`, `#covariance`, `#eigen`, `#fusion`, `#kalman`, `#observability`, `#consistency`, `#noise`, `#montecarlo`, `#notation`, opened with `target="_blank"` so the app keeps its state. The σ pop-up, the overview's Key terms section and the rail's key terms each link there.
 - Figures need to work at 600 px wide (the SVG viewBox) and still read at phone width; check the overview in light and dark at all three widths and in print (`Print` button, which prints only the overview).
 
 ## Estimation app conventions

@@ -181,3 +181,117 @@ def fig_e1_motion():
     return svg(600, 244, ''.join(o), 'Directions measured over time, drawn on a sphere of inertial directions, and the error ellipsoid that results: a fixed Sun direction leaves a long cigar; a sweeping field direction or two directions at once give a small round ellipsoid')
 
 FIGS = {'BELL': fig_bell, 'E1_SETUP': fig_e1_setup, 'E1_CYCLE': fig_e1_cycle, 'E1_VIEWS': fig_e1_views, 'E1_MOTION': fig_e1_motion}
+
+
+# ================================================================ common concepts page
+def fig_c_cycle():
+    o = []
+    for x, title, l1, l2, l3, good in ((24, 'Predict', 'The model carries the estimate forward', 'x̂⁻ = Φ x̂,  P⁻ = Φ P Φᵀ + Q', 'Uncertainty grows', False),
+                                       (330, 'Update', 'Blend in the measurement z', 'x̂ = x̂⁻ + K (z − H x̂⁻)', 'Uncertainty shrinks where H sees', True)):
+        o.append(f'<rect x="{x}" y="34" width="246" height="98" rx="8" style="fill:var(--panel);stroke:var(--ink)" stroke-width="1.4"/>')
+        o.append(text(x + 14, 58, title, 'tb'))
+        o.append(text(x + 14, 79, l1, 'ts'))
+        o.append(text(x + 14, 100, l2, 'ts', 'start', ' style="font-family:var(--f-math);font-style:italic;font-size:15px"'))
+        o.append(text(x + 14, 121, l3, 'ts', 'start', ' style="fill:var(--good)"' if good else ' style="fill:var(--cov)"'))
+    o.append(arrow(270, 56, 326, 56, 'var(--ink)', 1.6, 9))
+    o.append(text(298, 48, 'z', 'ts', 'middle', ' style="font-family:var(--f-math);font-style:italic;font-size:16px"'))
+    o.append('<path d="M453,132 V156 H147 V138" style="stroke:var(--ink);fill:none" stroke-width="1.6"/>')
+    o.append('<polygon points="147,133 142,143 152,143" style="fill:var(--ink)"/>')
+    o.append(text(300, 150, 'next time step', 'ts', 'middle'))
+    o.append(text(24, 20, 'Each time step:', 'tm'))
+    return svg(600, 166, ''.join(o), 'The Kalman filter loop: predict with the model, then update with the measurement, then repeat')
+
+
+def fig_c_obs():
+    o = []
+    titles = ('Before any measurement', 'Measure x, again and again', 'Measure x, then along a diagonal')
+    res = (('σ the same in x and y', 'var(--muted)'), ('y never learned: unobservable', 'var(--cov)'), ('Both learned', 'var(--good)'))
+    for k in range(3):
+        cx, cy = 100 + 200 * k, 112
+        o.append(text(cx, 22, titles[k], 'tb', 'middle'))
+        o.append(f'<line x1="{cx - 80}" y1="{cy}" x2="{cx + 80}" y2="{cy}" style="stroke:var(--muted)" stroke-width="1"/>')
+        o.append(f'<line x1="{cx}" y1="{cy + 66}" x2="{cx}" y2="{cy - 66}" style="stroke:var(--muted)" stroke-width="1"/>')
+        o.append(text(cx + 84, cy + 5, 'x', 'ts', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+        o.append(text(cx + 5, cy - 58, 'y', 'ts', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+        if k == 0:
+            o.append(f'<circle cx="{cx}" cy="{cy}" r="50" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".18" stroke-width="1.6"/>')
+        if k == 1:
+            o.append(f'<circle cx="{cx}" cy="{cy}" r="50" style="fill:none;stroke:var(--muted)" stroke-dasharray="3 4"/>')
+            o.append(f'<ellipse cx="{cx}" cy="{cy}" rx="9" ry="50" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".18" stroke-width="1.6"/>')
+            o.append(arrow(cx - 74, cy + 34, cx - 30, cy + 34, 'var(--mag)', 2.2, 9))
+        if k == 2:
+            o.append(f'<circle cx="{cx}" cy="{cy}" r="50" style="fill:none;stroke:var(--muted)" stroke-dasharray="3 4"/>')
+            o.append(f'<ellipse cx="{cx}" cy="{cy}" rx="8" ry="13" transform="rotate(-20 {cx} {cy})" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".18" stroke-width="1.6"/>')
+            o.append(arrow(cx - 74, cy + 34, cx - 30, cy + 34, 'var(--mag)', 2.2, 9))
+            o.append(arrow(cx - 70, cy - 24, cx - 36, cy - 58, 'var(--mag)', 2.2, 9))
+        o.append(text(cx, 206, res[k][0], 'tb', 'middle', f' style="fill:{res[k][1]}"'))
+    return svg(600, 218, ''.join(o), 'Error ellipses of a 2D position: a round prior; measuring only x shrinks it to a tall thin ellipse; adding a diagonal measurement shrinks it in both directions')
+
+
+def fig_c_noise():
+    rnd = random.Random(11)
+    o = []
+    n, x0, x1 = 240, 262, 588
+    ts = [x0 + (x1 - x0) * i / (n - 1) for i in range(n)]
+    rows = (('White noise', 'σ stays the same', 54), ('Random walk', 'its running sum: σ grows like √t', 144), ('Constant bias', 'its running sum: grows like t', 234))
+    for title, sub, yc in rows:
+        o.append(text(16, yc - 4, title, 'tb'))
+        o.append(text(16, yc + 15, sub, 'ts', 'start', ' style="fill:var(--muted)"'))
+        o.append(f'<line x1="{x0}" y1="{yc}" x2="{x1}" y2="{yc}" style="stroke:var(--muted)" stroke-dasharray="3 4"/>')
+    # white noise
+    yc = 54
+    o.append(f'<path d="M{x0},{yc - 12} H{x1} M{x0},{yc + 12} H{x1}" style="stroke:var(--cov)" stroke-width="1.2" opacity=".8"/>')
+    o.append('<path d="M' + ' L'.join(f'{f(t)},{f(yc - 12 * rnd.gauss(0, 1))}' for t in ts) + '" style="stroke:var(--ink);fill:none" stroke-width="1"/>')
+    # random walks
+    yc, k = 144, 0.95
+    env_u = ' L'.join(f'{f(t)},{f(yc - k * math.sqrt(i) * 1.6)}' for i, t in enumerate(ts))
+    env_d = ' L'.join(f'{f(t)},{f(yc + k * math.sqrt(i) * 1.6)}' for i, t in enumerate(ts))
+    o.append(f'<path d="M{env_u}" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M{env_d}" style="stroke:var(--cov);fill:none" stroke-width="1.2"/>')
+    for j in range(5):
+        s, pts = 0.0, []
+        for i, t in enumerate(ts):
+            pts.append(f'{f(t)},{f(yc - max(-40, min(40, k * s)))}'); s += rnd.gauss(0, 1.6)
+        o.append('<path d="M' + ' L'.join(pts) + f'" style="stroke:var(--ink);fill:none" stroke-width="1" opacity="{0.95 if j == 0 else 0.45}"/>')
+    # biases
+    yc = 234
+    o.append(f'<path d="M{x0},{yc} L{x1},{yc - 30} M{x0},{yc} L{x1},{yc + 30}" style="stroke:var(--cov);fill:none" stroke-width="1.2"/>')
+    for j in range(5):
+        b = rnd.gauss(0, 1)
+        o.append(f'<line x1="{x0}" y1="{yc}" x2="{x1}" y2="{f(yc - max(-40, min(40, 30 * b)))}" style="stroke:var(--ink)" stroke-width="1" opacity="{0.95 if j == 0 else 0.45}"/>')
+    o.append(text(x1, 272, 'time →', 'tm', 'end'))
+    o.append(text(x1, 20, '±1σ', 'ts', 'end', ' style="fill:var(--cov)"'))
+    return svg(600, 280, ''.join(o), 'Three noise models: white noise with constant spread, its running sum (a random walk) whose spread grows like the square root of time, and integrated constant biases that grow linearly')
+
+
+def fig_c_mc():
+    rnd = random.Random(5)
+    q, r, P0, N, runs = 1.0, 16.0, 100.0, 120, 20
+    paths, sig = [], []
+    for j in range(runs):
+        x = rnd.gauss(0, math.sqrt(P0)); xh, P = 0.0, P0; e = []
+        for k in range(N):
+            x += rnd.gauss(0, math.sqrt(q)); P += q
+            z = x + rnd.gauss(0, math.sqrt(r)); K = P / (P + r); xh += K * (z - xh); P *= (1 - K)
+            e.append(xh - x)
+            if j == 0: sig.append(math.sqrt(P))
+        paths.append(e)
+    x0, x1, yc, sc = 60, 586, 112, 8.0
+    ts = [x0 + (x1 - x0) * i / (N - 1) for i in range(N)]
+    o = ['<defs><clipPath id="mcclip"><rect x="60" y="12" width="530" height="200"/></clipPath></defs><g clip-path="url(#mcclip)">']
+    up = ' L'.join(f'{f(t)},{f(yc - 3 * s * sc)}' for t, s in zip(ts, sig))
+    dn = ' L'.join(f'{f(t)},{f(yc + 3 * s * sc)}' for t, s in reversed(list(zip(ts, sig))))
+    o.append(f'<path d="M{up} L{dn} Z" style="fill:var(--cov)" fill-opacity=".12"/>')
+    for p in paths:
+        o.append('<path d="M' + ' L'.join(f'{f(t)},{f(yc - e * sc)}' for t, e in zip(ts, p)) + '" style="stroke:var(--ink);fill:none" stroke-width="1" opacity=".45"/>')
+    o.append('<path d="M' + up + '" style="stroke:var(--cov);fill:none" stroke-width="1.6"/>')
+    o.append('<path d="M' + ' L'.join(f'{f(t)},{f(yc + 3 * s * sc)}' for t, s in zip(ts, sig)) + '" style="stroke:var(--cov);fill:none" stroke-width="1.6"/></g>')
+    o.append(f'<line x1="{x0}" y1="{yc}" x2="{x1}" y2="{yc}" style="stroke:var(--muted)" stroke-dasharray="3 4"/>')
+    o.append(f'<line x1="{x0}" y1="14" x2="{x0}" y2="210" style="stroke:var(--muted)"/>')
+    o.append(text(x0 - 8, yc + 4, '0', 'tm', 'end'))
+    o.append(text(x0 - 8, 30, 'error', 'tm', 'end'))
+    o.append(text(x1, 226, 'time step →', 'tm', 'end'))
+    o.append(text(x1, yc - 3 * sig[-1] * sc - 8, 'filter ±3σ', 'ts', 'end', ' style="fill:var(--cov)"'))
+    return svg(600, 234, ''.join(o), 'Twenty Monte Carlo runs of the same filter, each with its own random noise: the errors spread out inside the filter plus or minus three sigma band')
+
+
+FIGS.update({'C_CYCLE': fig_c_cycle, 'C_OBS': fig_c_obs, 'C_NOISE': fig_c_noise, 'C_MC': fig_c_mc})

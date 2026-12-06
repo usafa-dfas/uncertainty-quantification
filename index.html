@@ -51,6 +51,29 @@ footer { color: var(--muted); font-size: 14px; }
     <p class="lede">Interactive tools for characterizing, propagating and reducing uncertainty in aerospace systems. Each one opens in its own page and runs in the browser, with nothing to install.</p>
   </header>
 
+  <section class="module" aria-labelledby="m0">
+    <div class="module-head">
+      <span class="num">Start here</span>
+      <h2 id="m0">New to estimation and uncertainty?</h2>
+      <p>Every app opens with a lesson overview of its own topic. The pages here cover what the apps share. A good order for the apps: Single-Vector Attitude, Mass Properties, GPS/INS Heading, Angles-Only Navigation, Terrain Navigation.</p>
+    </div>
+    <div class="grid">
+      <a class="card" href="concepts/">
+        <span class="topic">Background</span>
+        <h3>Common concepts</h3>
+        <p>Uncertainty and σ, covariance and its ellipses, combining information, the Kalman filter loop, observability, consistency and NEES, noise models and Monte Carlo, each with an interactive example.</p>
+        <span class="eqn">1/σ₊² = 1/σ₁² + 1/σ₂²</span>
+        <span class="go">Open →</span>
+      </a>
+      <div class="card planned">
+        <span class="badge">Planned</span>
+        <span class="topic">Tutorial</span>
+        <h3>How to use these apps</h3>
+        <p>A tour of the layout every app shares: scenarios, live and restart controls, the 3D views, the history plot, the analysis rail and the keyboard shortcuts.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- To add an app: copy a live <a class="card"> block into its module. To finish a planned app,
        change its <div class="card planned"> to <a class="card" href="folder/">, drop the badge and add "Open →". -->
 

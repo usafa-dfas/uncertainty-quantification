@@ -27,6 +27,10 @@ The roadmap, with a full specification for every planned app, is in [`docs/PLAN.
 
 Planned apps appear on the menu as dashed cards. See `docs/PLAN.md`.
 
+| Folder | Page |
+|---|---|
+| `concepts/` | Common concepts, the "Start here" background page: σ, covariance, principal axes, combining information, the Kalman filter, observability, consistency and NEES, noise models, Monte Carlo, notation. Generated from `tools/lesson/concepts.html` by `python tools/lesson/build.py concepts`; edit the source, not the page |
+
 ## Adding an app
 1. Read `docs/PLAN.md` for the app's specification and `CLAUDE.md` for the shared template.
 2. Create the folder named in the plan, e.g. `gps-ins-heading-explorer/`, and put the app in `gps-ins-heading-explorer/index.html`.
