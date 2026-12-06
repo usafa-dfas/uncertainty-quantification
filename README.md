@@ -30,10 +30,11 @@ Planned apps appear on the menu as dashed cards. See `docs/PLAN.md`.
 ## Adding an app
 1. Read `docs/PLAN.md` for the app's specification and `CLAUDE.md` for the shared template.
 2. Create the folder named in the plan, e.g. `gps-ins-heading-explorer/`, and put the app in `gps-ins-heading-explorer/index.html`.
-3. In the root `index.html`, turn the app's dashed `<div class="card planned">` into a live card: change it to `<a class="card" href="gps-ins-heading-explorer/">`, delete the `Planned` badge and add `<span class="go">Open →</span>`.
-4. Add a row to the Apps table above, and mark the app done in `docs/PLAN.md`.
-5. Commit and push the source: `git add . && git commit -m "Add GPS/INS heading explorer" && git push`.
-6. Publish: `tools/publish.sh`. Pages updates a minute or two later.
+3. Write its lesson overview in `tools/lesson/<folder>.html` and run `python tools/lesson/build.py <folder>` (see `CLAUDE.md`, "Lesson overview").
+4. In the root `index.html`, turn the app's dashed `<div class="card planned">` into a live card: change it to `<a class="card" href="gps-ins-heading-explorer/">`, delete the `Planned` badge and add `<span class="go">Open →</span>`.
+5. Add a row to the Apps table above, and mark the app done in `docs/PLAN.md`.
+6. Commit and push the source: `git add . && git commit -m "Add GPS/INS heading explorer" && git push`.
+7. Publish: `tools/publish.sh`. Pages updates a minute or two later.
 
 Apps load Three.js and fonts from public CDNs, so viewers need an internet connection.
 

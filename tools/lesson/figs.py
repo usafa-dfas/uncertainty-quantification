@@ -1,0 +1,183 @@
+"""SVG figures for the lesson overviews and the sigma pop-up. Colors come from the app's CSS variables."""
+import math, random
+
+def f(x):
+    return f'{x:.1f}'.rstrip('0').rstrip('.')
+
+def arrow(x1, y1, x2, y2, col, w=2.2, head=10, dash=None):
+    a = math.atan2(y2 - y1, x2 - x1)
+    bx, by = x2 - head * math.cos(a), y2 - head * math.sin(a)
+    px, py = -math.sin(a) * head * 0.45, math.cos(a) * head * 0.45
+    d = f' stroke-dasharray="{dash}"' if dash else ''
+    return (f'<line x1="{f(x1)}" y1="{f(y1)}" x2="{f(bx)}" y2="{f(by)}" style="stroke:{col}" stroke-width="{w}"{d}/>'
+            f'<polygon points="{f(x2)},{f(y2)} {f(bx + px)},{f(by + py)} {f(bx - px)},{f(by - py)}" style="fill:{col}"/>')
+
+def text(x, y, s, cls='t', anchor='start', extra=''):
+    return f'<text x="{f(x)}" y="{f(y)}" class="{cls}" text-anchor="{anchor}"{extra}>{s}</text>'
+
+def sun(cx, cy, r=14):
+    rays = ''.join(f'<line x1="{f(cx + (r + 4) * math.cos(t))}" y1="{f(cy + (r + 4) * math.sin(t))}" x2="{f(cx + (r + 10) * math.cos(t))}" y2="{f(cy + (r + 10) * math.sin(t))}" style="stroke:var(--sun)" stroke-width="2"/>' for t in [k * math.pi / 4 for k in range(8)])
+    return rays + f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{r}" style="fill:var(--sun)"/>'
+
+def svg(w, h, body, label):
+    return f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{label}">{body}</svg>'
+
+# ---------------------------------------------------------------- σ: bell curve and a ±3σ band in time
+def fig_bell():
+    mu, s, base, peak = 160, 32, 150, 112
+    def y(x): return base - peak * math.exp(-0.5 * ((x - mu) / s) ** 2)
+    def area(a, b):
+        xs = [a + (b - a) * i / 60 for i in range(61)]
+        return f'M{f(a)},{base} ' + ' '.join(f'L{f(x)},{f(y(x))}' for x in xs) + f' L{f(b)},{base} Z'
+    o = []
+    for k, op in ((3, .14), (2, .24), (1, .38)):
+        o.append(f'<path d="{area(mu - k * s, mu + k * s)}" style="fill:var(--cov)" fill-opacity="{op}"/>')
+    xs = [mu - 4.2 * s + 8.4 * s * i / 120 for i in range(121)]
+    o.append('<path d="M' + ' L'.join(f'{f(x)},{f(y(x))}' for x in xs) + '" style="stroke:var(--ink);fill:none" stroke-width="2"/>')
+    o.append(f'<line x1="{mu - 4.3 * s}" y1="{base}" x2="{mu + 4.3 * s}" y2="{base}" style="stroke:var(--muted)" stroke-width="1"/>')
+    for k in range(-3, 4):
+        x = mu + k * s
+        o.append(f'<line x1="{x}" y1="{base}" x2="{x}" y2="{base + 5}" style="stroke:var(--muted)"/>')
+        lab = '0' if k == 0 else (('−' if k < 0 else '') + ('' if abs(k) == 1 else str(abs(k))) + 'σ')
+        o.append(text(x, base + 18, lab, 'tm', 'middle'))
+    for i, (k, p) in enumerate(((1, '68.3%'), (2, '95.4%'), (3, '99.7%'))):
+        yy = base + 32 + 13 * i
+        a, b = mu - k * s, mu + k * s
+        o.append(f'<path d="M{a},{yy - 4} V{yy} H{b} V{yy - 4}" style="stroke:var(--ink);fill:none" stroke-width="1.2"/>')
+        o.append(text(b + 6, yy + 4, f'{p} within ±{"" if k == 1 else k}σ', 'ts'))
+    o.append(text(20, 22, 'How often the error falls within kσ', 'tb'))
+    # right: a converging filter's error inside its ±3σ band
+    x0, x1, yc = 352, 586, 104
+    rnd = random.Random(7)
+    n = 90
+    ts = [x0 + (x1 - x0) * i / (n - 1) for i in range(n)]
+    sig = [10 + 50 * math.exp(-i / 22) for i in range(n)]
+    z, zs = 0.0, []
+    for i in range(n):
+        z = 0.86 * z + 0.51 * rnd.gauss(0, 1)
+        zs.append(z)
+    zs[0] = 1.6
+    up = ' L'.join(f'{f(t)},{f(yc - sg)}' for t, sg in zip(ts, sig))
+    dn = ' L'.join(f'{f(t)},{f(yc + sg)}' for t, sg in reversed(list(zip(ts, sig))))
+    o.append(f'<path d="M{up} L{dn} Z" style="fill:var(--cov)" fill-opacity=".16"/>')
+    o.append('<path d="M' + up + '" style="stroke:var(--cov);fill:none" stroke-width="1.2"/>')
+    o.append('<path d="M' + ' L'.join(f'{f(t)},{f(yc + sg)}' for t, sg in zip(ts, sig)) + '" style="stroke:var(--cov);fill:none" stroke-width="1.2"/>')
+    o.append('<path d="M' + ' L'.join(f'{f(t)},{f(yc - z * sg / 3)}' for t, z, sg in zip(ts, zs, sig)) + '" style="stroke:var(--ink);fill:none" stroke-width="1.6"/>')
+    o.append(f'<line x1="{x0}" y1="{yc}" x2="{x1}" y2="{yc}" style="stroke:var(--muted)" stroke-dasharray="3 4"/>')
+    o.append(f'<line x1="{x0}" y1="40" x2="{x0}" y2="168" style="stroke:var(--muted)"/>')
+    o.append(text(x1, 182, 'time →', 'tm', 'end'))
+    o.append(text(x0 - 8, yc + 4, '0', 'tm', 'end'))
+    o.append(text(x1, yc - 18, '+3σ', 'ts', 'end', ' style="fill:var(--cov)"'))
+    o.append(text(x1, yc + 30, '−3σ', 'ts', 'end', ' style="fill:var(--cov)"'))
+    o.append(text(352, 22, 'On the plots', 'tb'))
+    o.append('<line x1="400" y1="200" x2="420" y2="200" style="stroke:var(--ink)" stroke-width="1.6"/>')
+    o.append(text(426, 205, 'true error', 'ts'))
+    o.append('<rect x="500" y="193" width="18" height="14" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".16"/>')
+    o.append(text(524, 205, '±3σ band', 'ts'))
+    return svg(600, 236, ''.join(o), 'Left: a bell curve with the regions within one, two and three sigma shaded. Right: an estimation error staying inside a shrinking plus or minus three sigma band')
+
+# ---------------------------------------------------------------- E1: the setup
+def fig_e1_setup():
+    o = []
+    o.append('<circle cx="40" cy="470" r="300" style="fill:var(--earth);stroke:var(--earth-line)" stroke-width="1.5"/>')
+    o.append(text(26, 236, 'Earth', 'tm'))
+    C = (300, 118)
+    # field line through the spacecraft
+    o.append('<path d="M96,196 C170,150 250,124 300,118 S420,112 520,150" style="stroke:var(--mag);fill:none" stroke-width="1.4" stroke-dasharray="5 5" opacity=".75"/>')
+    # spacecraft
+    o.append('<rect x="226" y="111" width="56" height="14" style="fill:var(--solar);stroke:var(--hull-edge)" stroke-width="1"/>')
+    o.append('<rect x="318" y="111" width="56" height="14" style="fill:var(--solar);stroke:var(--hull-edge)" stroke-width="1"/>')
+    o.append('<rect x="282" y="100" width="36" height="36" rx="3" style="fill:var(--hull);stroke:var(--hull-edge)" stroke-width="1.5"/>')
+    # sensors' vectors
+    o.append(sun(548, 40))
+    o.append(arrow(318, 112, 510, 56, 'var(--sun)', 2.6))
+    o.append(text(588, 96, 'Sun sensor: <tspan class="sy">ŝ</tspan>', 'tb', 'end', ' style="fill:var(--sun)"'))
+    o.append(arrow(318, 122, 452, 128, 'var(--mag)', 2.6))
+    o.append(text(460, 152, 'Magnetometer: <tspan class="sy">B̂</tspan>', 'tb', 'start', ' style="fill:var(--mag)"'))
+    o.append(arrow(292, 136, 226, 214, 'var(--nad)', 2.6))
+    o.append(text(212, 214, 'Horizon sensor: <tspan class="sy">n̂</tspan>', 'tb', 'end', ' style="fill:var(--nad)"'))
+    o.append(text(212, 231, '(toward Earth’s center)', 'ts', 'end'))
+    # gyro
+    o.append('<path d="M262,92 A46,46 0 0 1 338,92" style="stroke:var(--ink);fill:none" stroke-width="1.6"/>')
+    o.append('<polygon points="342,97 331,93 339,86" style="fill:var(--ink)"/>')
+    o.append(text(300, 60, 'Gyro: rotation rate <tspan class="sy">ω</tspan>', 'tb', 'middle'))
+    return svg(600, 250, ''.join(o), 'A spacecraft with three direction sensors pointing to the Sun, along the magnetic field and toward Earth, and a gyro measuring its rotation rate')
+
+# ---------------------------------------------------------------- E1: the filter cycle
+def fig_e1_cycle():
+    o = []
+    for x, title, l1, l2 in ((24, 'Predict', 'Turn the estimate by the gyro rate', 'Uncertainty P grows'), (346, 'Update', 'Compare with the measured direction', 'P shrinks, except along r')):
+        o.append(f'<rect x="{x}" y="34" width="230" height="78" rx="8" style="fill:var(--panel);stroke:var(--ink)" stroke-width="1.4"/>')
+        o.append(text(x + 14, 58, title, 'tb'))
+        o.append(text(x + 14, 80, l1, 'ts'))
+        o.append(text(x + 14, 99, l2, 'ts', 'start', ' style="fill:var(--cov)"' if 'grows' in l2 else ' style="fill:var(--good)"'))
+    o.append(arrow(258, 56, 342, 56, 'var(--ink)', 1.6, 9))
+    o.append(text(300, 48, 'next reading', 'ts', 'middle'))
+    o.append('<path d="M461,112 V138 H139 V118" style="stroke:var(--ink);fill:none" stroke-width="1.6"/>')
+    o.append('<polygon points="139,113 134,123 144,123" style="fill:var(--ink)"/>')
+    o.append(text(300, 132, 'corrected attitude and gyro bias', 'ts', 'middle'))
+    o.append(text(24, 20, 'Every second:', 'tm'))
+    return svg(600, 150, ''.join(o), 'The Kalman filter cycle: predict with the gyro, then update with the measured direction')
+
+# ---------------------------------------------------------------- E1: what one sensor can and cannot see
+def fig_e1_views():
+    o = ['<defs>' + ''.join(f'<clipPath id="fv{k}"><rect x="{20 + 195 * k}" y="14" width="170" height="150" rx="6"/></clipPath>' for k in range(3)) + '</defs>']
+    for k, (rot, dx, dy, t1, t2, col) in enumerate(((0, 0, 0, 'True attitude', 'Sun at this spot', 'var(--muted)'),
+                                                     (40, 0, 0, 'Rolled 40° about the Sun line', 'Same reading: unseen', 'var(--cov)'),
+                                                     (0, 34, 16, 'Tilted 10° about another axis', 'Sun moved: detected', 'var(--good)'))):
+        x = 20 + 195 * k
+        cx, cy = x + 85, 89
+        sx, sy = cx + 18 + dx, cy - 22 + dy
+        o.append(f'<rect x="{x}" y="14" width="170" height="150" rx="6" style="fill:var(--view);stroke:var(--rule)" stroke-width="1.5"/>')
+        g = f'<g clip-path="url(#fv{k})"><g transform="translate({dx},{dy}) rotate({rot} {cx + 18} {cy - 22})">'
+        g += f'<circle cx="{cx - 30}" cy="{cy + 170}" r="130" style="fill:var(--earth);stroke:var(--earth-line)" stroke-width="1.2" opacity=".85"/>'
+        if k == 0: g += text(cx - 72, cy + 64, 'Earth (not sensed)', 'ts', 'start', ' style="fill:var(--muted)"')
+        g += '</g>'
+        g += f'<line x1="{cx}" y1="16" x2="{cx}" y2="162" style="stroke:var(--muted)" stroke-dasharray="3 4" opacity=".6"/>'
+        g += f'<line x1="{x + 2}" y1="{cy}" x2="{x + 168}" y2="{cy}" style="stroke:var(--muted)" stroke-dasharray="3 4" opacity=".6"/>'
+        if k == 2:
+            g += f'<circle cx="{cx + 18}" cy="{cy - 22}" r="11" style="fill:none;stroke:var(--muted)" stroke-dasharray="3 3"/>'
+        g += sun(sx, sy, 10)
+        g += '</g>'
+        o.append(g)
+        o.append(text(cx, 184, t1, 'tb', 'middle'))
+        o.append(text(cx, 203, t2, 'ts', 'middle', f' style="fill:{col}"'))
+    return svg(600, 212, ''.join(o), 'Three views through a Sun sensor: rolling about the Sun line leaves the Sun at the same spot, tilting about another axis moves it')
+
+# ---------------------------------------------------------------- E1: how the reference must move
+def fig_e1_motion():
+    o = []
+    titles = ('Sun sensor, any motion', 'Magnetometer, polar orbit', 'Sun + magnetometer')
+    results = ('One rotation unseen', 'All three, over an orbit', 'All three, at once')
+    rcols = ('var(--cov)', 'var(--good)', 'var(--good)')
+    for k in range(3):
+        cx, cy, R = 100 + 200 * k, 96, 62
+        o.append(text(cx, 20, titles[k], 'tb', 'middle'))
+        o.append(f'<circle cx="{cx}" cy="{cy}" r="{R}" style="fill:var(--view);stroke:var(--muted)" stroke-width="1.3"/>')
+        o.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{R}" ry="17" style="fill:none;stroke:var(--muted)" stroke-dasharray="3 4" opacity=".7"/>')
+        if k in (0, 2):
+            px, py = cx + 30, cy - 38
+            o.append(arrow(cx, cy, px, py, 'var(--sun)', 1.6, 8))
+            for j in range(5):
+                o.append(f'<circle cx="{px + 0.6 * j}" cy="{py - 0.4 * j}" r="4.2" style="fill:var(--sun)" opacity=".9"/>')
+        if k == 1:
+            for j in range(26):
+                t = 2 * math.pi * j / 26
+                x = cx + 44 * math.sin(t)
+                y = cy - 4 + 40 * math.cos(t) * 0.92 - 10 * math.sin(2 * t)
+                o.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="3.4" style="fill:var(--mag)" opacity=".9"/>')
+        if k == 2:
+            o.append(arrow(cx, cy, cx - 40, cy + 26, 'var(--mag)', 1.6, 8))
+            o.append(f'<circle cx="{cx - 40}" cy="{cy + 26}" r="4.2" style="fill:var(--mag)"/>')
+        # error ellipse below
+        ey = 188
+        if k == 0:
+            o.append(f'<ellipse cx="{cx}" cy="{ey}" rx="52" ry="7" transform="rotate(-38 {cx} {ey})" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".3"/>')
+        else:
+            o.append(f'<circle cx="{cx}" cy="{ey}" r="{8 if k == 1 else 6}" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".3"/>')
+        o.append(text(cx, 236, results[k], 'tb', 'middle', f' style="fill:{rcols[k]}"'))
+    o.append(text(8, 170, 'error', 'ts'))
+    o.append(text(8, 186, 'ellipsoid', 'ts'))
+    return svg(600, 244, ''.join(o), 'Directions measured over time, drawn on a sphere of inertial directions, and the error ellipsoid that results: a fixed Sun direction leaves a long cigar; a sweeping field direction or two directions at once give a small round ellipsoid')
+
+FIGS = {'BELL': fig_bell, 'E1_SETUP': fig_e1_setup, 'E1_CYCLE': fig_e1_cycle, 'E1_VIEWS': fig_e1_views, 'E1_MOTION': fig_e1_motion}

@@ -3,13 +3,15 @@
 
 Usage:
   python3 tools/check_app.py <app-folder | "."> [--js EXPR] [--theme light|dark]
-                             [--size 1600x950] [--wait 800] [--out shot.png] [--offline]
+                             [--size 1600x950] [--wait 800] [--out shot.png] [--offline] [--overview]
 
 Examples:
   python3 tools/check_app.py .                       # the menu page
   python3 tools/check_app.py single-vector-attitude-explorer \
       --js "(()=>{const h=window.__sva; h.setPlaying(false); h.advance(4000); return h.regime().title})()"
 
+Apps open with ?overview=0, so the lesson overview does not cover the screenshot; pass
+--overview to load the app as a visitor sees it, with the overview open.
 The repo root is served on a local port, so relative links work as on GitHub Pages.
 Three.js is answered from tools/vendor/three/package/ when present (see CLAUDE.md,
 "Checking an app"); otherwise it loads from the CDN. --offline aborts every other external
@@ -52,7 +54,7 @@ async def main(a):
     httpd = serve()
     port = httpd.server_address[1]
     app = a.app.strip('/')
-    url = f'http://127.0.0.1:{port}/' + ('' if app in ('', '.') else app + '/')
+    url = f'http://127.0.0.1:{port}/' + ('' if app in ('', '.') else app + '/' + ('' if a.overview else '?overview=0'))
     w, h = (int(x) for x in a.size.lower().split('x'))
     msgs = []
     async with async_playwright() as p:
@@ -99,5 +101,6 @@ if __name__ == '__main__':
     ap.add_argument('--wait', type=int, default=800, help='ms to wait after load')
     ap.add_argument('--out', default='shot.png')
     ap.add_argument('--full', action='store_true', help='full-page screenshot')
+    ap.add_argument('--overview', action='store_true', help='leave the lesson overview open at load (default adds ?overview=0)')
     ap.add_argument('--offline', action='store_true', help='abort external requests other than Three.js')
     sys.exit(asyncio.run(main(ap.parse_args())))

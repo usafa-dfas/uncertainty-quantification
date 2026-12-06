@@ -1,0 +1,229 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Single-Vector Attitude Explorer</div>
+      <div class="ovw-sub">How much of a spacecraft's orientation can one measured direction reveal? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>Every spacecraft has to know its <b>attitude</b>: which way it is pointing. Antennas, cameras, thrusters and solar arrays all depend on it. Attitude has three degrees of freedom, like the roll, pitch and yaw of an aircraft.</p>
+        <p>Attitude sensors do not measure angles directly. They measure <b>directions</b> to things whose direction in space is already known. A Sun sensor reports the direction to the Sun, a magnetometer the direction of Earth's magnetic field, a horizon sensor the direction to Earth's center. Each reading is a unit vector in the spacecraft's own <b>body axes</b>. Comparing it with the same direction in fixed <b>inertial axes</b>, known from an ephemeris or a field model, tells us something about how the body is rotated.</p>
+        <p>This app asks: <b>how much of the attitude does one such direction reveal, and what does it take to learn the rest?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>One measured direction pins down two of the three attitude angles. A rotation about that direction leaves the measurement unchanged, so no sensor reading, and no filter, can see it. The third angle can be learned only if the direction moves through inertial space over time, with a gyro carrying the attitude from one measurement to the next.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_E1_SETUP}}
+          <figcaption>Each sensor reports one unit vector in body axes, once per second, with random noise of a chosen size <span class="sym">σ</span>. The filter knows the same three directions in inertial axes from models of the Sun, the magnetic field and the orbit.</figcaption>
+        </figure>
+        <p>The app simulates a spacecraft in a circular low Earth orbit with up to three direction sensors. A <b>gyro</b> measures the spacecraft's rotation rate. Integrating the rate tracks how the attitude changes, but a gyro has two flaws: white noise, which makes the integrated angle wander as a random walk, and a small <b>bias</b>, an offset that drifts slowly. Integrated over time, a bias of 10 °/h becomes a 10° attitude error after an hour.</p>
+        <p>A <b>Kalman filter</b> blends the two kinds of data. Between measurements it turns its attitude estimate by the gyro rate, and its uncertainty grows. At each measurement it compares the direction it expected to see with the one reported, corrects both the attitude and its estimate of the gyro bias, and its uncertainty shrinks. It estimates six numbers: three small attitude-error angles and three gyro biases. (This is the multiplicative extended Kalman filter, or MEKF, the standard spacecraft attitude filter.)</p>
+        <figure class="fig">{{FIG_E1_CYCLE}}</figure>
+        <p>Alongside its estimate, the filter keeps a <b>covariance matrix</b> <span class="sym">P</span>: its own estimate of how uncertain each of the six numbers is and how their errors are correlated. The square root of a diagonal element of <span class="sym">P</span> is a standard deviation <span class="sym">σ</span>. The app shows 3<span class="sym">σ</span>, a bound the true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button></p>
+        <p>Because this is a simulation, the app also knows the <b>truth</b>, which a real filter never does. It shows the actual error beside the filter's 3<span class="sym">σ</span>, so you can see whether the filter's claims are honest.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: one direction, two angles</h3>
+        <figure class="fig">{{FIG_E1_VIEWS}}
+          <figcaption>What a Sun sensor sees. It detects only the Sun's position in its field of view, not the Earth or anything else.</figcaption>
+        </figure>
+        <p>Picture yourself looking at a single star. You can point your nose straight at it, but you could be rolled by any amount about your line of sight and the star would look exactly the same. A Sun sensor is in the same position. If the spacecraft rotates about the Sun line, the Sun stays at the same spot in the sensor's view, so the measurement does not change. Any other rotation moves the Sun in the sensor, and the sensor detects it.</p>
+        <p>So one direction determines two angles (where the reference points relative to the body) but not the third (rotation about the reference). In the language of estimation, rotation about the reference is <b>unobservable</b>: different values of it produce identical measurements, so no amount of data or clever filtering can tell them apart. The filter's covariance shows this as an <b>error ellipsoid</b> shaped like a cigar, long along the reference direction.</p>
+      </section>
+
+      <section id="ov-motion" data-nav="How motion helps">
+        <h3>How motion helps, and how it doesn't</h3>
+        <figure class="fig">{{FIG_E1_MOTION}}
+          <figcaption>Top: the directions measured over time, drawn as points on a sphere of inertial directions. Bottom: the resulting error ellipsoid (not to scale).</figcaption>
+        </figure>
+        <p>A single measurement can never do better than two angles. But the filter remembers: the gyro tells it how the spacecraft turned between one measurement and the next. That opens two ways to recover the third angle.</p>
+        <ul>
+          <li><b>The reference moves in inertial space.</b> The magnetic field direction at the spacecraft changes as it travels around an inclined orbit, and the direction to Earth's center turns once per orbit. Directions measured at different times act like several different vectors measured at once, so all three angles become observable. The more the reference sweeps, the rounder the ellipsoid.</li>
+          <li><b>Two references at once.</b> The Sun and the magnetic field, pointing in different directions, fix all three angles at every instant, as long as they are not nearly parallel.</li>
+        </ul>
+        <p>A tempting third idea does not work. <b>Turning the spacecraft while the reference stays fixed</b> (the Sun barely moves over a few hours) does not reveal rotation about the Sun line, because that rotation is about a direction fixed in inertial space, whichever way the body faces. Turning does help in a subtler way. The gyro bias is fixed in body axes, so turning sweeps it through different inertial directions, and the filter can then separate the bias from the attitude. The unobservable angle still drifts, but only with the gyro's random noise, growing like √<span class="sym">t</span> instead of like <span class="sym">t</span>.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <p>Three relations capture what the filter knows. Vectors are 3×1 columns, and angles are in radians.</p>
+        <div class="eqb"><span class="lab">1. What a sensor measures</span>
+          <div class="deq"><i>b</i> = <i>A r</i> + <i>v</i></div>
+          <dl class="where">
+            <dt>r</dt><dd>the reference direction (a unit vector) in inertial axes, known from a model</dd>
+            <dt>A</dt><dd>the attitude matrix: the 3×3 rotation that converts inertial components into body components. This is what we want to know.</dd>
+            <dt>b</dt><dd>the measured direction, in body axes</dd>
+            <dt>v</dt><dd>sensor noise, with standard deviation <span class="sym">σ</span> in each direction across the line of sight</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. Why one direction leaves one angle unseen</span>
+          <p>The filter holds an estimate <span class="sym">Â</span>. The truth differs from it by a small rotation <span class="sym">δθ</span>, a vector whose direction is the rotation axis and whose length is the angle. For small angles:</p>
+          <div class="deq"><i>A</i> = <i>Â</i> (<i>I</i> − [<i>δθ</i>×]) &ensp;⇒&ensp; <i>b</i> − <i>Â r</i> ≈ <i>Â</i> (<i>r</i> × <i>δθ</i>) + <i>v</i></div>
+          <dl class="where">
+            <dt>[δθ×]</dt><dd>the matrix that performs a cross product: [<span class="sym">δθ</span>×] <span class="sym">x</span> = <span class="sym">δθ</span> × <span class="sym">x</span></dd>
+            <dt>b − Â r</dt><dd>the difference between what was measured and what the estimate predicted: the filter's only clue to <span class="sym">δθ</span></dd>
+          </dl>
+          <p style="margin-top:10px">If <span class="sym">δθ</span> is parallel to <span class="sym">r</span>, then <span class="sym">r</span> × <span class="sym">δθ</span> = 0. A rotation error about the reference changes nothing the sensor reports.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. Information adds, but only across the reference</span>
+          <div class="deq"><i>P</i><sub>+</sub><sup>−1</sup> = <i>P</i><sub>−</sub><sup>−1</sup> + (<i>I</i> − <i>r r</i><sup>T</sup>) / <i>σ</i><sup>2</sup></div>
+          <dl class="where">
+            <dt>P<sub>−</sub>, P<sub>+</sub></dt><dd>the covariance of the attitude error before and after a measurement. Its inverse is called the <b>information</b>; each measurement adds to it.</dd>
+            <dt>I − r r<sup>T</sup></dt><dd>the projection onto the plane perpendicular to <span class="sym">r</span>. Its eigenvalues are 1, 1 and 0, with the 0 along <span class="sym">r</span>.</dd>
+          </dl>
+          <p style="margin-top:10px">However many measurements of the same <span class="sym">r</span> are added, the information along <span class="sym">r</span> never grows, so <span class="sym">σ</span> along <span class="sym">r</span> never shrinks. If <span class="sym">r</span> points different ways at different times, the projections add up to full rank and every direction gains information. The app's Observability panel plots the eigenvalues of this sum, <span class="sym">Σ</span>(<span class="sym">I</span> − <span class="sym">r r</span><sup>T</sup>). (This is the attitude part alone, leaving out the gyro bias.)</p>
+        </div>
+        <div class="eqb"><span class="lab">The gyro</span>
+          <div class="deq"><i>ω</i><sub>m</sub> = <i>ω</i> + <i>β</i> + <i>η</i><sub>v</sub>, &emsp; d<i>β</i>/d<i>t</i> = <i>η</i><sub>u</sub></div>
+          <dl class="where">
+            <dt>ω, ω<sub>m</sub></dt><dd>the true and the measured rotation rate</dd>
+            <dt>β</dt><dd>the gyro bias, which wanders slowly</dd>
+            <dt>η<sub>v</sub>, η<sub>u</sub></dt><dd>white noise, set by the angle random walk (ARW) and rate random walk (RRW) sliders</dd>
+          </dl>
+          <p style="margin-top:10px">The filter integrates <span class="sym">ω</span><sub class="n">m</sub> − <span class="sym">β̂</span>, using its bias estimate <span class="sym">β̂</span>. An error in the bias estimate makes the attitude error grow in proportion to <span class="sym">t</span>; the white noise alone makes it grow like √<span class="sym">t</span>.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a case and restarts it. <b>Live</b> controls (sensors, attitude motion) change the run as it goes; <b>Restarts</b> controls (orbit, gyro, filter) start it over.</span></li>
+          <li><b>Orbit view</b><span>Earth, the orbit and the reference directions: <span class="sw" style="--sw:var(--sun)"></span>Sun line, <span class="sw" style="--sw:var(--mag)"></span>magnetic field, <span class="sw" style="--sw:var(--nad)"></span>nadir.</span></li>
+          <li><b>Attitude view</b><span>The true spacecraft and its axes; the estimated axes with 3<span class="sym">σ</span> cones (where each axis might really point); the <span class="sw" style="--sw:var(--cov)"></span>error ellipsoid, whose long axis is the least-known rotation; and dots tracing where each reference has pointed. Drag to rotate; <b>Down ŝ</b> looks along the Sun line.</span></li>
+          <li><b>History plot</b><span><b>Principal 3σ</b> gives the three axis lengths of the error ellipsoid over time, on a log scale. The other two plots show the true attitude and gyro-bias errors inside the filter's ±3<span class="sym">σ</span> band. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads the covariance and says, in one sentence, which situation the filter is in and why. The line below it gives your current step or a thing to try.</span></li>
+          <li><b>Tables and NEES</b><span>3<span class="sym">σ</span> beside the true error, which turns red outside ±3<span class="sym">σ</span>. Observability shows what the measurements have seen. NEES averages 3 when the filter's 3<span class="sym">σ</span> is honest.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 2000× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="sunHold" data-plot="sig">
+            <h4>One direction leaves one angle unseen</h4>
+            <p>Sun sensor only. The spacecraft holds still in inertial space.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Of the three principal 3σ values, how many will shrink? What will the remaining one do over the next hour?</span></p>
+            <div class="watch">Two principal 3σ lines drop to a fraction of a degree within seconds; the largest climbs steadily, and the table says it points along the Sun line. Click <b>Down ŝ</b> in the attitude view: the 3σ cones stretch into arcs around the Sun line. Then turn on the magnetometer mid-run.</div>
+          </li>
+          <li class="step" data-scen="sunSpin" data-plot="sig">
+            <h4>Turning helps the gyro, not the angle</h4>
+            <p>The same Sun sensor, but the spacecraft now spins at 1 °/s.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will spinning make the rotation about the Sun line observable?</span></p>
+            <div class="watch">No: the largest 3σ never comes down, and the table still says it points along the Sun line. But it now creeps up very slowly instead of climbing steadily as in step 1. Switch the plot to <b>Gyro bias error ± 3σ</b>: the bias 3σ has collapsed on all three axes, so only the gyro's random noise is left to drive the drift, which grows like √t instead of t.</div>
+          </li>
+          <li class="step" data-scen="magPolar" data-plot="sig">
+            <h4>A moving reference reveals everything</h4>
+            <p>Magnetometer only, in a polar orbit. The field direction turns as the spacecraft travels.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How long until all three principal 3σ values are small: seconds, about one orbit (95 minutes), or never?</span></p>
+          </li>
+          <li class="step" data-scen="magEq" data-plot="sig">
+            <h4>When the field does not turn</h4>
+            <p>Magnetometer only, now in an equatorial orbit with the dipole aligned to Earth's spin axis.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Does the field direction at the spacecraft move as it goes around the orbit? Which rotation will stay unknown?</span></p>
+          </li>
+          <li class="step" data-scen="two" data-plot="sig">
+            <h4>Two directions at once</h4>
+            <p>Sun sensor and magnetometer together.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How long until all three angles are known? What should happen in Earth's shadow, when the Sun sensor goes blind?</span></p>
+          </li>
+          <li class="step" data-scen="nadir" data-plot="sig">
+            <h4>Yaw and the gyro bias <span class="tag">Going further</span></h4>
+            <p>Horizon sensor only, with the spacecraft pointing one face at Earth (nadir pointing).</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The nadir direction sweeps through the whole orbit plane every orbit. Will yaw (rotation about the axis pointing at Earth) end up as well known as roll and pitch?</span></p>
+          </li>
+          <li class="step" data-scen="sunHold" data-cfg='{"errFrame":"body"}' data-plot="att" data-speed="300">
+            <h4>A filter that fools itself <span class="tag">Going further</span></h4>
+            <p>Step 1 again, with the textbook form of the filter, which expresses the attitude error in body axes instead of inertial axes. Speed is set to 300×.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Rotation about the Sun line is still unobservable. Will this filter's 3σ about the Sun line still grow?</span></p>
+            <div class="watch">Watch NEES under Observability: an honest filter averages 3, and this one passes 100 within about two and a half hours (half a minute at 300×). On the plot, the true error runs out of its ±3σ band: the filter's 3σ about the Sun line stops growing, even shrinks, while the real error grows to tens of degrees. Each update is linearized about an estimate that jitters with the gyro noise, so the filter slowly gains information it does not have. Switch <b>Error axes</b> back to <b>Inertial</b> to compare.</div>
+          </li>
+        </ol>
+        <p>On your own: raise the dipole tilt in step 4, turn on <b>Sun sensor blind in Earth's shadow</b> in step 5, or command a 90° slew about <span class="sym">b̂</span><sub class="n">1</sub> in step 6 and watch yaw and the bias separate.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="1">
+          <p class="qq">A star tracker sees only one star, and measures its direction very precisely. What part of the attitude is still unknown?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Nothing. One precise direction fixes the attitude.</button>
+            <button class="btn opt" type="button">Rotation about the line of sight to the star.</button>
+            <button class="btn opt" type="button">Rotation about the two axes perpendicular to the line of sight.</button>
+            <button class="btn opt" type="button">All three angles, until the star moves.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The star stays at the same spot in the image however the tracker is rolled about its line of sight. That is why real star trackers use several stars at once: two or more directions fix all three angles.</p>
+        </div>
+        <div class="quiz" data-ans="1">
+          <p class="qq">Sun sensor only, spacecraft spinning at 1 °/s. Compared with holding still, what happens to the uncertainty about the Sun line?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">It shrinks to the same level as the other two angles.</button>
+            <button class="btn opt" type="button">It still grows, but more slowly, because the gyro bias has become observable.</button>
+            <button class="btn opt" type="button">It grows faster, because spinning adds gyro noise.</button>
+            <button class="btn opt" type="button">Nothing changes.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>Rotation about the Sun line is still unobservable. But spinning sweeps the body-fixed gyro bias through different inertial directions, so the filter can estimate it. What is left is the gyro's white noise, which integrates to a random walk growing like √<span class="sym">t</span>, instead of a bias error growing like <span class="sym">t</span>.</p>
+        </div>
+        <div class="quiz" data-ans="2">
+          <p class="qq">Which of these setups eventually gives all three attitude angles from a single sensor?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">A Sun sensor on a spacecraft that slews 90° every few minutes.</button>
+            <button class="btn opt" type="button">A magnetometer in an equatorial orbit, with the dipole aligned to Earth's spin axis.</button>
+            <button class="btn opt" type="button">A magnetometer in a polar orbit.</button>
+            <button class="btn opt" type="button">None: one sensor can never give all three angles.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>What matters is that the reference direction moves in inertial space. In a polar orbit the field direction turns around twice per orbit, and the gyro links measurements taken at different times. The Sun stays fixed however the body slews, and an aligned dipole's field at the equator always points north.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Explain why one reference vector determines only two attitude angles, and identify the unobservable rotation.</li>
+            <li>Predict, from how the reference directions move in inertial space, whether the full attitude becomes observable, and distinguish this from the observability of the gyro bias.</li>
+            <li>Read the covariance (principal 3σ, error ellipsoid) and the consistency check (error against 3σ, NEES) as evidence for both.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“Turning the spacecraft lets any sensor see everything.”</b> Only motion of the reference in inertial space helps the angle. Turning the body helps the gyro bias (steps 1 and 2).</li>
+            <li><b>“A smaller σ means a better filter.”</b> Only if the filter is consistent. Step 7 shows a filter whose σ is smaller than its true error.</li>
+            <li><b>“A magnetometer always gives full attitude over an orbit.”</b> It depends on how much the field direction turns, which depends on the orbit and the field geometry (steps 3 and 4).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>In nadir pointing with a horizon sensor, why does the yaw 3σ settle near 3σ<sub>bias</sub> ÷ <span class="sym">n</span>, where <span class="sym">n</span> is the orbit rate?</summary>
+            <p>A spacecraft held at nadir turns about the orbit normal at rate <span class="sym">n</span>. A yaw error <span class="sym">ψ</span> tilts that commanded rotation, so the measured nadir drifts in roll at about <span class="sym">nψ</span>: exactly what a roll-gyro bias of <span class="sym">nψ</span> would do. The filter separates them only as well as it knows the bias, so <span class="sym">σ</span><sub class="n">ψ</sub> ≈ <span class="sym">σ</span><sub class="n">β</sub> / <span class="sym">n</span>. This is orbital gyrocompassing. A slew about the roll axis changes which body axis the bias projects onto and breaks the tie.</p></details>
+          <details><summary>Real spacecraft often carry a star tracker, Sun sensors and a magnetometer. What does each add, given this app?</summary>
+            <p>A star tracker sees several stars, so it gives full attitude on its own, very precisely, but it can be blinded by the Sun or Earth. Sun sensors are simple and robust, but give one direction and go blind in eclipse. A magnetometer works everywhere in low orbit, but is coarse and its direction depends on a field model. Two non-parallel directions at every instant make all three angles observable without relying on motion.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>The orbit and the magnetic field model are known exactly; sensors have no field-of-view limits, albedo or misalignment; noise is Gaussian and white; measurements arrive at 1 Hz.</p>
+          <h4>References</h4>
+          <p class="refs">F. L. Markley and J. L. Crassidis, <i>Fundamentals of Spacecraft Attitude Determination and Control</i>, Springer, 2014.<br>E. J. Lefferts, F. L. Markley and M. D. Shuster, “Kalman filtering for spacecraft attitude estimation,” <i>Journal of Guidance, Control, and Dynamics</i>, 5(5), 1982.<br>J. R. Wertz (ed.), <i>Spacecraft Attitude Determination and Control</i>, Reidel, 1978.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

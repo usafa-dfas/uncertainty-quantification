@@ -15,6 +15,7 @@ This is the private source repo. `tools/publish.sh` (run by hand, because GitHub
 - Root `index.html` is the menu, grouped by module. A live app is an `<a class="card">` linking to its folder; a planned app is a `<div class="card planned">` with a `Planned` badge. Finishing an app means converting its planned card (README.md, "Adding an app").
 - Each app lives in `<app-name>/index.html`. Folder names are given in `docs/PLAN.md`.
 - Debug handles: `window.__sva` (single-vector-attitude-explorer), `window.__gins` (gps-ins-heading-explorer), `window.__aonav` (angles-only-navigation-explorer), `window.__trn` (terrain-navigation-explorer), `window.__mass` (mass-properties-explorer). New apps add theirs here and in PLAN.md.
+- Lesson overviews are built from `tools/lesson/` (not published): see "Lesson overview" below.
 - Estimator validation scripts live in `tools/` (not published): `node tools/validate_gins.js` (E2), `node tools/validate_aonav.js` (E6), `node tools/validate_trn.js` (E9) and `node tools/validate_mass.js` (E8) run each app's Physics section, extracted from its HTML, against its PLAN.md checks.
 
 ## Running
@@ -33,6 +34,8 @@ python3 tools/check_app.py single-vector-attitude-explorer \
 
 If the CDNs are blocked (cloud containers often block jsDelivr), the script answers the Three.js URLs from a local copy: `npm pack three@0.147.0` into `tools/vendor/` and unpack it there (`tar xzf three-0.147.0.tgz -C tools/vendor`); `registry.npmjs.org` is usually reachable when jsDelivr is not. Google Fonts requests are aborted and the fallbacks are used, so a `Failed to load resource` error for fonts is expected. `tools/vendor/` is git-ignored.
 
+The script opens apps with `?overview=0`, so the lesson overview does not cover the screenshot; pass `--overview` to see the app as a visitor does. Apps start paused, so call `setPlaying(true)` or `advance(...)` in `--js` before expecting motion.
+
 Check every app in light and dark, at desktop (1600×950), laptop (1100×900) and phone (420×900) widths, and run each preset long enough for its teaching point to show.
 
 ## Adding an app
@@ -40,7 +43,8 @@ Check every app in light and dark, at desktop (1600×950), laptop (1100×900) an
 1. Read the app's section in `docs/PLAN.md`.
 2. **Build and verify the estimator first, before any UI.** Write the physics and filter as DOM-free functions, run them in Node or through the debug handle, and confirm the numbers in the plan's "Validation" list (which states collapse, which stay at their prior, the size of the steady-state σ, average NEES near the state dimension). Fix the math before styling anything.
 3. Create `<name>/index.html` following the shared template below.
-4. Convert the planned card in the root `index.html`, add the README row, and mark the app done in PLAN.md.
+4. Write its lesson overview (see "Lesson overview" below) and build it in with `python tools/lesson/build.py <name>`.
+5. Convert the planned card in the root `index.html`, add the README row, and mark the app done in PLAN.md.
 
 ## Shared app architecture
 
@@ -55,7 +59,21 @@ The apps follow one template. The JS sits in a single IIFE, split into `/* ==== 
 - **Render loop:** `frame()` via `requestAnimationFrame`: advance, update and render only visible 3D views, redraw the plot. Readouts update at about 10 Hz.
 - **Robustness:** each 3D view initializes in a try/catch; on failure a `.glfail` message appears and the plots and analysis still work. Guard 3D code with the view object or `HAS3D`. Respect `prefers-reduced-motion` (start paused) and coarse pointers; support fullscreen and keyboard shortcuts (space play/pause, r restart, n new random draw, f fit, 0 iso, v cycle views, plus app-specific keys listed in a Shortcuts popover).
 - **Number formatting:** shared helpers `fx`, `fs`, `sci`, `fg`, `fgs` use a true minus sign `−` and superscript exponents. Use them rather than `toFixed` in readouts. Error columns take their decimals from the 3σ beside them (`fpair`).
-- **Debug handle:** expose `window.__<short>` with at least `U`, the sim, `advance`, `rebuild`, `applyScenario`, `setPlaying`, the latest analysis and the regime text, so the app can be driven from Playwright.
+- **Debug handle:** expose `window.__<short>` with at least `U`, the sim, `advance`, `rebuild`, `applyScenario`, `setPlaying`, the latest analysis and the regime text, so the app can be driven from Playwright. The lesson build adds `openOverview`, `closeOverview`, `loadStep` and `lesson`.
+- **Starts paused.** `U.playing` starts `false` in every app. While paused at `t = 0`, a prompt over the 3D views says "Press Play to start" (with the current step's prediction question, if one was loaded), and the regime card says "Paused at t = 0" instead of classifying a filter that has not run.
+
+## Lesson overview
+
+Every app has a "Lesson overview" pop-up (a modal `<dialog id="ovw">`) that opens when the app loads, a **Lesson overview** button in the header and the **O** key to reopen it, and a **What is σ?** button in the plot toolbar (`<dialog id="sigd">`, the same in every app). Closing either leaves the simulation paused. A "Show this when the app opens" checkbox stores `uq-overview-hide:<id>` in localStorage; `?overview=0` skips it for one load.
+
+- **Sources** are in `tools/lesson/`: `<app-folder>.html` holds the app's overview dialog; `figs.py` draws the SVG figures (with `style="fill:var(--sun)"` and friends, so they follow the theme); `shell.css`, `shell.js` and `sigma.html` are shared. `python tools/lesson/build.py <app-folder>` (or `all`) writes them into the app between `<lesson:css>`, `<lesson:dialogs>` and `<lesson:js>` markers, so **edit the overview in `tools/lesson/`, never in the app**, and rebuild. A new app needs an entry in `APPS` in `build.py`.
+- **Two hand edits per app:** the "Try this" line in `updateReadouts` passes its scenario hint through `lessonWatch(...)`, and right after `const R = regime();` the card is overridden while `SIM.t === 0` (see the reference app).
+- **Sections** (each a `<section data-nav="…">`; the side menu is built from them): The question (the engineering problem, ending in a "The big idea" box) · The setup (system, sensors, filter, what is estimated, truth vs estimate) · The key idea (with a figure) · a section on what changes it · The math (2–4 numbered equations, each with a "where" list defining every symbol, written for a reader with Calc III, DiffEq, linear algebra and basic statistics) · On the screen (what each panel shows) · Try this · Check yourself · Key terms · For instructors.
+- **Try this** steps are `li.step` with `data-scen` (a `SCEN` name) and optional `data-cfg` (JSON merged into `U.cfg`), `data-plot` and `data-speed`; `.predict .q` holds the prediction question and an optional hidden `.watch` holds what to look for after Play (otherwise the scenario's own hint is used). The build adds a **Load this setup** button that applies the step, closes the overview, and leaves the run paused at `t = 0` with the question shown in the start prompt and in the "Try this" line. Check every claim a step or its `.watch` makes against the simulation before shipping it.
+- **Check yourself:** three multiple-choice `.quiz` blocks with `data-ans` (0-based index of the right option) and a hidden `.why` explanation.
+- **Key terms** are the rail's "New to this? Key terms" list, copied into the overview at boot: keep one list, in the rail. Every app defines σ and 3σ there.
+- **For instructors** is a closed `<details>`: learning objectives, misconceptions (tied to steps), discussion questions with folded answers, simplifications in the model, references.
+- Figures need to work at 600 px wide (the SVG viewBox) and still read at phone width; check the overview in light and dark at all three widths and in print (`Print` button, which prints only the overview).
 
 ## Estimation app conventions
 

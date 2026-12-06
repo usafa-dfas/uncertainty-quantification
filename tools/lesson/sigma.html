@@ -1,0 +1,26 @@
+<dialog class="sigd" id="sigd" aria-labelledby="sigTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Used in every app</div>
+      <div class="ovw-title" id="sigTitle">What is <span class="sym">σ</span>?</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-body">
+    <section>
+      <p><b><span class="sym">σ</span> (sigma) is a standard deviation: the typical size of a random error.</b> In these apps it is the filter's own estimate of how far off its estimate might be. It comes from the covariance matrix <span class="sym">P</span>: each diagonal element of <span class="sym">P</span> is a variance, <span class="sym">σ</span><sup>2</sup>, so <span class="sym">σ</span> is its square root, in the same units as the quantity.</p>
+      <figure class="fig">{{FIG_BELL}}
+        <figcaption>If errors follow a normal (Gaussian) distribution, the true error lies within ±1<span class="sym">σ</span> about 68% of the time, within ±2<span class="sym">σ</span> about 95%, and within ±3<span class="sym">σ</span> about 99.7%.</figcaption>
+      </figure>
+      <h4>Why the apps show 3<span class="sym">σ</span></h4>
+      <p>3<span class="sym">σ</span> works as a practical bound: for any one number, an error beyond ±3<span class="sym">σ</span> should happen only about once in 370 tries. On the history plots the shaded band is ±3<span class="sym">σ</span>, and the line inside it is the true error, which only a simulation knows; a real filter never sees it. In the tables, an error turns red when it falls outside ±3<span class="sym">σ</span>.</p>
+      <h4>How to read it</h4>
+      <ul>
+        <li><b><span class="sym">σ</span> shrinking:</b> the measurements are teaching the filter about that quantity.</li>
+        <li><b><span class="sym">σ</span> staying at its starting value, or growing:</b> nothing measured so far depends on it. That is an unobservable direction.</li>
+        <li><b>Occasional red:</b> expected, especially with many numbers on screen. <b>Red that persists</b> means the filter is overconfident: its <span class="sym">σ</span> is too small. NEES checks this; it should average the number of states.</li>
+        <li><b>In two or three dimensions</b> the 3<span class="sym">σ</span> region is an ellipse or an ellipsoid. It holds about 98.9% of the probability in 2D and 97.1% in 3D. Its longest axis is the direction known worst.</li>
+      </ul>
+    </section>
+  </div>
+</dialog>

@@ -38,6 +38,21 @@ Several apps share a core. Build the first app of each family carefully, then co
 
 Recommended order: E2, E3, E4, E5, E6, E9, E8, E7, E10, then C1 (it explains the ARW and RRW numbers every filter app uses), P1, P2, P3.
 
+## Learning aids for newcomers
+
+Faculty and students new to the subject should get to the big picture quickly. Four pieces, built in phases (see CLAUDE.md, "Lesson overview", for how the overview is built):
+
+| Phase | Piece | Status |
+|---|---|---|
+| 1 | Shared shell: Lesson overview pop-up (opens at load, header button, **O**), apps start paused with a "Press Play" prompt, **What is σ?** pop-up, Load buttons for Try-this steps, predict-then-run prompts, check-your-understanding questions, print. Pilot content: E1. | Done (E1) |
+| 2 | Common concepts page, `concepts/`, with section anchors the overviews and the σ pop-up link to. | Planned |
+| 3 | Overviews for E2, E6, E8 and E9, following the E1 pilot. | Planned |
+| 4 | "How to use these apps" page, `guide/` (annotated screenshot of the layout, shared controls, a first-five-minutes recipe), and a "Start here" row at the top of the menu linking it, the concepts page and a suggested order (E1 → E8 → E2 → E6 → E9). | Planned |
+
+**Common concepts page (phase 2).** What gets in: a concept used in at least two apps that students need in order to read the screens. Each section: a one-sentence intuition, a figure, at most one or two equations with every symbol defined, and an "In the apps" line. Sections: (1) uncertainty as a distribution: mean, σ, the normal curve, 68/95/99.7 (interactive: samples filling a histogram); (2) covariance and correlation: P, error ellipses and ellipsoids, probability inside 3σ in 1D, 2D and 3D (interactive: correlation slider); (3) eigenvalues of P: principal axes and σ, the weak direction, log-scale σ plots; (4) combining information: prior and measurement as a weighted average, information 1/σ² adds (interactive: two normal curves fuse); (5) the Kalman filter loop: predict (Φ, Q grows P), update (H, R, gain K), the EKF in a paragraph; (6) observability: what measurements can and cannot see, unobservable directions stay at their prior, why maneuvers help; (7) truth, estimate and error, and consistency: error against 3σ, NEES ≈ number of states, overconfident vs conservative; (8) noise models: white noise, random walk, bias, ARW and RRW and their units; (9) Monte Carlo and random draws; plus a notation table (x̂, P, σ, Φ, Q, H, R, K, NEES). Left out on purpose: the Kalman filter derivation, UKF and particle filters, quaternion algebra (in the attitude overviews), orbital mechanics, chi-square testing in depth (E10), Allan variance (C1), least squares (E7).
+
+**Per-app overview checklist.** The question and the big idea; the setup with a schematic; the key idea with a figure; what changes it; 2–4 equations with every symbol defined; what each panel shows; 3–5 Try-this steps (plus optional "Going further" steps), each with a predict question and a Load button, every claim checked against the simulation; three check-your-understanding questions; key terms including σ and 3σ; a closed "For instructors" section (objectives, misconceptions, discussion questions with answers, simplifications, references).
+
 ## Spec template
 
 Every app section below uses the same headings:
@@ -48,6 +63,7 @@ Every app section below uses the same headings:
 - **Why observability changes.** The mechanism, with the key equation.
 - **Estimator.** States, error definition, process and measurement models, numerics.
 - **Scenarios.** Presets with a "Try this" hint each.
+- **Lesson overview.** The big idea, the key figure, and the order of Try-this steps with their predict questions (see "Learning aids for newcomers").
 - **Controls.** Live and Restart groups.
 - **Views and plots.**
 - **"What is happening" logic.** Regimes to detect and how.
@@ -69,6 +85,7 @@ Built and published. Key results worth reusing in lectures and in later apps:
 - Nadir pointing with a horizon sensor: yaw is tied to the roll-gyro bias (orbital gyrocompassing). Yaw 3σ settles near 3σ_bias ÷ n.
 - The standard body-frame MEKF becomes overconfident when a direction is unobservable (NEES ≈ 28 after 2.5 h in the Sun-only case at the app's default gyro noise). Expressing the attitude error in inertial axes fixes it. The app keeps both behind a toggle.
 - Simplifications: magnetic field model and orbit known exactly, no sensor field-of-view limits, 1 Hz updates.
+- Lesson overview (pilot for all apps): seven Try-this steps (inertial hold, spinning, polar and equatorial magnetometer, two vectors, then nadir yaw and the body-frame MEKF as "Going further"). Checked: Sun hold, largest 3σ 15.8° → 33.5° over the first hour while the other two settle near 0.05°; spinning, largest 3σ 15.00° → 15.01° over an hour with the bias 3σ down to 0.8 °/h; body-frame MEKF, NEES 156 at 2.5 h with an 81° true error against a 19° 3σ.
 
 Possible follow-ups: field-of-view limits and Sun sensor albedo error; magnetic model error as a consider parameter; star tracker as a fourth sensor; QUEST/TRIAD comparison for the two-vector case.
 
