@@ -85,7 +85,7 @@ const fmtT = (t) => (isFinite(t) ? `${t.toFixed(0)} s (${(t / T).toFixed(2)} orb
   const r1 = mc({ script: [burn(tb, 'radial', 0.1)] }, 20, [tb + 0.25 * T, tb + 0.5 * T], (S, a) => a.relRange);
   check('Radial 0.1 m/s burn from V-bar: time until range 3σ < 5% (median of 20)', 'a fraction of an orbit', `${fmtT(rad)}; 1σ at ¼ and ½ orbit: ${r1.map(pct).join(', ')}`, rad < 0.5 * T);
   const al = timeTo({ script: [burn(tb, 'along', 0.1)] }, tb, 0.05);
-  check('Along-track 0.1 m/s burn from V-bar: same', 'slower than radial?', fmtT(al), isFinite(al));
+  check('In-track 0.1 m/s burn from V-bar: same', 'slower than radial?', fmtT(al), isFinite(al));
   const cr = timeTo({ script: [burn(tb, 'cross', 0.1)] }, tb, 0.05);
   check('Cross-track 0.1 m/s burn from V-bar: same', 'observable', fmtT(cr), isFinite(cr));
   const los = timeTo({ geom: 'football', script: [burn(tb, 'los', 0.1)] }, tb, 0.10), radF = timeTo({ geom: 'football', script: [burn(tb, 'radial', 0.1)] }, tb, 0.10);

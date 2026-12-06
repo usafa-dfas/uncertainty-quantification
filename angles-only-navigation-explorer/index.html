@@ -294,11 +294,11 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
             <dt><kbd>R</kbd></dt><dd>Restart from <span class="sym">t</span> = 0</dd>
             <dt><kbd>N</kbd></dt><dd>New random draw</dd>
             <dt><kbd>B</kbd></dt><dd>Fire the burn set in Maneuver</dd>
-            <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Burn direction: radial, along-track, cross-track, along the LOS</dd>
+            <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Burn direction: radial, in-track, cross-track, along the LOS</dd>
             <dt><kbd>C</kbd></dt><dd>Camera on or off</dd>
-            <dt><kbd>F</kbd></dt><dd>Fit the LVLH view</dd>
-            <dt><kbd>0</kbd></dt><dd>Plane view (radial up, along-track left)</dd>
-            <dt><kbd>V</kbd></dt><dd>Both views, LVLH, or camera</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the RIC view</dd>
+            <dt><kbd>0</kbd></dt><dd>Plane view (radial up, in-track left)</dd>
+            <dt><kbd>V</kbd></dt><dd>Both views, RIC, or camera</dd>
             <dt>Mouse</dt><dd>Drag rotate, right-drag or Shift-drag pan, scroll zoom</dd>
           </dl>
         </div>
@@ -316,7 +316,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <button class="btn" type="button" data-scen="vbar">V-bar hold<small>No maneuver: range stuck</small></button>
         <button class="btn" type="button" data-scen="football">Football orbit<small>Bearings sweep, range still stuck</small></button>
         <button class="btn" type="button" data-scen="radial">Radial burn<small>0.1 m/s from V-bar</small></button>
-        <button class="btn" type="button" data-scen="along">Along-track burn<small>0.1 m/s from V-bar</small></button>
+        <button class="btn" type="button" data-scen="along">In-track burn<small>0.1 m/s from V-bar</small></button>
         <button class="btn" type="button" data-scen="los">Burn along the LOS<small>From the football</small></button>
         <button class="btn" type="button" data-scen="cross">Cross-track burn<small>0.1 m/s out of plane</small></button>
         <button class="btn" type="button" data-scen="small">Small burn<small>0.02 m/s: Δv error dominates</small></button>
@@ -330,16 +330,16 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <h2>Maneuver <span class="live on" title="Burns fire immediately, without a restart">Live</span></h2>
       <div class="dir-grid" id="dirGrid">
         <button class="btn" type="button" data-dir="radial" title="+R, away from Earth (1)">+Radial</button>
-        <button class="btn" type="button" data-dir="along" title="+A, along the velocity (2)">+Along</button>
+        <button class="btn" type="button" data-dir="along" title="+I, in-track, along the velocity (2)">+In-track</button>
         <button class="btn" type="button" data-dir="cross" title="+C, along the orbit normal (3)">+Cross</button>
         <button class="btn" type="button" data-dir="-radial">−Radial</button>
-        <button class="btn" type="button" data-dir="-along">−Along</button>
+        <button class="btn" type="button" data-dir="-along">−In-track</button>
         <button class="btn" type="button" data-dir="los" title="Toward the target along the estimated LOS (4)">Along LOS</button>
       </div>
       <div class="slider"><label class="tag" for="mgR">|Δv|, m/s</label><input type="range" id="mgR" min="-1.7" max="0" step="0.01" aria-label="Burn magnitude slider"><input type="number" id="mgN" min="0.005" max="2" step="any" aria-label="Burn magnitude, m/s"></div>
       <div class="row"><button class="btn fire" type="button" id="fireBtn" title="Fire (B)">Fire burn</button><span class="note" id="fireNote"></span></div>
       <label class="check" style="--c:var(--c2)"><input type="checkbox" id="onCam"> Camera on</label>
-      <p class="note">An impulsive burn in LVLH axes (R radial, A along-track, C cross-track). The filter knows the commanded Δv; the truth gets it with the execution error set below.</p>
+      <p class="note">An impulsive burn in RIC axes (R radial, I in-track, C cross-track). The filter knows the commanded Δv; the truth gets it with the execution error set below.</p>
     </section>
 
     <section class="group">
@@ -382,27 +382,27 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   <main class="stage">
     <div class="views" id="views" data-layout="both">
       <div class="viewport" id="vpL">
-        <canvas class="gl" id="glL" aria-label="3D view of the relative trajectories in the target's LVLH frame"></canvas>
+        <canvas class="gl" id="glL" aria-label="3D view of the relative trajectories in the target's RIC frame"></canvas>
         <div class="labels" id="labelsL"></div>
-        <div class="overlay vtitle">LVLH · km</div>
-        <div class="overlay legend" role="group" aria-label="Show or hide in the LVLH view">
+        <div class="overlay vtitle">RIC · km</div>
+        <div class="overlay legend" role="group" aria-label="Show or hide in the RIC view">
           <button class="chip" type="button" data-lshow="truth" style="--sw:var(--ink)" aria-pressed="true"><span class="sw"></span>True path</button>
           <button class="chip" type="button" data-lshow="est" style="--sw:var(--est)" aria-pressed="true"><span class="sw"></span>Estimate, 3σ ellipsoid</button>
           <button class="chip" type="button" data-lshow="ghost" style="--sw:var(--ghost)" aria-pressed="true"><span class="sw"></span>Ghosts ×0.5 … ×2</button>
           <button class="chip" type="button" data-lshow="los" style="--sw:var(--los)" aria-pressed="true"><span class="sw"></span>Line of sight</button>
         </div>
         <div class="overlay viewbar">
-          <div class="seg" role="group" aria-label="LVLH view direction">
-            <button class="btn" type="button" data-lview="plane" title="Look down the orbit normal: radial up, along-track left (0)">Plane</button>
+          <div class="seg" role="group" aria-label="RIC view direction">
+            <button class="btn" type="button" data-lview="plane" title="Look down the orbit normal: radial up, in-track left (0)">Plane</button>
             <button class="btn" type="button" data-lview="iso" title="Isometric">Iso</button>
           </div>
           <button class="btn" type="button" id="fitL">Fit</button>
         </div>
-        <div class="overlay cap" id="capL">Target at the origin. Ghosts started as 0.5, 0.75, 1.5 and 2 × the true state and got the same Δv.</div>
+        <div class="overlay cap" id="capL">Target at the origin; the camera is on the chaser. Ghosts are imaginary chasers started at 0.5–2 × the true state, on the same line of sight.</div>
       </div>
       <div class="viewport" id="vpC">
         <canvas id="camv" aria-label="Camera view: bearings of the ghosts and measurements relative to the true line of sight"></canvas>
-        <div class="overlay vtitle">Camera · bearings vs the true LOS</div>
+        <div class="overlay vtitle">Chaser camera · bearings vs the true LOS</div>
         <div class="overlay pill" id="pill">—</div>
       </div>
     </div>
@@ -417,7 +417,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       </div>
       <div class="seg" role="group" aria-label="Views shown" id="layoutSeg">
         <button class="btn" type="button" data-layout="both">Both views</button>
-        <button class="btn" type="button" data-layout="lvlh">LVLH</button>
+        <button class="btn" type="button" data-layout="lvlh">RIC</button>
         <button class="btn" type="button" data-layout="cam">Camera</button>
       </div>
       <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span><span class="ecl" id="stateOut"></span></div>
@@ -453,10 +453,10 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <details class="terms">
         <summary>New to this? Key terms</summary>
         <dl>
-          <dt>LVLH</dt><dd>The target's local frame: R radial (away from Earth), A along-track (direction of flight), C cross-track (orbit normal). It turns once per orbit.</dd>
+          <dt>RIC frame</dt><dd>The target's local frame, centred on the target: R radial (away from Earth), I in-track (direction of flight), C cross-track (orbit normal). It turns once per orbit. The chaser, carrying the camera, moves through it.</dd>
           <dt>Clohessy–Wiltshire (CW)</dt><dd>The linearized equations of relative motion near a target in a circular orbit. Linear means any solution scaled by a constant is also a solution.</dd>
           <dt>Line of sight (LOS)</dt><dd>The direction from the chaser to the target: all the camera measures. Range along it is invisible to the camera.</dd>
-          <dt>Ghost trajectory</dt><dd>A trajectory that started as <span class="sym">k</span> times the true state. Under CW it gives exactly the true bearings, until a burn: the ghost gets the same Δv, which is not scaled by <span class="sym">k</span>.</dd>
+          <dt>Ghost trajectory</dt><dd>An imaginary chaser that started at <span class="sym">k</span> times the real chaser's position and velocity (<span class="sym">k</span> = 0.5, 0.75, 1.5, 2). It sits on the same line from the target, so a camera on it would see the target in exactly the same direction. Under CW it stays on that line, which is why bearings cannot tell the ghosts from the truth. A burn gives every ghost the same Δv, not <span class="sym">k</span> × Δv, so they leave the line and their bearings stop matching the measurements.</dd>
           <dt>V-bar, football</dt><dd>V-bar hold: parked on the target's orbit, behind it. Football: a drift-free 2:1 ellipse around the target, one loop per orbit.</dd>
           <dt>Execution error</dt><dd>How far the delivered Δv differs from the commanded one. After a burn, range is known about as well as |Δv| is.</dd>
           <dt>Inverse-range coordinates</dt><dd>The filter's state: two bearing angles, <span class="sym">v</span>/<span class="sym">ρ</span> and 1/<span class="sym">ρ</span>. The unknown scale is then one state, separate from the rest. A Cartesian filter mixes it in and can fool itself.</dd>
@@ -466,12 +466,17 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     </section>
 
     <section class="group">
+      <h2>What the ghosts are</h2>
+      <p class="note">The camera rides on the chaser and measures only the direction to the target, at the centre of the RIC frame. A ghost is an imaginary chaser started at 0.5, 0.75, 1.5 or 2 times the real chaser's position and velocity. It sits on the same line of sight, closer or farther, so its camera would report the same bearing. Under linear (CW) motion it stays on that line forever: range is unobservable. A burn gives each ghost the same Δv, not a scaled one, so the ghosts drift off the line. Once their bearings differ from the measured ones, the camera has ruled them out, and range is known.</p>
+    </section>
+
+    <section class="group">
       <h2>Range knowledge</h2>
       <dl class="kv" id="kvRange"></dl>
     </section>
 
     <section class="group">
-      <h2>Relative state <span class="unit">LVLH</span></h2>
+      <h2>Relative state <span class="unit">RIC</span></h2>
       <table class="tab" id="tabState">
         <thead><tr><th>Axis</th><th><span class="nc">r</span> 3σ, m</th><th>Err</th><th><span class="nc">v</span> 3σ, mm/s</th><th>Err</th></tr></thead>
         <tbody></tbody>
@@ -518,7 +523,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
 'use strict';
 /* =========================================================
    Physics: relative orbital motion, camera bearings, impulsive Δv, 6-state EKF, ghost trajectories
-   Frame: LVLH of the target in a circular orbit. x radial (up), y along-track, z cross-track
+   Frame: RIC of the target in a circular orbit. x radial (up), y in-track, z cross-track
    (orbit normal), so the frame turns at ω = n ẑ. State x = [r; v] of the chaser relative to the
    target, metres and m/s. Camera LOS ℓ = −r/‖r‖ (chaser → target).
    Linear truth: Clohessy–Wiltshire with exact Φ. Nonlinear truth: exact two-body relative motion
@@ -606,7 +611,7 @@ function cwPhi(n, t) {
   set(3, 3, c); set(3, 4, 2 * s); set(4, 3, -2 * s); set(4, 4, 4 * c - 3); set(5, 5, c);
   return P;
 }
-/* exact relative acceleration in the rotating LVLH frame of a circular target at radius a */
+/* exact relative acceleration in the rotating RIC frame of a circular target at radius a */
 function relAccel(r, v, n, a) {
   const R = [a + r[0], r[1], r[2]], Rn = nrm(R), k = MU / (Rn * Rn * Rn), k0 = MU / (a * a);
   // −2ω×v − ω×(ω×r) − μR/|R|³ + μ/a² x̂, with ω = n ẑ
@@ -728,7 +733,7 @@ function chol3(Q) {   // lower-triangular L with L Lᵀ = Q
   }
   return L;
 }
-/* direction keywords → LVLH unit vector (LOS uses the filter's current estimate, toward the target) */
+/* direction keywords → RIC unit vector (LOS uses the filter's current estimate, toward the target) */
 function burnDir(S, dir) {
   const D = { radial: [1, 0, 0], '-radial': [-1, 0, 0], along: [0, 1, 0], '-along': [0, -1, 0], cross: [0, 0, 1], '-cross': [0, 0, -1] };
   if (dir === 'los') return scl(unit(S.xh.slice(0, 3)), -1);
@@ -917,7 +922,7 @@ function hms(t) {
 }
 const pct = (x) => (isFinite(x) ? fg(100 * x, 2) + '%' : '—');
 const R2D = 180 / Math.PI;
-const DIR_NAME = { radial: '+R', '-radial': '−R', along: '+A', '-along': '−A', cross: '+C', '-cross': '−C', los: 'LOS', '-los': '−LOS', custom: 'Δv' };
+const DIR_NAME = { radial: '+R', '-radial': '−R', along: '+I', '-along': '−I', cross: '+C', '-cross': '−C', los: 'LOS', '-los': '−LOS', custom: 'Δv' };
 
 /* =========================================================
    State
@@ -941,7 +946,7 @@ const SCEN = {
   radial: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [B(600, 'radial', 0.1)], plot: 'rel',
     watch: 'At 10 min a 0.1 m/s radial burn fires. Within a minute the ghosts leave the centre of the camera view, and range 3σ falls to about 4%, set by how well the burn is known.' },
   along: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [B(600, 'along', 0.1)], plot: 'spr',
-    watch: 'From the V-bar, along-track is also along the LOS. At first the burn only moves the chaser along the ray, so the ghosts stay put; within a few minutes the orbital coupling bends the path and range collapses.' },
+    watch: 'From the V-bar, in-track is also along the LOS. At first the burn only moves the chaser along the ray, so the ghosts stay put; within a few minutes the orbital coupling bends the path and range collapses.' },
   los: { set: { geom: 'football', nonlinear: false, filter: 'msc' }, script: [B(600, 'los', 0.1)], plot: 'spr',
     watch: 'A burn straight along the LOS changes the chaser\'s motion along the ray first, which the camera cannot see. Compare plot (e) with Radial burn: information arrives minutes later, and the final range σ is a little worse.' },
   cross: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [B(600, 'cross', 0.1)], plot: 'rel',
@@ -1058,7 +1063,7 @@ function floorFrom(burns) {
 }
 
 /* =========================================================
-   3D LVLH scene (km). Scene axes = LVLH axes: x radial, y along-track, z cross-track.
+   3D RIC scene (km). Scene axes = RIC axes: x radial, y in-track, z cross-track.
    ========================================================= */
 let G_L = null;
 const HAS_T = !!(window.THREE && THREE.OrbitControls);
@@ -1096,7 +1101,7 @@ function makeArrow(scene, mat) {
   };
 }
 function lineGeo(n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return g; }
-function initLVLH() {
+function initRIC() {
   const V = makeView(el('glL'), 0.001, 1000);
   const { scene } = V;
   V.gridMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.7 });
@@ -1120,9 +1125,10 @@ function initLVLH() {
   V.ell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), V.ellMat); V.ell.renderOrder = 6; scene.add(V.ell);
   V.burnMat = new THREE.MeshPhongMaterial({ shininess: 40 }); V.burnArrows = [];
   V.labels = mkLabels(el('labelsL'), [
-    { id: 'R', html: 'R', c: 'var(--muted)' }, { id: 'A', html: 'A', c: 'var(--muted)' }, { id: 'C', html: 'C', c: 'var(--muted)' },
+    { id: 'R', html: 'R', c: 'var(--muted)' }, { id: 'A', html: 'I', c: 'var(--muted)' }, { id: 'C', html: 'C', c: 'var(--muted)' },
     { id: 'tgt', html: 'target', c: 'var(--muted)' },
-    { id: 'g0', html: '×0.5', c: 'var(--ghost)' }, { id: 'g3', html: '×2', c: 'var(--ghost)' },
+    { id: 'g0', html: 'ghost ×0.5', c: 'var(--ghost)' }, { id: 'g3', html: 'ghost ×2', c: 'var(--ghost)' },
+    { id: 'ch', html: 'chaser (camera)', c: 'var(--ink)' },
   ]);
   return V;
 }
@@ -1132,7 +1138,7 @@ function buildGrid(V, step) {
   V.grid.geometry.dispose(); V.grid.geometry = new THREE.BufferGeometry();
   V.grid.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); V.gridStep = step;
 }
-function updateLVLH() {
+function updateRIC() {
   const V = G_L, S = SIM, a = AN;
   const dist = V.cam.position.distanceTo(V.controls.target);
   const step = dist < 4 ? 0.1 : dist < 15 ? 0.5 : dist < 60 ? 2 : 10;
@@ -1154,12 +1160,12 @@ function updateLVLH() {
     if (mtx.determinant() < 0) mtx.scale(new THREE.Vector3(1, 1, -1));
     V.ell.quaternion.setFromRotationMatrix(mtx); V.ell.scale.set(s3[0], s3[1], s3[2]); V.ell.position.set(xe[0], xe[1], xe[2]);
   }
-  const lab = {};
+  const lab = { ch: U.lshow.truth ? [xt[0] + 4.5 * k, xt[1], xt[2]] : null };
   GHOST_K.forEach((gk, i) => {
     const g = scl(ghost(S, gk).slice(0, 3), 1e-3);
     V.gd[i].position.set(g[0], g[1], g[2]); V.gd[i].scale.setScalar(k * 0.6);
     V.gd[i].visible = V.ghosts[i].visible = U.lshow.ghost;
-    if (U.lshow.ghost && (i === 0 || i === 3)) lab['g' + i] = [g[0] + 2.2 * k, g[1], g[2]];
+    if (U.lshow.ghost && (i === 0 || i === 3)) lab['g' + i] = [g[0] - 4 * k, g[1], g[2]];
   });
   V.los.visible = U.lshow.los;
   if (U.lshow.los) { const far = scl(unit(xt), Math.max(2.3 * nrm(xt), 0.5)); const p = V.los.geometry.attributes.position; p.setXYZ(0, 0, 0, 0); p.setXYZ(1, far[0], far[1], far[2]); p.needsUpdate = true; V.los.computeLineDistances(); }
@@ -1190,7 +1196,7 @@ function fitL(dir) {
   const fov = V.cam.fov * DEG, asp = Math.min(1, V.cam.aspect), dist = r / Math.sin(Math.atan(Math.tan(fov / 2) * asp)) * 1.02;
   V.controls.target.set(c[0], c[1], c[2]);
   V.cam.position.set(c[0] + d[0] * dist, c[1] + d[1] * dist, c[2] + d[2] * dist);
-  V.cam.up.set(view === 'iso' ? 0 : 1, 0, view === 'iso' ? 1 : 0);   // plane view: radial up, along-track to the left
+  V.cam.up.set(view === 'iso' ? 0 : 1, 0, view === 'iso' ? 1 : 0);   // plane view: radial up, in-track to the left
   V.cam.lookAt(c[0], c[1], c[2]); V.controls.update();
 }
 function mkLabels(host, defs) {
@@ -1227,7 +1233,7 @@ function drawCam() {
   if (camCv.width !== Math.round(W * dpr) || camCv.height !== Math.round(H * dpr)) { camCv.width = Math.round(W * dpr); camCv.height = Math.round(H * dpr); }
   const c = cctx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.fillStyle = COL.view; c.fillRect(0, 0, W, H);
-  const cx = W / 2, cy = H / 2 + 18, Rm = Math.max(40, Math.min(W, H) / 2 - 58);
+  const cx = W / 2, cy = H / 2 + 26, Rm = Math.max(40, Math.min(W, H) / 2 - 66);
   const rad = (d) => Rm * Math.log10(1 + d) / Math.log10(1 + CAM_MAX);
   const P = (p) => { const d = Math.hypot(p[0], p[1]); if (d < 1e-12) return [cx, cy]; const r = rad(d); return [cx + r * p[0] / d, cy - r * p[1] / d]; };
   // rings
@@ -1262,8 +1268,9 @@ function drawCam() {
   c.fillStyle = COL.ink; c.beginPath(); c.arc(cx, cy, 3.2, 0, TAU); c.fill();
   // captions
   c.fillStyle = COL.muted; c.textAlign = 'left'; c.font = '12px "Barlow Semi Condensed", Arial, sans-serif';
-  c.fillText('Radius (log): angle from the true LOS, camera σ', 10, 40);
-  c.fillText('dots measurements · ◇ estimate · ● ghosts · green ring 3σ', 10, 55);
+  c.fillText('Centre: the bearing the real chaser camera sees', 10, 40);
+  c.fillText('● what a camera on each ghost would see · ◇ estimate · dots measurements', 10, 55);
+  c.fillText('Radius (log): angle from the centre, in camera σ · green ring 3σ', 10, 70);
 }
 
 /* =========================================================
@@ -1344,7 +1351,7 @@ function drawPlot() {
     const Y = (v) => t + (y1 - Math.log10(Math.max(v, 1e-12))) / (y1 - y0) * php;
     logAxis(ctx, Y, y0, y1, l, pw, pow10);
     ctx.textAlign = 'left'; ctx.fillStyle = COL.muted;
-    ctx.fillText(U.plot === 'rel' ? 'range 3σ / range, % (log)' : U.plot === 'eig' ? 'position σ on principal axes, m (log)' : 'bearing-history distance of the nearest ghost from the truth, √Σ(Δθ/σ)² (log)', 6, t - 12);
+    ctx.fillText(U.plot === 'rel' ? 'range 3σ / range, % (log)' : U.plot === 'eig' ? 'position σ on principal axes, m (log)' : 'nearest ghost: bearing-history distance √Σ(Δθ/σ)² (log)', 6, t - 12);
     clipTop();
     ctx.setLineDash([5, 4]);
     if (U.plot === 'rel') {
@@ -1361,7 +1368,7 @@ function drawPlot() {
     let lx = l + pw - 8;
     for (let k = series.length - 1; k >= 0; k--) { const s = series[k], w = ctx.measureText(s.lab).width; ctx.fillStyle = COL.ink; ctx.fillText(s.lab, lx, t - 11); ctx.fillStyle = s.c; ctx.fillRect(lx - w - 16, t - 12, 12, 3); lx -= w + 28; }
     ctx.fillStyle = COL.muted;
-    if (pw > 620) ctx.fillText(U.plot === 'rel' ? 'dashed: prior, and predicted floor 3σ_Δv∥/|Δv|' : U.plot === 'spr' ? 'green: 3, where the camera can rule a ghost out' : '', lx, t - 11);
+    if (pw > 760) ctx.fillText(U.plot === 'rel' ? 'dashed: prior, and predicted floor 3σ_Δv∥/|Δv|' : U.plot === 'spr' ? 'green: 3, where the camera can rule a ghost out' : '', lx, t - 11);
     if (hi >= 0) for (const s of series) lines.push({ c: s.c, s: `${s.lab} ${fg(s.a[hi] * s.k, 3)}${U.plot === 'rel' ? '%' : U.plot === 'eig' ? ' m' : 'σ'}` });
   } else {
     const spec = U.plot === 'err'
@@ -1520,7 +1527,7 @@ function updateReadouts() {
   ];
   el('kvRange').innerHTML = rows.map(([k, v, cl]) => `<dt>${k}</dt><dd class="${cl}">${v}</dd>`).join('');
   const Pc = a.Pc;
-  el('tabState').tBodies[0].innerHTML = ['R', 'A', 'C'].map((n, k) => {
+  el('tabState').tBodies[0].innerHTML = ['R', 'I', 'C'].map((n, k) => {
     const sp3 = 3 * Math.sqrt(Math.max(Pc[k * 7], 0)), ep = a.e[k], sv3 = 3e3 * Math.sqrt(Math.max(Pc[(k + 3) * 7], 0)), ev = 1e3 * a.e[k + 3];
     return `<tr class="r${k + 1}"><td>${n}</td><td>${fg(sp3, 3)}</td><td class="${Math.abs(ep) > sp3 ? 'hot' : ''}">${fpair(ep, sp3)}</td><td>${fg(sv3, 3)}</td><td class="${Math.abs(ev) > sv3 ? 'hot' : ''}">${fpair(ev, sv3)}</td></tr>`;
   }).join('');
@@ -1666,9 +1673,9 @@ document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && 
 HAS3D = HAS_T;
 if (!HAS3D) { const d = document.createElement('div'); d.className = 'glfail'; d.textContent = 'The 3D library did not load. Check the network connection and reload the page. The camera view, plots and analysis still work.'; el('vpL').appendChild(d); }
 if (HAS3D) {
-  try { G_L = initLVLH(); } catch (err) {
+  try { G_L = initRIC(); } catch (err) {
     const d = document.createElement('div'); d.className = 'glfail';
-    d.textContent = `The LVLH view could not start (${err && err.message ? err.message : 'WebGL unavailable'}). The camera view, plots and analysis still work.`;
+    d.textContent = `The RIC view could not start (${err && err.message ? err.message : 'WebGL unavailable'}). The camera view, plots and analysis still work.`;
     el('vpL').appendChild(d); G_L = null;
   }
 }
@@ -1695,7 +1702,7 @@ function frame(now) {
   const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   if (U.playing) advance(dtReal * Math.pow(10, U.speedLog));
   if (G_L && U.layout !== 'cam') {
-    updateLVLH();
+    updateRIC();
     G_L.light.position.copy(G_L.cam.position); G_L.light.target.position.copy(G_L.controls.target);
     G_L.controls.update(); G_L.renderer.render(G_L.scene, G_L.cam);
   }
