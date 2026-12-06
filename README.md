@@ -29,6 +29,7 @@ Planned apps appear on the menu as dashed cards. See `docs/PLAN.md`.
 
 | Folder | Page |
 |---|---|
+| `guide/` | How to use these apps, the other "Start here" page: an annotated screenshot of the reference app (13 numbered parts), a first-five-minutes recipe, the shared controls and shortcuts, tips and notes for instructors. Generated from `tools/lesson/guide.html` by `python tools/lesson/build.py guide`; its screenshots and marker positions come from `python tools/lesson/shoot_guide.py` |
 | `concepts/` | Common concepts, the "Start here" background page: σ, covariance, principal axes, combining information, the Kalman filter, observability, consistency and NEES, noise models, Monte Carlo, notation. Generated from `tools/lesson/concepts.html` by `python tools/lesson/build.py concepts`; edit the source, not the page |
 
 ## Adding an app
