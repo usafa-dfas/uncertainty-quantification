@@ -387,7 +387,8 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <div class="overlay vtitle">RIC · km</div>
         <div class="overlay legend" role="group" aria-label="Show or hide in the RIC view">
           <button class="chip" type="button" data-lshow="truth" style="--sw:var(--ink)" aria-pressed="true"><span class="sw"></span>True path</button>
-          <button class="chip" type="button" data-lshow="est" style="--sw:var(--est)" aria-pressed="true"><span class="sw"></span>Estimate, 3σ ellipsoid</button>
+          <button class="chip" type="button" data-lshow="est" style="--sw:var(--est)" aria-pressed="true"><span class="sw"></span>Estimated chaser</button>
+          <button class="chip" type="button" data-lshow="ell" style="--sw:var(--cov)" aria-pressed="true"><span class="sw"></span>3σ ellipsoid</button>
           <button class="chip" type="button" data-lshow="ghost" style="--sw:var(--ghost)" aria-pressed="true"><span class="sw"></span>Ghosts ×0.5 … ×2</button>
           <button class="chip" type="button" data-lshow="los" style="--sw:var(--los)" aria-pressed="true"><span class="sw"></span>Line of sight</button>
         </div>
@@ -468,6 +469,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>What the ghosts are</h2>
       <p class="note">The camera rides on the chaser and measures only the direction to the target, at the centre of the RIC frame. A ghost is an imaginary chaser started at 0.5, 0.75, 1.5 or 2 times the real chaser's position and velocity. It sits on the same line of sight, closer or farther, so its camera would report the same bearing. Under linear (CW) motion it stays on that line forever: range is unobservable. A burn gives each ghost the same Δv, not a scaled one, so the ghosts drift off the line. Once their bearings differ from the measured ones, the camera has ruled them out, and range is known.</p>
+      <p class="note">The red-pink <b>3σ ellipsoid</b> around the purple estimate is where the filter thinks the chaser could be (the true chaser should lie inside it about 97% of the time). Before a burn it is a long, thin needle along the line of sight: the camera pins the chaser to under a metre across the LOS, but range is uncertain by tens of percent along it. After a burn the needle shrinks onto the chaser as range becomes known.</p>
     </section>
 
     <section class="group">
@@ -935,7 +937,7 @@ const U = {
   cfg: JSON.parse(JSON.stringify(DEFAULTS)),
   playing: !reduceMotion, speedLog: 1.7, layout: 'both', plot: 'rel', scen: 'vbar',
   dir: 'radial', mag: 0.1, camOn: true,
-  lshow: { truth: true, est: true, ghost: true, los: true },
+  lshow: { truth: true, est: true, ell: true, ghost: true, los: true },
 };
 const B = (t, dir, mag) => ({ t, burn: { dir, mag } });
 const SCEN = {
@@ -1151,10 +1153,10 @@ function updateRIC() {
   const xt = scl(S.x.slice(0, 3), 1e-3), xe = scl(S.xh.slice(0, 3), 1e-3);
   V.truth.visible = V.ch.visible = U.lshow.truth;
   V.ch.position.set(xt[0], xt[1], xt[2]); V.ch.scale.setScalar(k);
-  V.est.visible = V.eh.visible = V.ell.visible = U.lshow.est;
+  V.est.visible = V.eh.visible = U.lshow.est; V.ell.visible = U.lshow.ell;
   V.eh.position.set(xe[0], xe[1], xe[2]); V.eh.scale.setScalar(k * 0.8);
   // 3σ position ellipsoid from the Cartesian covariance (km)
-  if (U.lshow.est) {
+  if (U.lshow.ell) {
     const ev = a.eg.vec, s3 = a.sigP.map((s) => Math.max(3 * s * 1e-3, k * 0.3));
     mtx.set(ev[0][0], ev[1][0], ev[2][0], 0, ev[0][1], ev[1][1], ev[2][1], 0, ev[0][2], ev[1][2], ev[2][2], 0, 0, 0, 0, 1);
     if (mtx.determinant() < 0) mtx.scale(new THREE.Vector3(1, 1, -1));
