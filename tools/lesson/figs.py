@@ -453,3 +453,72 @@ def fig_e2_key():
 
 
 FIGS.update({'E2_SETUP': fig_e2_setup, 'E2_KEY': fig_e2_key})
+
+
+# ================================================================ E6: angles-only navigation
+def _sat(cx, cy, s=1.0):
+    return (f'<rect x="{f(cx - 9 * s)}" y="{f(cy - 9 * s)}" width="{f(18 * s)}" height="{f(18 * s)}" rx="2" style="fill:var(--hull);stroke:var(--hull-edge)" stroke-width="1.2"/>'
+            f'<rect x="{f(cx - 34 * s)}" y="{f(cy - 4 * s)}" width="{f(24 * s)}" height="{f(8 * s)}" style="fill:var(--hull-edge)" opacity=".7"/>'
+            f'<rect x="{f(cx + 10 * s)}" y="{f(cy - 4 * s)}" width="{f(24 * s)}" height="{f(8 * s)}" style="fill:var(--hull-edge)" opacity=".7"/>')
+
+
+def fig_e6_setup():
+    o = []
+    o.append('<path d="M0,246 Q300,218 600,246 V256 H0 Z" style="fill:var(--ground);stroke:var(--grid)" stroke-width="1.2"/>')
+    o.append(text(20, 252, 'Earth', 'ts', 'start', ' style="fill:var(--muted)"'))
+    tx, ty = 400, 100
+    o.append(_sat(tx, ty, 1.2))
+    o.append(text(tx + 44, ty + 5, 'target', 'tb', 'start'))
+    o.append(arrow(tx, ty, tx, ty - 66, 'var(--c1)', 1.8, 8)); o.append(text(tx + 6, ty - 60, 'R (radial, up)', 'ts', 'start', ' style="fill:var(--c1)"'))
+    o.append(arrow(tx, ty, tx - 74, ty, 'var(--c2)', 1.8, 8)); o.append(text(tx - 78, ty - 8, 'I (in-track)', 'ts', 'end', ' style="fill:var(--c2)"'))
+    o.append(f'<circle cx="{tx}" cy="{ty}" r="5" style="fill:none;stroke:var(--c3)" stroke-width="1.6"/><circle cx="{tx}" cy="{ty}" r="1.6" style="fill:var(--c3)"/>')
+    o.append(text(tx + 10, ty + 34, 'C (out of page)', 'ts', 'start', ' style="fill:var(--c3)"'))
+    cx, cy = 130, 190
+    o.append(_sat(cx, cy, 0.9))
+    o.append(text(cx, cy + 30, 'chaser with camera', 'tb', 'middle'))
+    o.append(f'<line x1="{cx + 12}" y1="{cy - 4}" x2="{tx - 14}" y2="{ty + 5}" style="stroke:var(--los)" stroke-width="2" stroke-dasharray="6 4"/>')
+    o.append(text(214, 136, 'line of sight: measured', 'ts', 'middle', ' style="fill:var(--los)"'))
+    o.append(text(300, 182, 'range ρ: not measured', 'ts', 'middle', ' style="fill:var(--cov)"'))
+    o.append(text(584, 40, 'target frame (RIC)', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(584, 58, 'turns once per orbit', 'ts', 'end', ' style="fill:var(--muted)"'))
+    return svg(600, 256, ''.join(o), 'A chaser spacecraft with a camera a few kilometers from a target: the camera measures the direction of the line of sight, not the range. Axes R radial, I in-track and C cross-track are centred on the target')
+
+
+def fig_e6_key():
+    o = []
+    th = math.radians(205)
+    o.append(text(150, 22, 'No burn: every ghost shares the bearings', 'tb', 'middle'))
+    tx, ty = 150, 124
+    ks = ((0.6, 'var(--ghost)', '×0.6'), (1.0, 'var(--ink)', 'truth'), (1.45, 'var(--ghost)', '×1.45'))
+    for k, col, lab in ks:
+        dash = '' if k == 1 else ' stroke-dasharray="5 4"'
+        o.append(f'<ellipse cx="{tx}" cy="{ty}" rx="{f(90 * k)}" ry="{f(45 * k)}" style="fill:none;stroke:{col}" stroke-width="{1.8 if k == 1 else 1.2}"{dash}/>')
+    pts = [(tx + 90 * k * math.cos(th), ty - 45 * k * math.sin(th)) for k, _, _ in ks]
+    o.append(f'<line x1="{tx}" y1="{ty}" x2="{f(pts[-1][0] - 20)}" y2="{f(pts[-1][1] + 20 * (pts[-1][1] - ty) / (pts[-1][0] - tx))}" style="stroke:var(--los)" stroke-width="1.6"/>')
+    for (x, y), (k, col, lab) in zip(pts, ks):
+        o.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="5" style="fill:{col}"/>')
+        o.append(text(x - 2, y + 20, lab, 'ts', 'middle', f' style="fill:{col}"'))
+    o.append(_sat(tx, ty, 0.6))
+    o.append(text(150, 214, 'Scaled copies of the orbit sit on the same ray:', 'ts', 'middle'))
+    o.append(text(150, 232, 'the camera sees the target in the same direction.', 'ts', 'middle', ' style="fill:var(--cov)"'))
+    # (b) a burn adds the same Δv to every ghost
+    o.append(text(450, 22, 'A burn: the ghosts leave the line', 'tb', 'middle'))
+    tx, ty = 540, 120
+    o.append(_sat(tx, ty, 0.6))
+    base = [(tx - 90 * k, ty + 34 * k) for k in (0.6, 1.0, 1.45)]
+    d = (18, -62)
+    for (x, y), (k, col, lab) in zip(base, ks):
+        o.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="4" style="fill:{col}" opacity=".35"/>')
+        nx, ny = x + d[0], y + d[1]
+        o.append(arrow(x, y, nx, ny, 'var(--burn)', 1.8, 8))
+        o.append(f'<circle cx="{f(nx)}" cy="{f(ny)}" r="5" style="fill:{col}"/>')
+        o.append(f'<line x1="{tx}" y1="{ty}" x2="{f(nx)}" y2="{f(ny)}" style="stroke:{col}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".8"/>')
+    o.append(f'<line x1="{tx}" y1="{ty}" x2="{f(base[-1][0] - 14)}" y2="{f(base[-1][1] + 5)}" style="stroke:var(--los)" stroke-width="1.2" opacity=".45"/>')
+    o.append(text(350, 186, 'same Δv for all', 'ts', 'start', ' style="fill:var(--burn)"'))
+    o.append(text(450, 214, 'The same push moves each copy differently relative', 'ts', 'middle'))
+    o.append(text(450, 232, 'to its range, so the bearings now disagree.', 'ts', 'middle', ' style="fill:var(--good)"'))
+    o.append('<line x1="300" y1="34" x2="300" y2="236" style="stroke:var(--rule)"/>')
+    return svg(600, 244, ''.join(o), 'Left: a chaser on a football orbit around the target, and copies of that orbit scaled by 0.6 and 1.45; all three chasers lie on one ray from the target, so their bearings match. Right: after the same burn on each, the three points no longer line up')
+
+
+FIGS.update({'E6_SETUP': fig_e6_setup, 'E6_KEY': fig_e6_key})

@@ -1,0 +1,205 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Angles-Only Navigation Explorer</div>
+      <div class="ovw-sub">A camera tells a chaser spacecraft which way the target is, never how far. When can it work out the range anyway? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>Rendezvous, inspection and debris removal all need a chaser spacecraft to navigate relative to a target. A camera is the cheapest, lightest and most robust sensor for it: it works at long range and needs nothing from the target. But a camera measures only a <b>direction</b>, the bearing to the target. It cannot measure how far away the target is.</p>
+        <p>This app asks: <b>can a sequence of bearings, combined with knowledge of orbital motion, reveal the range? And if not, what does?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>Near a target in a circular orbit, relative motion obeys linear equations, so any trajectory scaled by a constant is also a valid trajectory, and it produces exactly the same bearings. However long you watch, range is <b>unobservable</b>. A known maneuver is not scaled along with the trajectory, so it breaks the tie, and the range is then known about as well as the maneuver is.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_E6_SETUP}}
+          <figcaption>The target is in a 500 km circular orbit; the chaser starts about 2 km away. The camera measures the line of sight once per second to 0.01° (1σ).</figcaption>
+        </figure>
+        <p>Positions are described in the target's own frame, <b>RIC</b>: R radial (away from Earth), I in-track (the direction of flight) and C cross-track. This frame turns once per orbit, about every 95 minutes. In it, the chaser's motion follows the <b>Clohessy–Wiltshire (CW) equations</b>, linear differential equations valid when the two spacecraft are close together. Two common geometries: parked on the <b>V-bar</b> (on the target's orbit, behind it, where it stays put), and a <b>football</b> orbit, a drift-free 2:1 ellipse around the target, one loop per orbit.</p>
+        <p>An <b>extended Kalman filter</b> estimates six numbers: the chaser's position and velocity relative to the target. It starts with range known only to 20% (1σ) and learns from the bearings and from any burns it commands. Burns are never perfect: each has a small <b>execution error</b> (1% of its size, 0.5° in direction and 1 mm/s per axis).</p>
+        <p>The filter's covariance gives a 3<span class="sym">σ</span> for each quantity, a bound the true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the true range and shows the real error beside the filter's 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: ghosts that look the same</h3>
+        <figure class="fig">{{FIG_E6_KEY}}
+          <figcaption>The app draws these ghosts: imaginary chasers started at 0.5, 0.75, 1.5 and 2 times the true position and velocity.</figcaption>
+        </figure>
+        <p>Take the true trajectory and scale it by any factor, say twice as far at every instant, with twice the velocity. Because the CW equations are linear, the scaled trajectory also satisfies them. At every moment it lies on the same line from the target as the truth, so a camera on it would see the target in exactly the same direction. These <b>ghost trajectories</b> fit every bearing ever measured. The bearings can say what shape the motion has, never its size.</p>
+        <p>This holds even when the line of sight swings all the way around the target, as on a football orbit: rich bearings are not enough. A <b>burn</b> is different. It adds the same velocity change Δv to the chaser whatever its range, not Δv scaled by <span class="sym">k</span>. After the burn, the ghosts drift off the line and their bearings stop matching the measurements; the filter can rule them out.</p>
+        <p>The burn's own error then sets the limit. A burn 1% larger than commanded looks exactly like the commanded burn at a range 1% shorter, so range ends up known about as well as the burn is.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. Relative motion (Clohessy–Wiltshire)</span>
+          <div class="deq"><i>ẍ</i> − 2<i>n ẏ</i> − 3<i>n</i><sup>2</sup><i>x</i> = 0, &ensp; <i>ÿ</i> + 2<i>n ẋ</i> = 0, &ensp; <i>z̈</i> + <i>n</i><sup>2</sup><i>z</i> = 0</div>
+          <dl class="where">
+            <dt>x, y, z</dt><dd>the chaser's radial, in-track and cross-track position relative to the target</dd>
+            <dt>n</dt><dd>the target's orbital rate, 2π divided by the period (1.1 × 10<sup>−3</sup> rad/s here)</dd>
+          </dl>
+          <p style="margin-top:10px">Linear, constant-coefficient ODEs: the state <span class="sym">X</span> = [<span class="sym">r</span>; <span class="sym">v</span>] evolves as <span class="sym">X</span>(<span class="sym">t</span>) = <span class="sym">Φ</span>(<span class="sym">t</span>) <span class="sym">X</span><sub class="n">0</sub> with a known matrix <span class="sym">Φ</span>.</p>
+        </div>
+        <div class="eqb"><span class="lab">2. What the camera measures, and the scale symmetry</span>
+          <div class="deq"><i>ℓ</i> = −<i>r</i> / ‖<i>r</i>‖ + noise, &emsp; <i>k X</i>(<i>t</i>) = <i>Φ</i>(<i>t</i>) <i>k X</i><sub>0</sub> &ensp;⇒&ensp; <i>ℓ</i>(<i>k r</i>) = <i>ℓ</i>(<i>r</i>)</div>
+          <dl class="where">
+            <dt>ℓ</dt><dd>the unit line-of-sight vector from the chaser to the target</dd>
+            <dt>k</dt><dd>any positive constant</dd>
+          </dl>
+          <p style="margin-top:10px">Dividing by ‖<span class="sym">r</span>‖ removes the length, so a trajectory scaled by <span class="sym">k</span> gives identical bearings at every time.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. A burn breaks the symmetry</span>
+          <div class="deq"><i>X</i><sup>+</sup> = <i>X</i> + [0; Δ<i>v</i>], &emsp; <i>k X</i> + [0; Δ<i>v</i>] ≠ <i>k</i> (<i>X</i> + [0; Δ<i>v</i>])</div>
+          <p style="margin-top:10px">A burn whose effect stays along the line of sight reveals nothing until the dynamics turn it across, so some burn directions teach slowly.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. The range floor</span>
+          <div class="deq"><i>σ</i><sub>ρ</sub> / <i>ρ</i> ≈ <i>σ</i><sub>Δv</sub> / |Δ<i>v</i>|</div>
+          <p style="margin-top:10px">The relative range error after a burn is about the relative error of the burn. A larger burn helps until the 1% magnitude error dominates; a tiny burn is swamped by the 1 mm/s floor.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a case and restarts it. <b>Maneuver</b> controls are live: choose a direction (<kbd>1</kbd> radial, <kbd>2</kbd> in-track, <kbd>3</kbd> cross-track, <kbd>4</kbd> along the line of sight) and a size, then <b>Fire burn</b> (<kbd>B</kbd>). <b>Camera and burn errors</b> and <b>Geometry and filter</b> restart the run.</span></li>
+          <li><b>RIC view</b><span>The target at the center, the true chaser path, the <span class="sw" style="--sw:var(--est)"></span>estimated chaser with its <span class="sw" style="--sw:var(--cov)"></span>3<span class="sym">σ</span> ellipsoid (long along the line of sight while range is unknown), the <span class="sw" style="--sw:var(--ghost)"></span>ghosts and the <span class="sw" style="--sw:var(--los)"></span>line of sight.</span></li>
+          <li><b>Camera view</b><span>What the camera sees, relative to the true line of sight: the measurements, the estimate and each ghost's track. Ghosts at the center are indistinguishable from the truth; once they move out past the measurement noise, the camera can rule them out.</span></li>
+          <li><b>History plot</b><span><b>Range 3σ</b>: as a percent of range (log), with the floor the burn allows. <b>Range error</b>: the true error inside ±3<span class="sym">σ</span>. <b>Residuals</b>: bearings minus prediction. <b>Position σ</b>: along the principal axes (log). <b>Ghost spread</b>: how far the nearest ghost's bearing history is from the truth, in camera <span class="sym">σ</span>; above 3 the camera can rule it out. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads the covariance and the ghosts and says which situation the filter is in and why. The line below it gives your current step or a thing to try.</span></li>
+          <li><b>Tables</b><span>Range and relative state: 3<span class="sym">σ</span> beside the true error, red when outside ±3<span class="sym">σ</span>. NEES averages 6 for an honest filter.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 2000× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="vbar">
+            <h4>Parked behind the target</h4>
+            <p>The chaser holds on the V-bar, 2 km behind the target, with no maneuver.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The camera reports the target's direction every second, to 0.01°. After two orbits, how well will the filter know the range?</span></p>
+            <div class="watch">Range 3σ stays at its starting 60% of range: nothing the camera sees depends on it. In the camera view every ghost sits on the center. Then press <b>Fire burn</b>.</div>
+          </li>
+          <li class="step" data-scen="football">
+            <h4>The view sweeps all the way around</h4>
+            <p>The chaser circles the target on a football orbit; the line of sight turns through 360° every orbit.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Bearings from every side of the target. Will that reveal the range?</span></p>
+          </li>
+          <li class="step" data-scen="radial">
+            <h4>A known burn breaks the tie</h4>
+            <p>From the V-bar, a 0.1 m/s radial burn at 10 minutes.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">After the burn, how long until range 3σ falls from 60% to a few percent: seconds, a few minutes, or an orbit?</span></p>
+            <div class="watch">Within a minute or two of the burn the ghosts leave the center of the camera view and range 3σ falls to about 5%, set by how well the burn is known. Switch to the <b>Ghost spread</b> plot to see the ghosts being ruled out.</div>
+          </li>
+          <li class="step" data-scen="along">
+            <h4>A burn along the line of sight</h4>
+            <p>From the V-bar, the same 0.1 m/s burn, but in-track, which at first pushes the chaser straight along its line of sight.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will range be learned as quickly as after the radial burn in step 3?</span></p>
+            <div class="watch">No: for the first few minutes the burn only moves the chaser along the ray, which the camera cannot see, so the ghosts stay put. The orbital dynamics then bend the path across the line of sight and range collapses, several minutes later than in step 3.</div>
+          </li>
+          <li class="step" data-scen="small">
+            <h4>The burn, not the camera, sets the limit</h4>
+            <p>A radial burn of only 0.02 m/s. The burn's error is still at least 1 mm/s per axis.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How well will range end up known, compared with the 0.1 m/s burn of step 3?</span></p>
+            <div class="watch">Range 3σ settles near 16–18%, however long you watch: the 1 mm/s execution floor is 5% of this burn. Load the <b>Large burn</b> scenario (0.5 m/s) to compare.</div>
+          </li>
+          <li class="step" data-scen="cart">
+            <h4>A filter that fools itself <span class="tag">Going further</span></h4>
+            <p>The V-bar hold of step 1 with no burn, but the filter writes its states as Cartesian position and velocity.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">With no burn, range is still unobservable. What will this filter claim about it?</span></p>
+            <div class="watch">Its range 3σ collapses to a few percent within a minute, while the true range error stays at hundreds of meters (the <b>Range error</b> plot) and NEES climbs far above its ideal of 6. Switch <b>Filter</b> to <b>Inverse range</b> to compare.</div>
+          </li>
+          <li class="step" data-scen="nonlin">
+            <h4>Real orbits are not quite linear <span class="tag">Going further</span></h4>
+            <p>The football orbit of step 2, but the truth follows exact two-body orbital mechanics instead of the linear CW equations.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Without any burn, will the range now become observable?</span></p>
+          </li>
+        </ol>
+        <p>On your own: compare <b>Cross-track burn</b> with step 3, and <b>Burn along the LOS</b> from the football with step 4. Set the burn errors to zero to see how well the camera alone could do.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="2">
+          <p class="qq">A chaser on a football orbit watches the target from every direction for ten orbits, with no burns. What does the filter know about range?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Range to within the camera noise, after one full orbit.</button>
+            <button class="btn opt" type="button">Range, but only near the ends of the ellipse.</button>
+            <button class="btn opt" type="button">No more than at the start: a scaled football gives the same bearings.</button>
+            <button class="btn opt" type="button">Range, once the target's orbital rate is known.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>Under the linear CW equations, every scaled copy of the football is also a valid trajectory, and at each instant it lies on the same line from the target. The bearings fit every scale equally well.</p>
+        </div>
+        <div class="quiz" data-ans="1">
+          <p class="qq">Why does a known burn make range observable?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The burn makes the chaser move faster, so the bearings change more.</button>
+            <button class="btn opt" type="button">The burn adds the same Δv at any range, so a scaled trajectory no longer fits the bearings.</button>
+            <button class="btn opt" type="button">The thruster plume is visible to the camera.</button>
+            <button class="btn opt" type="button">The burn changes the target's orbit.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>A ghost at <span class="sym">k</span> times the range would need a burn of <span class="sym">k</span>Δv to stay a ghost. It gets Δv, so its bearings diverge from the truth's, and the filter can tell them apart.</p>
+        </div>
+        <div class="quiz" data-ans="3">
+          <p class="qq">A burn is executed with a 2% magnitude error. Even with a perfect camera, about how well can range be known afterwards?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Perfectly: a perfect camera removes all ambiguity.</button>
+            <button class="btn opt" type="button">To about 0.01°, the camera noise.</button>
+            <button class="btn opt" type="button">Not at all: an imperfect burn reveals nothing.</button>
+            <button class="btn opt" type="button">To about 2% of range.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>A burn 2% larger than commanded looks exactly like the commanded burn at a range 2% shorter. The relative range error is about the relative burn error, <span class="sym">σ</span><sub class="n">ρ</sub>/<span class="sym">ρ</span> ≈ <span class="sym">σ</span><sub class="n">Δv</sub>/|Δ<span class="sym">v</span>|.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Show the scale ambiguity of angles-only navigation under Clohessy–Wiltshire dynamics.</li>
+            <li>See a known Δv break the ambiguity, and find maneuvers that break it slowly.</li>
+            <li>Build a range-error budget: bearing noise versus Δv execution error.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“Watching from many angles reveals range,”</b> as triangulation would with a fixed target. Here both observer and geometry scale together (step 2).</li>
+            <li><b>“Any maneuver helps right away.”</b> A burn along the line of sight teaches nothing until the dynamics turn it (step 4).</li>
+            <li><b>“A better camera gives better range.”</b> After a burn, the burn's error usually dominates (step 5).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why does exact two-body motion make range weakly observable without any burn?</summary>
+            <p>The scale symmetry relies on the dynamics being linear. Real relative motion has small nonlinear terms that do not scale, so a ghost at twice the range drifts from the truth's bearings by a tiny amount each orbit. Each bearing differs by less than its noise, but over thousands of bearings the difference adds up. It is weak and slow, so missions plan burns rather than rely on it.</p></details>
+          <details><summary>How would you choose the size and direction of a burn to learn range fastest?</summary>
+            <p>Make its effect perpendicular to the line of sight (radial or cross-track from the V-bar), and large enough that the absolute execution floor is small compared with it, but not so large that it wastes propellant or breaks safety constraints. Formally, maximize the information the burn adds to the range direction, the observability Gramian.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Circular target orbit; impulsive burns; small white unmodeled acceleration; no camera field-of-view limits or target extent; bearings at 1 Hz; no attitude errors.</p>
+          <h4>References</h4>
+          <p class="refs">D. C. Woffinden and D. K. Geller, “Observability criteria for angles-only navigation,” <i>IEEE Transactions on Aerospace and Electronic Systems</i>, 45(3), 2009.<br>D. C. Woffinden and D. K. Geller, “Relative angles-only navigation and pose estimation for autonomous orbital rendezvous,” <i>Journal of Guidance, Control, and Dynamics</i>, 30(5), 2007.<br>V. J. Aidala and S. E. Hammel, “Utilization of modified polar coordinates for bearings-only tracking,” <i>IEEE Transactions on Automatic Control</i>, 28(3), 1983.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>
