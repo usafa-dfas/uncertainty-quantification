@@ -2085,6 +2085,7 @@ new ResizeObserver(() => drawPlot()).observe(plotCv);
 
 let last = performance.now(), roAcc = 0;
 function frame(now) {
+  requestAnimationFrame(frame);   // first, so an error in one frame cannot stop the loop
   const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   if (U.playing) advance(dtReal * Math.pow(10, U.speedLog));
@@ -2098,7 +2099,6 @@ function frame(now) {
   drawPlot();
   roAcc += dtReal;
   if (roAcc > 0.1) { roAcc = 0; updateReadouts(); drawInset(); }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

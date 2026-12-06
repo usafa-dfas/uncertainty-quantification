@@ -803,6 +803,7 @@ function fg(x, sig = 3) {
   const a = Math.abs(x); if (a >= 1e5 || a < 1e-3) return sci(x, 1);
   const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a))); return fx(x, Math.min(d, 5));
 }
+const fgs = (x, sig = 3) => (x < 0 ? '' : FIG) + fg(x, sig);   // fg with a leading figure space for positives, so columns align
 function fpair(e, s3) { const d = clamp(2 - Math.floor(Math.log10(Math.max(s3, 1e-6))), 0, 4); return fs(e, d); }
 const fin = (v) => (Number.isFinite(v) ? String(+v.toPrecision(4)) : '');
 function hms(t) { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? h + ' h ' : '') + String(m).padStart(h ? 2 : 1, '0') + ' m ' + String(s).padStart(2, '0') + ' s'; }
@@ -1323,13 +1324,13 @@ new ResizeObserver(() => drawPlot()).observe(plotCv);
 
 let last = performance.now(), roAcc = 0;
 function frame(now) {
+  requestAnimationFrame(frame);   // first, so an error in one frame cannot stop the loop
   const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   if (U.playing) advance(dtReal * Math.pow(10, U.speedLog));
   if (G_L && U.layout !== 'cam') { updateL(); G_L.light.position.copy(G_L.cam.position); G_L.controls.update(); G_L.renderer.render(G_L.scene, G_L.cam); }
   if (G_C && U.layout !== 'lvlh') { updateC(); G_C.light.position.copy(G_C.cam.position); G_C.controls.update(); G_C.renderer.render(G_C.scene, G_C.cam); }
   drawPlot();
   roAcc += dtReal; if (roAcc > 0.15) { roAcc = 0; updateReadouts(); }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

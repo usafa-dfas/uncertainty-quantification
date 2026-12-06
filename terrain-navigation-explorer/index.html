@@ -1447,13 +1447,13 @@ new ResizeObserver(() => { MAPV.key = ''; drawMap(); }).observe(mapCv);
 
 let last = performance.now(), roAcc = 0;
 function frame(now) {
+  requestAnimationFrame(frame);   // first, so an error in one frame cannot stop the loop
   const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   if (U.playing) advance(dtReal * Math.pow(10, U.speedLog));
   if (G_L && U.layout !== 'cam') { updateL(); G_L.light.target.position.copy(G_L.controls.target); if (U.lview !== 'chase') G_L.controls.update(); G_L.renderer.render(G_L.scene, G_L.cam); }
   drawPlot(); drawMap();
   roAcc += dtReal;
   if (roAcc > 0.15) { roAcc = 0; updateReadouts(); }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
