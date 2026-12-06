@@ -1,3 +1,4 @@
+# Optional: only for an account where GitHub Actions is enabled. tools/publish.sh does the same job by hand.
 # Copies the apps from this (private) repo to the public repo that serves them on GitHub Pages.
 # Setup: README.md, "Publishing". Needs the secret PUBLIC_DEPLOY_KEY: the private half of a deploy key
 # with write access on the public repo.
@@ -55,7 +56,7 @@ jobs:
           # everything except the repo's own docs, tools, settings and history
           tar -C source \
             --exclude=./.git --exclude=./.github --exclude=./.claude \
-            --exclude=./.gitattributes --exclude=./README.md --exclude=./CLAUDE.md \
+            --exclude=./.gitattributes --exclude=./.gitignore --exclude=./README.md --exclude=./CLAUDE.md \
             --exclude=./docs --exclude=./tools \
             -cf - . | tar -C public -xf -
           cat > public/README.md <<'EOF'
