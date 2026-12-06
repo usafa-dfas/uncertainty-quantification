@@ -13,7 +13,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 | ID | App | Folder | Debug handle | Status |
 |---|---|---|---|---|
 | E1 | Single-Vector Attitude Explorer | `single-vector-attitude-explorer/` | `__sva` | Done |
-| E2 | GPS/INS Heading Explorer | `gps-ins-heading-explorer/` | `__gins` | Planned |
+| E2 | GPS/INS Heading Explorer | `gps-ins-heading-explorer/` | `__gins` | Done |
 | E3 | Transfer Alignment Explorer | `transfer-alignment-explorer/` | `__talign` | Planned |
 | E4 | Launch Alignment Explorer | `launch-alignment-explorer/` | `__launch` | Planned |
 | E5 | Gyro Calibration Explorer | `gyro-calibration-explorer/` | `__gcal` | Planned |
@@ -32,7 +32,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 Several apps share a core. Build the first app of each family carefully, then copy its physics section into the others.
 
 - **Attitude core** (quaternions, MEKF, gyro model): E1 (done) → E5.
-- **INS error-state core** (15-state ψ-angle INS, GPS and ZUPT updates): E2 → E3 → E4. Build E2 first; it is also the example that started this project.
+- **INS error-state core** (15-state INS error-state EKF with body-axis errors, GPS updates; ZUPT to add): E2 (done) → E3 → E4. Copy E2's Physics section and rerun `tools/validate_gins.js` style checks.
 - **Orbit core** (two-body + J2 + drag + SRP, RK4 with state transition matrix): E7 → P1 → P2.
 - **Stand-alone:** E6, E8, E9, E10, P3, C1.
 
@@ -74,7 +74,20 @@ Possible follow-ups: field-of-view limits and Sun sensor albedo error; magnetic 
 
 ---
 
-### E2. GPS/INS Heading Explorer
+### E2. GPS/INS Heading Explorer (done)
+
+Built. Validation: `node tools/validate_gins.js` (25 checks, all pass; about a minute). Key results worth reusing in lectures and in E3/E4:
+
+- In straight, level, unaccelerated flight heading stays at its prior (5° → 4.97° after 300 s at tactical grade; the analytic drift √(σ₀² + (σ_bg t)² + N²t) is only 5.001°). Tilt converges to the accelerometer-bias floor σ_ba/g = 0.057° within seconds.
+- A 30° bank turn (a_h = 5.66 m/s²) cuts heading σ 10× within 3 s of the command and 180× by the end of the 120 s turn. ρ(heading, velocity error ⊥ a_h) reaches 0.99 in the first seconds.
+- Any horizontal specific force works: a 1 m/s² speed change takes heading from 5° to 0.10°, and even a 300 m climb (a_h ≤ 0.09 m/s² while V cos γ changes) takes heading 3σ from 15° to 6.5°, because GPS velocity is precise.
+- S-turns separate the horizontal accelerometer biases from tilt (1 mg → 0.08 mg 1σ); without a heading change they stay at their prior.
+- GPS outage: a heading error costs nothing in straight flight but δv = −ψ × Δv in a maneuver (regression slope 0.99, R² 0.99 over 30 runs). A 90° turn 30 s into an outage gives 600 m RMS position error 60 s later with heading unknown, 16 m with heading learned.
+- **Error coordinates matter.** The standard NED ψ-angle EKF (spec below) gains false heading information in straight flight: its Jacobian uses fⁿ = Ĉ f̂, and a 0.5° tilt error makes a phantom 0.09 m/s² horizontal force (heading σ 5° → 4.3° in 300 s; 1 h level-flight NEES 18.8 / attitude 5.4 / heading 3.6). Body-axis (left-invariant) errors make F depend only on the measured ω̂, f̂ and make the GPS H constant; with a deadband that ignores the part of ω̂ perpendicular to f̂ below the gyro error level (twice the per-sample gyro noise plus bias σ, at least 0.02 °/s), 1 h level-flight NEES is 15.7 / 2.8 / 1.3 and 30 min mixed-flight NEES 15.4 / 3.0. Without the deadband, gyro bias and noise rotate the error axes and leak heading information (NEES 16.8 / 3.8 / 2.3). The app keeps the NED version behind a toggle. A right-invariant form failed: with 5° heading error its velocity linearization error ½[ψ×]²v is about 0.4 m/s at 100 m/s.
+- Limits of the EKF, shown in the app: with consumer MEMS (50 °/h) in long straight flight the unobservable heading error passes 15° and NEES rises (about 31 in 30 min, even with the true rate in the Jacobian); a turn during an outage with several degrees of heading error makes the second-order term (1 − cos ψ)|Δv| exceed the velocity σ along Δv (NEES ≈ 40–300).
+- Simplifications: flat non-rotating Earth, constant gravity, constant wind, coordinated flight with no sideslip, GPS antenna at the IMU, white GPS noise, IMU 10 Hz, GPS 1 Hz.
+
+Possible follow-ups: Earth rate and transport rate (needed for E4); GPS lever arm; time-correlated GPS errors; magnetometer heading aiding as a contrast; an observability Gramian readout.
 
 **Teaching point.** GPS measures position and velocity, not attitude, yet a GPS-aided INS learns heading as soon as the vehicle accelerates horizontally, because the specific force then couples heading error into velocity error.
 
@@ -84,45 +97,34 @@ Possible follow-ups: field-of-view limits and Sun sensor albedo error; magnetic 
 3. Explain why accelerometer bias and tilt cannot be separated until the attitude changes.
 4. Relate maneuver size (bank angle, duration) to how fast heading uncertainty falls.
 
-**Models.**
-- Frame: local-level NED over a flat, non-rotating Earth with constant gravity (Earth rate and transport rate omitted; add a toggle later if wanted).
-- Truth trajectory from a scripted or live-commanded flight: constant airspeed 100 m/s; maneuvers: coordinated turn at a chosen bank angle (centripetal acceleration g tan φ), S-turns, climb/descend, speed change, straight and level. Body attitude follows the coordinated-flight relations.
-- IMU (tactical grade defaults): gyro bias 1 °/h (1σ), ARW 0.1 °/√h; accelerometer bias 1 mg (≈ 0.01 m/s²), velocity random walk 0.05 m/s/√h. Presets for consumer MEMS (gyro bias 10–100 °/h) and navigation grade (0.01 °/h).
-- GPS at 1 Hz: position σ 2 m per axis, velocity σ 0.05 m/s per axis. Toggle position-only GPS.
-- Initial errors: tilt σ 0.5°, heading σ 5°, position 5 m, velocity 0.2 m/s.
+**Models (as built).**
+- Frame: local-level NED over a flat, non-rotating Earth with constant gravity (Earth rate and transport rate omitted).
+- Truth: coordinated flight with no sideslip, airspeed 100 m/s, constant wind (default 10 m/s from the west, so heading and GPS track differ by a crab angle of about 5.7°). An autopilot holds heading, airspeed and altitude targets: bank φ_cmd = sat(2(χ_T − χ), ±φ_max), roll rate ≤ 10 °/s, χ̇ = g tan φ / V; speed changes at 1 m/s²; climbs at ≤ 5° flight-path angle. Body x is along the air velocity, lift along −body z. The IMU outputs (ω, f), constant over each 0.1 s step, are solved so that the filter's own strapdown integrator reproduces the truth exactly; with perfect sensors the navigation error stays at round-off.
+- IMU grades (gyro bias σ °/h, ARW °/√h, accel bias σ mg, VRW m/s/√h, gyro bias RW °/h/√h, accel bias RW mg/√h): consumer 50, 0.5, 10, 0.2, 5, 1; tactical 1, 0.1, 1, 0.05, 0.1, 0.1; navigation 0.01, 0.002, 0.05, 0.01, 0.001, 0.005.
+- GPS at 1 Hz: position σ 2 m, velocity σ 0.05 m/s per axis; position-only toggle.
+- Initial errors (also the filter's P₀): tilt σ 0.5°, heading σ 5°, position 5 m, velocity 0.2 m/s, biases at the grade's σ.
 
-**Why observability changes.** With the attitude error defined by Ĉᵇⁿ = (I − [ψ×]) Cᵇⁿ, the velocity error obeys
-δv̇ = fⁿ × ψ + Cᵇⁿ δfᵇ, and ψ̇ = −Cᵇⁿ δωᵇ.
-In level flight fⁿ = [0, 0, −g]: fⁿ × ψ contains only the tilt components ψ_N and ψ_E, so tilt shows up in velocity (and is observable) but heading ψ_D does not. In a turn, fⁿ gains a horizontal component a_h, and a heading error makes velocity error grow at about a_h ψ_D, perpendicular to the acceleration. GPS velocity sees that. In level flight the accelerometer bias components along north and east enter δv̇ exactly like tilt (g ψ terms), so only their sum is observable; changing heading rotates body-frame bias relative to the nav frame and separates them.
+**Why observability changes.** With the attitude error defined by Ĉᵇⁿ = (I − [ψ×]) Cᵇⁿ and errors as estimate − truth, δv̇ = fⁿ × ψ − Ĉ δb_a and ψ̇ = Ĉ δb_g (the INS heading minus the true heading is −ψ_D). In level flight fⁿ = [0, 0, −g], so fⁿ × ψ = g[ψ_E, −ψ_N, 0]: tilt shows up in velocity, heading does not. In a turn or a speed change, fⁿ gains a horizontal part a_h û, and a heading error drives velocity error a_h ψ_D (û × d̂), perpendicular to the acceleration. In level flight the horizontal accelerometer bias enters δv̇ exactly like g ψ, so only their sum is observable; changing heading rotates the body-frame bias relative to north and east and separates them. During a GPS outage the velocity error picks up δv = −ψ × Δv, so a heading error matters only when the velocity vector changes.
 
-**Estimator.** 15-state error-state EKF: δp (3), δv (3), ψ (3, nav axes), b_a (3), b_g (3). Discrete Φ from the continuous F (second order is fine at 10 Hz IMU / 1 Hz GPS), Q from ARW, VRW and bias random walks. Feedback the error estimates into the navigation solution after each update (closed loop). The ψ-angle (nav-frame) error definition already has the inertial-type error form that kept E1 consistent; keep it.
+**Estimator (as built).** 15-state error-state EKF: δp, δv, attitude, δb_a, δb_g, with δp, δv and θ = Cᵀψ in body axes (left-invariant): δṗ_b = −[ω̂×]δp_b + δv_b, δv̇_b = −[ω̂×]δv_b + [f̂×]θ − δb_a, θ̇ = −[ω̂×]θ + δb_g. Φ = I + FΔt + F²Δt²/2 + F³Δt³/6 at 10 Hz; isotropic Q from ARW, VRW and bias random walks. GPS residuals are rotated into estimated body axes (R is isotropic) and applied as 6 sequential scalar Joseph updates; P symmetrized after each step; closed-loop feedback (Ĉ ← Ĉ exp([θ̂×]), p̂ ← p̂ − Ĉδp̂, v̂ ← v̂ − Ĉδv̂, biases). The deadband described above applies to the [ω̂×] terms. Toggle: standard NED ψ-angle errors.
 
-**Scenarios.**
-1. *Straight and level*: heading 3σ grows with gyro bias; tilt settles at the accelerometer-bias floor. Try this: watch the velocity–heading correlation stay near zero.
-2. *One 30° bank turn*: heading 3σ collapses within the turn.
-3. *Gentle 10° turn vs steep 60° turn*: compare the rate of collapse.
-4. *S-turns*: heading and accelerometer bias both become observable.
-5. *Speed change on a straight line*: along-track acceleration makes heading observable too, which surprises people.
-6. *GPS outage after a turn*: heading uncertainty regrows; position error grows as heading error × distance.
+**Scenarios (as built).** Straight and level; one 30° bank 360° turn; gentle 10° bank 90° turn; steep 60° bank 90° turn; S-turns (±60° heading, 30° bank, 2 cycles); speed change 100 → 130 m/s; GPS outage after a turn (180° turn, GPS off at 110 s, 90° turn at 140 s); GPS outage with heading never learned (GPS off at 60 s, 90° turn at 90 s). The outage scenarios use draw #9 (heading error 4.6°, about 1σ). Each has a "Try this" hint.
 
-**Controls.** Live: maneuver buttons (turn left/right with bank slider, S-turn, accelerate, climb), GPS on/off, GPS velocity on/off, noise. Restart: IMU grade and its numbers, initial uncertainties.
+**Controls.** Live: bank, turn angle, turn left/right, S-turns, straight and level, speed ±30 m/s, climb/descend 300 m, GPS on/off, GPS velocity on/off, GPS σ. Restart: IMU grade and its numbers, error coordinates, initial σ, wind.
 
-**Views and plots.**
-- 3D: ground grid with the true and estimated flight paths; aircraft model with true and estimated heading; a heading 3σ wedge on the ground plane; the specific force vector drawn at the aircraft (its horizontal part highlighted); GPS fixes as dots with σ circles.
-- Inset: velocity error vector and the heading-induced component.
-- Plots: (a) 3σ of heading, roll, pitch (log); (b) heading error ±3σ; (c) correlation coefficient between heading error and the horizontal velocity error perpendicular to the acceleration; (d) accelerometer bias ±3σ.
+**Views and plots (as built).** Flight-path view (km): true and INS paths, GPS fixes, aircraft, heading 3σ wedge, horizontal specific force. Aircraft close-up (m, centred on the truth): true and INS aircraft (×1 or ×10 error magnification), heading 3σ wedge with true and INS heading lines, specific force with its horizontal part, GPS fixes with 1σ/3σ rings, and an inset of the horizontal velocity error with its 3σ ellipse and the heading-induced direction. Plots: (a) heading, roll, pitch 3σ (log) with the tilt floor; (b) heading error ±3σ; (c) ρ(heading error, velocity error ⊥ a_h); (d) accelerometer bias ±3σ; (e) position error ±3σ; a horizontal-specific-force strip and a GPS strip under every plot.
 
-**"What is happening" logic.** Classify from horizontal specific force magnitude and heading σ trend: "level, unaccelerated: heading unobservable" / "turning: heading becoming observable (ρ = …)" / "GPS outage: dead reckoning". Show a_h, the predicted velocity-error growth a_h × σ_ψ, and the GPS velocity σ, so cadets can see when the first exceeds the second.
+**"What is happening" logic (as built).** From a_h (now and over the last 10 s), the heading σ trend and GPS state: "GPS outage: dead reckoning" / "GPS outage while maneuvering" / "Turning, Changing speed or Climbing: heading becoming observable (ρ = …)" / "Straight flight: heading held from the last maneuver" / "Straight flight: heading is unobservable". Shows a_h, a_h σ_ψ against GPS velocity σ, ρ and crab angle; notes on accelerometer bias vs tilt, position-only GPS, the NED filter's false information, and NEES warnings that name the cause.
 
-**Validation.** *(verify all)*
-- Level flight for 300 s: heading σ grows (roughly prior plus bias × t); tilt σ floors near σ_ba / g ≈ 0.06° for 1 mg.
-- 30° bank turn (a_h ≈ 5.7 m/s²): heading σ falls by more than 10× within one turn.
-- Heading-velocity correlation magnitude above 0.5 during the first seconds of a turn.
-- NEES for the 15 states averages near 15 over a long run (and for the 3 attitude states, near 3).
+**Validation (verified; `tools/validate_gins.js`).**
+- Level 300 s: heading σ 4.97° (analytic 5.001°); tilt σ 0.0574° (σ_ba/g = 0.0573°); down gyro bias stays at 1 °/h; horizontal accel bias 0.99 mg; |ρ| < 0.04.
+- 30° bank turn: a_h = 5.66 m/s²; heading σ falls 10× within 3 s, 181× in the turn; |ρ| = 0.99 in the first 10 s. 10° vs 60° bank: σ 10 s after the command 0.18° vs 0.03°.
+- NEES: 30 runs × 30 min mixed flight 15.4 (attitude 3.0); 30 runs × 1 h straight and level 15.7 (attitude 2.8, heading 1.3).
+- Injected one-axis errors match Φ in sign and size (ψ_D in a turn, ψ_N, δb_a, δb_g).
 
-**Pitfalls.** Sign conventions in fⁿ × ψ (test with a one-axis error injected into truth). Do not feed truth attitude into the filter's mechanization. Keep IMU integration at 10–100 Hz even if GPS is 1 Hz.
+**Pitfalls.** Sign conventions in fⁿ × ψ (test with a one-axis error injected into truth: done). Do not feed truth attitude into the mechanization. Keep IMU integration at 10–100 Hz even if GPS is 1 Hz. Make the truth IMU consistent with the mechanization, or NEES measures integration error. Check long straight-flight NEES for any error formulation: the standard one looks fine in maneuvering flight and fails only there.
 
-**References.** P. D. Groves, *Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems*, 2nd ed., Artech House, 2013 (ψ-angle error model, chapters 14–16). D. Goshen-Meskin and I. Y. Bar-Itzhack, "Observability analysis of piece-wise constant systems, Parts I and II," IEEE Trans. Aerospace and Electronic Systems, 1992. I. Rhee, M. F. Abdel-Hafez and J. L. Speyer, "Observability of an integrated GPS/INS during maneuvers," IEEE Trans. AES 40(2), 2004 (linear acceleration and steady turn). I. Y. Bar-Itzhack and B. Porat, "Azimuth observability enhancement during inertial navigation system in-flight alignment," Journal of Guidance and Control, 1980. D. H. Titterton and J. L. Weston, *Strapdown Inertial Navigation Technology*, 2nd ed., IET, 2004.
+**References.** P. D. Groves, *Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems*, 2nd ed., Artech House, 2013 (ψ-angle error model, chapters 14–16). D. Goshen-Meskin and I. Y. Bar-Itzhack, "Observability analysis of piece-wise constant systems, Parts I and II," IEEE Trans. Aerospace and Electronic Systems, 1992. I. Rhee, M. F. Abdel-Hafez and J. L. Speyer, "Observability of an integrated GPS/INS during maneuvers," IEEE Trans. AES 40(2), 2004 (linear acceleration and steady turn). I. Y. Bar-Itzhack and B. Porat, "Azimuth observability enhancement during inertial navigation system in-flight alignment," Journal of Guidance and Control, 1980. D. H. Titterton and J. L. Weston, *Strapdown Inertial Navigation Technology*, 2nd ed., IET, 2004. A. Barrau and S. Bonnabel, "The invariant extended Kalman filter as a stable observer," IEEE Trans. Automatic Control, 2017 (left- and right-invariant errors; *check before citing*).
 
 ---
 

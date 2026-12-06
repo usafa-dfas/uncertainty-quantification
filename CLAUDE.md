@@ -14,7 +14,8 @@ This is the private source repo. `tools/publish.sh` (run by hand, because GitHub
 
 - Root `index.html` is the menu, grouped by module. A live app is an `<a class="card">` linking to its folder; a planned app is a `<div class="card planned">` with a `Planned` badge. Finishing an app means converting its planned card (README.md, "Adding an app").
 - Each app lives in `<app-name>/index.html`. Folder names are given in `docs/PLAN.md`.
-- Debug handles: `window.__sva` (single-vector-attitude-explorer). New apps add theirs here and in PLAN.md.
+- Debug handles: `window.__sva` (single-vector-attitude-explorer), `window.__gins` (gps-ins-heading-explorer). New apps add theirs here and in PLAN.md.
+- Estimator validation scripts live in `tools/` (not published): `node tools/validate_gins.js` runs E2's Physics section, extracted from the app's HTML, against its PLAN.md checks.
 
 ## Running
 

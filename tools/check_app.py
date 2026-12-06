@@ -20,6 +20,9 @@ Needs: pip install playwright && playwright install chromium (or a system Chrome
 import argparse, asyncio, functools, http.server, json, os, socketserver, sys, threading
 from playwright.async_api import async_playwright
 
+if hasattr(sys.stdout, 'reconfigure'):  # Windows consoles default to cp1252, which cannot print σ or subscripts
+    sys.stdout.reconfigure(encoding='utf-8')
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENDOR = os.path.join(ROOT, 'tools', 'vendor', 'three', 'package')
 
