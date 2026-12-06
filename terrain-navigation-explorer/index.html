@@ -171,6 +171,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .transport { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel); }
 .transport .speed { display: flex; align-items: center; gap: 8px; min-width: 200px; flex: 0 1 280px; }
 .transport .speed label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport .speed input[type=range] { flex: 1 1 60px; min-width: 60px; width: auto; }
+.transport .speedN { width: 54px; flex: none; padding: 3px 5px; }
+.transport .speedX { margin-left: -6px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
 .transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tclock { margin-left: auto; font-size: 14px; }
 .tclock .sym { font-size: 16px; }
@@ -286,9 +289,9 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
     </div>
     <p class="lede">A radar altimeter measures height above the ground. Against a terrain map that fixes altitude, but horizontal position only through the slope: flat ground says nothing, a ridge fixes only the direction across it, and rough or repetitive terrain can lure a Kalman filter into a wrong match that a particle filter avoids.</p>
     <div class="top-actions">
-      <a class="btn" href="../">All lessons</a>
+      <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
       <details class="keys" id="keys">
-        <summary class="btn">Shortcuts</summary>
+        <summary class="btn" title="Keyboard shortcuts for this app">Shortcuts</summary>
         <div class="pop">
           <dl>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
@@ -303,8 +306,8 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
           </dl>
         </div>
       </details>
-      <button class="btn" id="themeBtn" type="button">Dark</button>
-      <button class="btn" id="fsBtn" type="button">Full screen</button>
+      <button class="btn" id="themeBtn" type="button" title="Switch between light and dark colors">Dark</button>
+      <button class="btn" id="fsBtn" type="button" title="Fill the screen with the app (Esc to leave)">Full screen</button>
     </div>
   </header>
 
@@ -313,14 +316,14 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
     <section class="group">
       <h2>Scenarios</h2>
       <div class="scen-grid" id="scenGrid">
-        <button class="btn" type="button" data-scen="flat">Flat plain<small>No horizontal information</small></button>
-        <button class="btn" type="button" data-scen="ridgeX">Ridge crossing<small>Fixes only across the ridge</small></button>
-        <button class="btn" type="button" data-scen="flank">Along the ridge flank<small>Slope confused with altitude</small></button>
-        <button class="btn" type="button" data-scen="crest">Along the crest<small>Curvature helps a little</small></button>
-        <button class="btn" type="button" data-scen="hillsS">Rough hills, small σ<small>Both filters fine</small></button>
-        <button class="btn" type="button" data-scen="hillsL">Rough hills, large σ<small>EKF locks on a wrong valley</small></button>
-        <button class="btn" type="button" data-scen="periodic">Washboard terrain<small>Several equally good matches</small></button>
-        <button class="btn" type="button" data-scen="boot">Plain particle filter<small>Too sparse: collapses</small></button>
+        <button class="btn" type="button" data-scen="flat" title="Flying west over the flat plain: the altimeter fixes altitude but says nothing about horizontal position">Flat plain<small>No horizontal information</small></button>
+        <button class="btn" type="button" data-scen="ridgeX" title="Flying east across a north–south ridge: position is fixed across the ridge only">Ridge crossing<small>Fixes only across the ridge</small></button>
+        <button class="btn" type="button" data-scen="flank" title="Flying north along the ridge flank: on a uniform slope a sideways shift looks like an altitude error">Along the ridge flank<small>Slope confused with altitude</small></button>
+        <button class="btn" type="button" data-scen="crest" title="Flying north along the ridge crest: the curvature separates position from altitude a little">Along the crest<small>Curvature helps a little</small></button>
+        <button class="btn" type="button" data-scen="hillsS" title="Rough hills with a 50 m start: both filters lock on within seconds">Rough hills, small σ<small>Both filters fine</small></button>
+        <button class="btn" type="button" data-scen="hillsL" title="Rough hills with a 500 m start: the EKF can lock onto a wrong valley; the particle filter searches first">Rough hills, large σ<small>EKF locks on a wrong valley</small></button>
+        <button class="btn" type="button" data-scen="periodic" title="Ridges every 800 m with a 500 m start: several matches look equally good, and the particle cloud keeps them all">Washboard terrain<small>Several equally good matches</small></button>
+        <button class="btn" type="button" data-scen="boot" title="The 500 m hills start with a plain bootstrap particle filter: particles too sparse, the cloud collapses on a chance match">Plain particle filter<small>Too sparse: collapses</small></button>
       </div>
     </section>
 
@@ -329,10 +332,10 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
       <div class="turn-grid">
         <button class="btn" type="button" data-turn="-45" title="Turn left 45° (←)">↶ Left 45°</button>
         <button class="btn" type="button" data-turn="45" title="Turn right 45° (→)">Right 45° ↷</button>
-        <button class="btn" type="button" data-turn="-90">↶ Left 90°</button>
-        <button class="btn" type="button" data-turn="90">Right 90° ↷</button>
+        <button class="btn" type="button" data-turn="-90" title="Turn left 90° at 3 °/s">↶ Left 90°</button>
+        <button class="btn" type="button" data-turn="90" title="Turn right 90° at 3 °/s">Right 90° ↷</button>
       </div>
-      <label class="check" style="--c:var(--beam)"><input type="checkbox" id="onAlt"> Radar altimeter on</label>
+      <label class="check" style="--c:var(--beam)"><input type="checkbox" id="onAlt" title="Turn the radar altimeter on or off (A). With it off both filters coast on the INS"> Radar altimeter on</label>
       <p class="note">Cruise missile at 250 m/s and a constant barometric altitude of 330 m, turning at 3 °/s. The map has four patches around the origin: flat plain (SW), a north–south ridge (SE), rough hills (NW) and a washboard (NE). Steer between them.</p>
     </section>
 
@@ -348,15 +351,15 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
       </div>
       <div class="row"><span class="lbl">INS</span>
         <div class="seg" role="group" aria-label="INS grade" id="insSeg">
-          <button class="btn" type="button" data-ins="good">Good</button>
-          <button class="btn" type="button" data-ins="tactical">Tactical</button>
-          <button class="btn" type="button" data-ins="poor">Poor</button>
+          <button class="btn" type="button" data-ins="good" title="Good INS: velocity error random walk 0.015 m/s/√s">Good</button>
+          <button class="btn" type="button" data-ins="tactical" title="Tactical INS: velocity error random walk 0.05 m/s/√s">Tactical</button>
+          <button class="btn" type="button" data-ins="poor" title="Poor INS: velocity error random walk 0.15 m/s/√s">Poor</button>
         </div>
       </div>
       <div class="slider"><label class="tag" for="z0R" title="Initial altitude σ, m">Alt. <span class="nc">σ₀</span>, m</label><input type="range" id="z0R" min="0.5" max="30" step="0.5" aria-label="Initial altitude sigma slider"><input type="number" id="z0N" min="0.1" max="100" step="any" aria-label="Initial altitude sigma, m"></div>
       <div class="slider"><label class="tag" for="smR" title="Map error, 1σ, m">Map <span class="nc">σ</span>, m</label><input type="range" id="smR" min="0" max="10" step="0.1" aria-label="Map error slider"><input type="number" id="smN" min="0" max="30" step="any" aria-label="Map error, m"></div>
       <p class="note" id="pfNote"></p>
-      <div class="row"><button class="btn" type="button" id="seedBtn">New random draw</button><span class="note" id="seedOut"></span></div>
+      <div class="row"><button class="btn" type="button" id="seedBtn" title="Restart with a new random draw of the truth and the sensor noise (N)">New random draw</button><span class="note" id="seedOut"></span></div>
       <p class="note">Altimeter σ 1 m at 4 Hz. INS velocity error is a random walk: 0.015, 0.05 or 0.15 m/s/√s. Both filters assume the map error is white, which holds here because it decorrelates in about 30 m.</p>
     </section>
   </aside>
@@ -369,22 +372,22 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
         <div class="labels" id="labelsL"></div>
         <div class="overlay vtitle">Terrain · 3D</div>
         <div class="overlay legend" role="group" aria-label="Show or hide in the 3D view">
-          <button class="chip" type="button" data-lshow="truth" style="--sw:var(--ink)" aria-pressed="true"><span class="sw"></span>True path, beam</button>
-          <button class="chip" type="button" data-lshow="ekf" style="--sw:var(--est)" aria-pressed="true"><span class="sw"></span>EKF, 3σ ellipse</button>
-          <button class="chip" type="button" data-lshow="pf" style="--sw:var(--pf)" aria-pressed="true"><span class="sw"></span>Particles</button>
-          <button class="chip" type="button" data-lshow="grad" style="--sw:var(--grad)" aria-pressed="true"><span class="sw"></span>Terrain gradient</button>
+          <button class="chip" type="button" data-lshow="truth" style="--sw:var(--ink)" aria-pressed="true" title="Show or hide the true flight path and the altimeter beam"><span class="sw"></span>True path, beam</button>
+          <button class="chip" type="button" data-lshow="ekf" style="--sw:var(--est)" aria-pressed="true" title="Show or hide the EKF estimate and its 3σ ellipse"><span class="sw"></span>EKF, 3σ ellipse</button>
+          <button class="chip" type="button" data-lshow="pf" style="--sw:var(--pf)" aria-pressed="true" title="Show or hide the particle filter particles"><span class="sw"></span>Particles</button>
+          <button class="chip" type="button" data-lshow="grad" style="--sw:var(--grad)" aria-pressed="true" title="Show or hide the terrain gradient under the vehicle: the only horizontal direction the altimeter can see"><span class="sw"></span>Terrain gradient</button>
         </div>
         <div class="overlay viewbar">
           <div class="seg" role="group" aria-label="3D view direction">
             <button class="btn" type="button" data-lview="chase" title="Follow from behind (0)">Chase</button>
             <button class="btn" type="button" data-lview="top" title="Look straight down, north up">Top</button>
           </div>
-          <button class="btn" type="button" id="fitL">Fit</button>
+          <button class="btn" type="button" id="fitL" title="Reframe the 3D view (F)">Fit</button>
         </div>
         <div class="overlay cap" id="capL">Heights exaggerated ×3. An 8 km patch around the vehicle.</div>
       </div>
       <div class="viewport" id="vpC">
-        <canvas id="mapv" aria-label="Top-down map: shaded relief, particles, the EKF ellipse and the true position"></canvas>
+        <canvas id="mapv" aria-label="Top-down map: shaded relief, particles, the EKF ellipse and the true position" title="Top-down map with shaded relief: the particles, the EKF 3σ ellipse and the true position"></canvas>
         <div class="overlay vtitle">Map · top-down, zooms to the uncertainty</div>
         <div class="overlay pill" id="pill">—</div>
       </div>
@@ -395,13 +398,13 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
       <button class="btn" type="button" id="resetBtn" title="Restart from t = 0 (R)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
       <div class="speed">
         <label for="speedR">Speed</label>
-        <input type="range" id="speedR" min="0" max="1.5" step="0.01" aria-label="Simulation speed">
-        <output id="speedOut"></output>
+        <input type="range" id="speedR" min="0" max="1.5" step="0.01" aria-label="Simulation speed" title="Simulation speed, log scale: 1× is real time, up to 30×">
+        <input type="number" id="speedN" class="speedN" min="0.1" max="30" step="any" aria-label="Simulation speed, multiples of real time" title="Simulation speed in multiples of real time (0.1 to 30). Type a value and press Enter"><span class="speedX">×</span>
       </div>
       <div class="seg" role="group" aria-label="Views shown" id="layoutSeg">
-        <button class="btn" type="button" data-layout="both">Both views</button>
-        <button class="btn" type="button" data-layout="lvlh">3D</button>
-        <button class="btn" type="button" data-layout="cam">Map</button>
+        <button class="btn" type="button" data-layout="both" title="Show both 3D views side by side (V cycles the layouts)">Both views</button>
+        <button class="btn" type="button" data-layout="lvlh" title="Show only the 3D view">3D</button>
+        <button class="btn" type="button" data-layout="cam" title="Show only the map">Map</button>
       </div>
       <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span><span class="ecl" id="stateOut"></span></div>
     </div>
@@ -410,18 +413,18 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
       <div class="hist-head">
         <span class="title">History</span>
         <div class="seg" role="group" aria-label="Plot" id="plotSeg">
-          <button class="btn" type="button" data-plot="sig">Position 3σ (log)</button>
-          <button class="btn" type="button" data-plot="err">Error (log)</button>
-          <button class="btn" type="button" data-plot="nees">NEES</button>
-          <button class="btn" type="button" data-plot="slope">Terrain slope</button>
-          <button class="btn" type="button" data-plot="ess">Particle ESS</button>
+          <button class="btn" type="button" data-plot="sig" title="Horizontal 3σ along and across the track for the EKF and the particle filter, m (log)">Position 3σ (log)</button>
+          <button class="btn" type="button" data-plot="err" title="Horizontal error of each filter from the truth with its 3σ, m (log)">Error (log)</button>
+          <button class="btn" type="button" data-plot="nees" title="Normalized estimation error squared, 30 s average. Ideal 2; well above means overconfident">NEES</button>
+          <button class="btn" type="button" data-plot="slope" title="Terrain slope along and across the track under the vehicle">Terrain slope</button>
+          <button class="btn" type="button" data-plot="ess" title="Effective sample size of the particle filter as a fraction of the particles. Low means few particles carry the weight">Particle ESS</button>
         </div>
         <span class="spacer"></span>
         <span class="hint2">Drag to pan · Scroll to zoom · Double-click to reset</span>
-        <button class="btn" type="button" id="liveBtn" aria-pressed="true">Live</button>
-        <button class="btn" type="button" id="allBtn">Show all</button>
+        <button class="btn" type="button" id="liveBtn" aria-pressed="true" title="Scroll the history plot with the run, showing the most recent stretch. Drag or zoom the plot to leave live mode">Live</button>
+        <button class="btn" type="button" id="allBtn" title="Show the whole run on the history plot">Show all</button>
       </div>
-      <div class="plotwrap"><canvas id="plot" aria-label="Position uncertainty, errors, NEES and terrain slope versus time"></canvas></div>
+      <div class="plotwrap"><canvas id="plot" aria-label="Position uncertainty, errors, NEES and terrain slope versus time" title="Hover to read values. Drag to pan, scroll to zoom in time, double-click to return to live"></canvas></div>
     </div>
   </main>
 
@@ -434,7 +437,7 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
       <ul class="vruns" id="regList"></ul>
       <p class="vwatch" id="regWatch"></p>
       <details class="terms">
-        <summary>New to this? Key terms</summary>
+        <summary title="Short definitions of the terms used in this app">New to this? Key terms</summary>
         <dl>
           <dt>Terrain-referenced navigation</dt><dd>Comparing a sensed terrain profile (here, height above ground from a radar altimeter) with a stored map to find where you are.</dd>
           <dt>Gradient ∇<span class="sym">T</span></dt><dd>The direction and steepness of the terrain slope. A horizontal error changes the predicted height by ∇<span class="sym">T</span> · δ<span class="sym">x</span>, so only the component along the gradient is seen.</dd>
@@ -451,7 +454,7 @@ table.tab tr.re td:first-child { color: var(--est); } table.tab tr.rp td:first-c
     <section class="group">
       <h2>Horizontal position <span class="unit">m</span></h2>
       <table class="tab" id="tabPos">
-        <thead><tr><th>Filter</th><th>Along 3σ</th><th>Across 3σ</th><th>Error</th><th>NEES</th></tr></thead>
+        <thead><tr><th title="EKF or particle filter (PF)">Filter</th><th title="Horizontal 3σ along the track, m">Along 3σ</th><th title="Horizontal 3σ across the track, m">Across 3σ</th><th title="Horizontal distance from the estimate to the truth, m. The filter never sees this">Error</th><th title="Normalized estimation error squared (horizontal, 30 s average). Ideal 2">NEES</th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="note">Along and across the current track. Error is the distance from the truth, which the filters never see; NEES is a 30 s average (ideal 2).</p>
@@ -1361,7 +1364,7 @@ function syncInputs() {
     ? 'Regularized PF: each particle is a small blob, the likelihood starts wide and tightens over about 5 s, and resampling waits until only N/10 particles carry weight. A sparse cloud can then search before it commits.'
     : 'Plain bootstrap PF: point particles, exact likelihood from the first measurement, resampling at N/2. With a large start it often commits to the first chance match.';
   el('seedOut').textContent = 'draw #' + U.cfg.seed;
-  el('speedR').value = U.speedLog; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×';
+  el('speedR').value = U.speedLog; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2);
 }
 function applyScenario(name) {
   const s = SCEN[name]; if (!s) return;
@@ -1380,8 +1383,10 @@ $$('[data-lview]').forEach((b) => b.addEventListener('click', () => fitL(b.datas
 el('fitL').addEventListener('click', () => fitL(U.lview));
 if (HAS_T) document.addEventListener('pointerdown', (e) => { if (G_L && e.target === el('glL') && U.lview === 'chase') { U.lview = 'free'; syncSeg(); } });
 el('seedBtn').addEventListener('click', () => { U.cfg.seed++; syncInputs(); rebuild(); });
-el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×'; });
+el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2); });
+el('speedN').addEventListener('change', (e) => { const v = +e.target.value; if (!(v > 0)) { e.target.value = +Math.pow(10, U.speedLog).toPrecision(2); return; } const c = Math.min(30, Math.max(0.1, v)); U.speedLog = Math.log10(c); el('speedR').value = U.speedLog; e.target.value = +c.toPrecision(3); });
 function setPlaying(p) {
+  el('playBtn').title = p ? 'Pause the simulation (Space)' : 'Run the simulation (Space)';
   U.playing = p;
   el('playBtn').innerHTML = p ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
 }
@@ -1453,6 +1458,9 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook (harmless in production) */
+// tooltips: a slider and its number box share their label's; a checkbox's label shares the checkbox's
+$$('.slider').forEach((d) => { const t = d.querySelector('label[title]'); if (t) d.querySelectorAll('input:not([title])').forEach((i) => { i.title = t.title; }); });
+$$('input[type=checkbox][title]').forEach((i) => { const l = i.closest('label'); if (l && !l.title) l.title = i.title; });
 window.__trn = { U, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, turn, setLayout, fitL, nees: () => [neesE, neesP], info: () => infoHoriz(), regime: () => regime() };
 
 })();

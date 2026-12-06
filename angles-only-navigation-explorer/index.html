@@ -171,6 +171,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .transport { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel); }
 .transport .speed { display: flex; align-items: center; gap: 8px; min-width: 200px; flex: 0 1 280px; }
 .transport .speed label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport .speed input[type=range] { flex: 1 1 60px; min-width: 60px; width: auto; }
+.transport .speedN { width: 54px; flex: none; padding: 3px 5px; }
+.transport .speedX { margin-left: -6px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
 .transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tclock { margin-left: auto; font-size: 14px; }
 .tclock .sym { font-size: 16px; }
@@ -285,9 +288,9 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     </div>
     <p class="lede">A camera measures only the direction to the target. Under linear relative motion, a trajectory scaled by any factor produces exactly the same bearings, so range stays unknown however long you look. A known burn is not scaled, and breaks the tie. Watch the ghost trajectories separate.</p>
     <div class="top-actions">
-      <a class="btn" href="../">All lessons</a>
+      <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
       <details class="keys" id="keys">
-        <summary class="btn">Shortcuts</summary>
+        <summary class="btn" title="Keyboard shortcuts for this app">Shortcuts</summary>
         <div class="pop">
           <dl>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
@@ -303,8 +306,8 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
           </dl>
         </div>
       </details>
-      <button class="btn" id="themeBtn" type="button">Dark</button>
-      <button class="btn" id="fsBtn" type="button">Full screen</button>
+      <button class="btn" id="themeBtn" type="button" title="Switch between light and dark colors">Dark</button>
+      <button class="btn" id="fsBtn" type="button" title="Fill the screen with the app (Esc to leave)">Full screen</button>
     </div>
   </header>
 
@@ -313,16 +316,16 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Scenarios</h2>
       <div class="scen-grid" id="scenGrid">
-        <button class="btn" type="button" data-scen="vbar">V-bar hold<small>No maneuver: range stuck</small></button>
-        <button class="btn" type="button" data-scen="football">Football orbit<small>Bearings sweep, range still stuck</small></button>
-        <button class="btn" type="button" data-scen="radial">Radial burn<small>0.1 m/s from V-bar</small></button>
-        <button class="btn" type="button" data-scen="along">In-track burn<small>0.1 m/s from V-bar</small></button>
-        <button class="btn" type="button" data-scen="los">Burn along the LOS<small>From the football</small></button>
-        <button class="btn" type="button" data-scen="cross">Cross-track burn<small>0.1 m/s out of plane</small></button>
-        <button class="btn" type="button" data-scen="small">Small burn<small>0.02 m/s: Δv error dominates</small></button>
-        <button class="btn" type="button" data-scen="large">Large burn<small>0.5 m/s: floor near 1%</small></button>
-        <button class="btn" type="button" data-scen="nonlin">Two-body truth<small>Symmetry only approximate</small></button>
-        <button class="btn" type="button" data-scen="cart">Cartesian EKF<small>False range collapse</small></button>
+        <button class="btn" type="button" data-scen="vbar" title="Parked on the V-bar behind the target, no maneuver: the bearing never changes and range stays unknown">V-bar hold<small>No maneuver: range stuck</small></button>
+        <button class="btn" type="button" data-scen="football" title="Circling the target on a football orbit: the line of sight sweeps 360° each orbit, yet range is still unobservable">Football orbit<small>Bearings sweep, range still stuck</small></button>
+        <button class="btn" type="button" data-scen="radial" title="From the V-bar, a 0.1 m/s radial burn at 10 min: range collapses within minutes">Radial burn<small>0.1 m/s from V-bar</small></button>
+        <button class="btn" type="button" data-scen="along" title="From the V-bar, a 0.1 m/s in-track burn at 10 min: at first it moves the chaser only along the line of sight">In-track burn<small>0.1 m/s from V-bar</small></button>
+        <button class="btn" type="button" data-scen="los" title="From the football, a 0.1 m/s burn straight along the line of sight: information arrives late">Burn along the LOS<small>From the football</small></button>
+        <button class="btn" type="button" data-scen="cross" title="From the V-bar, a 0.1 m/s cross-track (out-of-plane) burn at 10 min: works as well as a radial burn">Cross-track burn<small>0.1 m/s out of plane</small></button>
+        <button class="btn" type="button" data-scen="small" title="A 0.02 m/s radial burn: the 1 mm/s execution floor is 5% of it, so range stays near 16% (3σ)">Small burn<small>0.02 m/s: Δv error dominates</small></button>
+        <button class="btn" type="button" data-scen="large" title="A 0.5 m/s radial burn: the 1% magnitude error sets the floor near 3%">Large burn<small>0.5 m/s: floor near 1%</small></button>
+        <button class="btn" type="button" data-scen="nonlin" title="Football orbit with exact two-body motion: the scale symmetry is only approximate, so range is slowly learned with no burn">Two-body truth<small>Symmetry only approximate</small></button>
+        <button class="btn" type="button" data-scen="cart" title="A Cartesian EKF on the V-bar with no burn: its range σ collapses although range is unobservable (false confidence)">Cartesian EKF<small>False range collapse</small></button>
       </div>
     </section>
 
@@ -332,13 +335,13 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <button class="btn" type="button" data-dir="radial" title="+R, away from Earth (1)">+Radial</button>
         <button class="btn" type="button" data-dir="along" title="+I, in-track, along the velocity (2)">+In-track</button>
         <button class="btn" type="button" data-dir="cross" title="+C, along the orbit normal (3)">+Cross</button>
-        <button class="btn" type="button" data-dir="-radial">−Radial</button>
-        <button class="btn" type="button" data-dir="-along">−In-track</button>
+        <button class="btn" type="button" data-dir="-radial" title="−R, toward Earth">−Radial</button>
+        <button class="btn" type="button" data-dir="-along" title="−I, in-track, against the velocity">−In-track</button>
         <button class="btn" type="button" data-dir="los" title="Toward the target along the estimated LOS (4)">Along LOS</button>
       </div>
-      <div class="slider"><label class="tag" for="mgR">|Δv|, m/s</label><input type="range" id="mgR" min="-1.7" max="0" step="0.01" aria-label="Burn magnitude slider"><input type="number" id="mgN" min="0.005" max="2" step="any" aria-label="Burn magnitude, m/s"></div>
+      <div class="slider"><label class="tag" for="mgR" title="Commanded burn magnitude, m/s">|Δv|, m/s</label><input type="range" id="mgR" min="-1.7" max="0" step="0.01" aria-label="Burn magnitude slider"><input type="number" id="mgN" min="0.005" max="2" step="any" aria-label="Burn magnitude, m/s"></div>
       <div class="row"><button class="btn fire" type="button" id="fireBtn" title="Fire (B)">Fire burn</button><span class="note" id="fireNote"></span></div>
-      <label class="check" style="--c:var(--c2)"><input type="checkbox" id="onCam"> Camera on</label>
+      <label class="check" style="--c:var(--c2)"><input type="checkbox" id="onCam" title="Turn the camera on or off (C). With it off the filter only propagates"> Camera on</label>
       <p class="note">An impulsive burn in RIC axes (R radial, I in-track, C cross-track). The filter knows the commanded Δv; the truth gets it with the execution error set below.</p>
     </section>
 
@@ -354,9 +357,9 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Geometry and filter <span class="live" title="Changing these restarts the run">Restarts</span></h2>
       <div class="seg full" role="group" aria-label="Starting geometry" id="geomSeg">
-        <button class="btn" type="button" data-geom="vbar">V-bar hold</button>
-        <button class="btn" type="button" data-geom="football">Football</button>
-        <button class="btn" type="button" data-geom="drift">Drifting in</button>
+        <button class="btn" type="button" data-geom="vbar" title="Start parked on the V-bar, behind the target on its orbit">V-bar hold</button>
+        <button class="btn" type="button" data-geom="football" title="Start on a drift-free 2:1 football orbit around the target, one loop per orbit">Football</button>
+        <button class="btn" type="button" data-geom="drift" title="Start 300 m below the V-bar, drifting toward the target">Drifting in</button>
       </div>
       <div class="slider"><label class="tag" for="rgR" title="Starting range, m">Range, m</label><input type="range" id="rgR" min="500" max="10000" step="100" aria-label="Starting range slider"><input type="number" id="rgN" min="100" max="50000" step="any" aria-label="Starting range, m"></div>
       <div class="slider"><label class="tag" for="ssR" title="Initial range uncertainty, 1σ, percent">Range <span class="nc">σ₀</span>, %</label><input type="range" id="ssR" min="2" max="40" step="1" aria-label="Initial range sigma slider"><input type="number" id="ssN" min="0.1" max="60" step="any" aria-label="Initial range sigma, percent"></div>
@@ -373,7 +376,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         </div>
       </div>
       <p class="note" id="filtNote"></p>
-      <div class="row"><button class="btn" type="button" id="seedBtn">New random draw</button><span class="note" id="seedOut"></span></div>
+      <div class="row"><button class="btn" type="button" id="seedBtn" title="Restart with a new random draw of the truth and the sensor noise (N)">New random draw</button><span class="note" id="seedOut"></span></div>
       <p class="note">Target in a 500 km circular orbit (period 94.6 min). The true initial state is drawn from the filter's prior: range σ₀ along the line of sight, 2% of range across it, 5 mm/s velocity.</p>
     </section>
   </aside>
@@ -386,23 +389,23 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <div class="labels" id="labelsL"></div>
         <div class="overlay vtitle">RIC · km</div>
         <div class="overlay legend" role="group" aria-label="Show or hide in the RIC view">
-          <button class="chip" type="button" data-lshow="truth" style="--sw:var(--ink)" aria-pressed="true"><span class="sw"></span>True path</button>
-          <button class="chip" type="button" data-lshow="est" style="--sw:var(--est)" aria-pressed="true"><span class="sw"></span>Estimated chaser</button>
-          <button class="chip" type="button" data-lshow="ell" style="--sw:var(--cov)" aria-pressed="true"><span class="sw"></span>3σ ellipsoid</button>
-          <button class="chip" type="button" data-lshow="ghost" style="--sw:var(--ghost)" aria-pressed="true"><span class="sw"></span>Ghosts ×0.5 … ×2</button>
-          <button class="chip" type="button" data-lshow="los" style="--sw:var(--los)" aria-pressed="true"><span class="sw"></span>Line of sight</button>
+          <button class="chip" type="button" data-lshow="truth" style="--sw:var(--ink)" aria-pressed="true" title="Show or hide the true chaser path"><span class="sw"></span>True path</button>
+          <button class="chip" type="button" data-lshow="est" style="--sw:var(--est)" aria-pressed="true" title="Show or hide the estimated chaser position"><span class="sw"></span>Estimated chaser</button>
+          <button class="chip" type="button" data-lshow="ell" style="--sw:var(--cov)" aria-pressed="true" title="Show or hide the 3σ ellipsoid: where the filter thinks the chaser could be"><span class="sw"></span>3σ ellipsoid</button>
+          <button class="chip" type="button" data-lshow="ghost" style="--sw:var(--ghost)" aria-pressed="true" title="Show or hide the ghosts: imaginary chasers at 0.5 to 2 times the true position and velocity, which give the same bearings"><span class="sw"></span>Ghosts ×0.5 … ×2</button>
+          <button class="chip" type="button" data-lshow="los" style="--sw:var(--los)" aria-pressed="true" title="Show or hide the line of sight from the chaser to the target"><span class="sw"></span>Line of sight</button>
         </div>
         <div class="overlay viewbar">
           <div class="seg" role="group" aria-label="RIC view direction">
             <button class="btn" type="button" data-lview="plane" title="Look down the orbit normal: radial up, in-track left (0)">Plane</button>
             <button class="btn" type="button" data-lview="iso" title="Isometric">Iso</button>
           </div>
-          <button class="btn" type="button" id="fitL">Fit</button>
+          <button class="btn" type="button" id="fitL" title="Reframe the RIC view (F)">Fit</button>
         </div>
         <div class="overlay cap" id="capL">Target at the origin; the camera is on the chaser. Ghosts are imaginary chasers started at 0.5–2 × the true state, on the same line of sight.</div>
       </div>
       <div class="viewport" id="vpC">
-        <canvas id="camv" aria-label="Camera view: bearings of the ghosts and measurements relative to the true line of sight"></canvas>
+        <canvas id="camv" aria-label="Camera view: bearings of the ghosts and measurements relative to the true line of sight" title="What the camera sees: the bearings of the ghosts and the measurements relative to the true line of sight"></canvas>
         <div class="overlay vtitle">Chaser camera · bearings vs the true LOS</div>
         <div class="overlay pill" id="pill">—</div>
       </div>
@@ -413,13 +416,13 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <button class="btn" type="button" id="resetBtn" title="Restart from t = 0 (R)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
       <div class="speed">
         <label for="speedR">Speed</label>
-        <input type="range" id="speedR" min="0" max="3.3" step="0.01" aria-label="Simulation speed">
-        <output id="speedOut"></output>
+        <input type="range" id="speedR" min="0" max="3.3" step="0.01" aria-label="Simulation speed" title="Simulation speed, log scale: 1× is real time, up to 2000×">
+        <input type="number" id="speedN" class="speedN" min="0.1" max="2000" step="any" aria-label="Simulation speed, multiples of real time" title="Simulation speed in multiples of real time (0.1 to 2000). Type a value and press Enter"><span class="speedX">×</span>
       </div>
       <div class="seg" role="group" aria-label="Views shown" id="layoutSeg">
-        <button class="btn" type="button" data-layout="both">Both views</button>
-        <button class="btn" type="button" data-layout="lvlh">RIC</button>
-        <button class="btn" type="button" data-layout="cam">Camera</button>
+        <button class="btn" type="button" data-layout="both" title="Show both 3D views side by side (V cycles the layouts)">Both views</button>
+        <button class="btn" type="button" data-layout="lvlh" title="Show only the RIC view">RIC</button>
+        <button class="btn" type="button" data-layout="cam" title="Show only the camera view">Camera</button>
       </div>
       <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span><span class="ecl" id="stateOut"></span></div>
     </div>
@@ -428,18 +431,18 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <div class="hist-head">
         <span class="title">History</span>
         <div class="seg" role="group" aria-label="Plot" id="plotSeg">
-          <button class="btn" type="button" data-plot="rel">Range 3σ (log)</button>
-          <button class="btn" type="button" data-plot="err">Range error</button>
-          <button class="btn" type="button" data-plot="res">Residuals</button>
-          <button class="btn" type="button" data-plot="eig">Position σ (log)</button>
-          <button class="btn" type="button" data-plot="spr">Ghost spread</button>
+          <button class="btn" type="button" data-plot="rel" title="Range 3σ as % of range (log). Dashed: the prior and the floor set by the burn error">Range 3σ (log)</button>
+          <button class="btn" type="button" data-plot="err" title="Range error (estimate minus truth) with the filter ±3σ, m">Range error</button>
+          <button class="btn" type="button" data-plot="res" title="Bearing residuals in and out of the orbit plane against their predicted 3σ, arcsec">Residuals</button>
+          <button class="btn" type="button" data-plot="eig" title="Position σ along the principal axes of the covariance, m (log)">Position σ (log)</button>
+          <button class="btn" type="button" data-plot="spr" title="How far the nearest ghost bearings are from the truth over the history, in camera σ (log). Above 3 the camera can rule the ghost out">Ghost spread</button>
         </div>
         <span class="spacer"></span>
         <span class="hint2">Drag to pan · Scroll to zoom · Double-click to reset</span>
-        <button class="btn" type="button" id="liveBtn" aria-pressed="true">Live</button>
-        <button class="btn" type="button" id="allBtn">Show all</button>
+        <button class="btn" type="button" id="liveBtn" aria-pressed="true" title="Scroll the history plot with the run, showing the most recent stretch. Drag or zoom the plot to leave live mode">Live</button>
+        <button class="btn" type="button" id="allBtn" title="Show the whole run on the history plot">Show all</button>
       </div>
-      <div class="plotwrap"><canvas id="plot" aria-label="Range uncertainty, errors and ghost separation versus time"></canvas></div>
+      <div class="plotwrap"><canvas id="plot" aria-label="Range uncertainty, errors and ghost separation versus time" title="Hover to read values. Drag to pan, scroll to zoom in time, double-click to return to live"></canvas></div>
     </div>
   </main>
 
@@ -452,7 +455,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <ul class="vruns" id="regList"></ul>
       <p class="vwatch" id="regWatch"></p>
       <details class="terms">
-        <summary>New to this? Key terms</summary>
+        <summary title="Short definitions of the terms used in this app">New to this? Key terms</summary>
         <dl>
           <dt>RIC frame</dt><dd>The target's local frame, centred on the target: R radial (away from Earth), I in-track (direction of flight), C cross-track (orbit normal). It turns once per orbit. The chaser, carrying the camera, moves through it.</dd>
           <dt>Clohessy–Wiltshire (CW)</dt><dd>The linearized equations of relative motion near a target in a circular orbit. Linear means any solution scaled by a constant is also a solution.</dd>
@@ -480,7 +483,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Relative state <span class="unit">RIC</span></h2>
       <table class="tab" id="tabState">
-        <thead><tr><th>Axis</th><th><span class="nc">r</span> 3σ, m</th><th>Err</th><th><span class="nc">v</span> 3σ, mm/s</th><th>Err</th></tr></thead>
+        <thead><tr><th title="Radial, in-track or cross-track">Axis</th><th><span class="nc">r</span> 3σ, m</th><th title="Estimate minus truth. The filter never sees this. Red when outside ±3σ">Err</th><th><span class="nc">v</span> 3σ, mm/s</th><th title="Estimate minus truth. The filter never sees this. Red when outside ±3σ">Err</th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="note">Error is the estimate minus the truth, which the filter never sees.</p>
@@ -496,7 +499,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Burns</h2>
       <table class="tab burnlog" id="tabBurn">
-        <thead><tr><th>t</th><th>Direction</th><th>|Δv|, m/s</th><th>σ<sub>Δv∥</sub>/|Δv|</th></tr></thead>
+        <thead><tr><th title="Time of the burn">t</th><th title="Burn direction in RIC axes">Direction</th><th title="Commanded burn magnitude">|Δv|, m/s</th><th title="Burn error along the burn as a fraction of the burn: roughly the best range accuracy this burn allows">σ<sub>Δv∥</sub>/|Δv|</th></tr></thead>
         <tbody></tbody>
       </table>
     </section>
@@ -1614,7 +1617,7 @@ function syncInputs() {
     ? 'Cartesian EKF: its covariance is a straight ellipsoid, but the set of possible states is a ray through the target. When the estimate moves across the LOS the two disagree and the filter collapses in range with no burn at all.'
     : 'Inverse-range coordinates (bearing angles, v/ρ, 1/ρ): the unknown scale is the single state 1/ρ, which no bearing touches until a burn couples it in.';
   el('seedOut').textContent = 'draw #' + U.cfg.seed;
-  el('speedR').value = U.speedLog; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×';
+  el('speedR').value = U.speedLog; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2);
   syncFire();
 }
 function applyScenario(name) {
@@ -1636,8 +1639,10 @@ $$('[data-lshow]').forEach((b) => b.addEventListener('click', () => { const k = 
 $$('[data-lview]').forEach((b) => b.addEventListener('click', () => fitL(b.dataset.lview)));
 el('fitL').addEventListener('click', () => fitL());
 el('seedBtn').addEventListener('click', () => { U.cfg.seed++; syncInputs(); rebuild(); });
-el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×'; });
+el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2); });
+el('speedN').addEventListener('change', (e) => { const v = +e.target.value; if (!(v > 0)) { e.target.value = +Math.pow(10, U.speedLog).toPrecision(2); return; } const c = Math.min(2000, Math.max(0.1, v)); U.speedLog = Math.log10(c); el('speedR').value = U.speedLog; e.target.value = +c.toPrecision(3); });
 function setPlaying(p) {
+  el('playBtn').title = p ? 'Pause the simulation (Space)' : 'Run the simulation (Space)';
   U.playing = p;
   el('playBtn').innerHTML = p ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
 }
@@ -1716,6 +1721,9 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook (harmless in production) */
+// tooltips: a slider and its number box share their label's; a checkbox's label shares the checkbox's
+$$('.slider').forEach((d) => { const t = d.querySelector('label[title]'); if (t) d.querySelectorAll('input:not([title])').forEach((i) => { i.title = t.title; }); });
+$$('input[type=checkbox][title]').forEach((i) => { const l = i.closest('label'); if (l && !l.title) l.title = i.title; });
 window.__aonav = { U, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, fire, setLayout, fitL, nees: () => neesAvg, regime: () => regime() };
 
 })();

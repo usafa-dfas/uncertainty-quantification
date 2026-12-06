@@ -173,6 +173,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .transport { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel); }
 .transport .speed { display: flex; align-items: center; gap: 8px; min-width: 200px; flex: 0 1 280px; }
 .transport .speed label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport .speed input[type=range] { flex: 1 1 60px; min-width: 60px; width: auto; }
+.transport .speedN { width: 54px; flex: none; padding: 3px 5px; }
+.transport .speedX { margin-left: -6px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
 .transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tclock { margin-left: auto; font-size: 14px; }
 .tclock .sym { font-size: 16px; }
@@ -275,9 +278,9 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     </div>
     <p class="lede">One measured direction fixes only two of the three attitude angles: rotation about that direction is invisible to the sensor. A gyro-aided Kalman filter (MEKF) recovers the third angle only when the reference direction moves through inertial space. Watch the covariance tell you which.</p>
     <div class="top-actions">
-      <a class="btn" href="../">All lessons</a>
+      <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
       <details class="keys" id="keys">
-        <summary class="btn">Shortcuts</summary>
+        <summary class="btn" title="Keyboard shortcuts for this app">Shortcuts</summary>
         <div class="pop">
           <dl>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
@@ -292,8 +295,8 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
           </dl>
         </div>
       </details>
-      <button class="btn" id="themeBtn" type="button">Dark</button>
-      <button class="btn" id="fsBtn" type="button">Full screen</button>
+      <button class="btn" id="themeBtn" type="button" title="Switch between light and dark colors">Dark</button>
+      <button class="btn" id="fsBtn" type="button" title="Fill the screen with the app (Esc to leave)">Full screen</button>
     </div>
   </header>
 
@@ -302,70 +305,70 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Scenarios</h2>
       <div class="scen-grid" id="scenGrid">
-        <button class="btn" type="button" data-scen="sunHold">Sun sensor, inertial hold<small>One fixed vector</small></button>
-        <button class="btn" type="button" data-scen="sunSpin">Sun sensor, spinning<small>Rotation helps the bias, not the angle</small></button>
-        <button class="btn" type="button" data-scen="magPolar">Magnetometer, polar orbit<small>The field sweeps around</small></button>
-        <button class="btn" type="button" data-scen="magEq">Magnetometer, equatorial<small>Aligned dipole: field never turns</small></button>
-        <button class="btn" type="button" data-scen="nadir">Horizon sensor, nadir pointing<small>Yaw tied to gyro bias</small></button>
-        <button class="btn" type="button" data-scen="two">Sun + magnetometer<small>Two vectors: TRIAD case</small></button>
+        <button class="btn" type="button" data-scen="sunHold" title="Sun sensor only, spacecraft held fixed in inertial space: rotation about the Sun line is never seen">Sun sensor, inertial hold<small>One fixed vector</small></button>
+        <button class="btn" type="button" data-scen="sunSpin" title="Sun sensor only, spinning at 1 °/s about b̂1: the gyro biases become observable, rotation about the Sun line still does not">Sun sensor, spinning<small>Rotation helps the bias, not the angle</small></button>
+        <button class="btn" type="button" data-scen="magPolar" title="Magnetometer only in a polar orbit: the field direction sweeps around the orbit, so all three angles are eventually seen">Magnetometer, polar orbit<small>The field sweeps around</small></button>
+        <button class="btn" type="button" data-scen="magEq" title="Magnetometer only in an equatorial orbit with an aligned dipole: the field always points north, so rotation about it is never seen">Magnetometer, equatorial<small>Aligned dipole: field never turns</small></button>
+        <button class="btn" type="button" data-scen="nadir" title="Horizon sensor only, nadir pointing: yaw is tied to the roll-gyro bias">Horizon sensor, nadir pointing<small>Yaw tied to gyro bias</small></button>
+        <button class="btn" type="button" data-scen="two" title="Sun sensor and magnetometer together: two vectors fix all three angles at once">Sun + magnetometer<small>Two vectors: TRIAD case</small></button>
       </div>
     </section>
 
     <section class="group">
       <h2>Sensors <span class="live on" title="Changes apply immediately, without a restart">Live</span></h2>
       <div class="sensor s-sun">
-        <label class="check"><input type="checkbox" id="onSun"> Sun sensor</label>
+        <label class="check"><input type="checkbox" id="onSun" title="Use the Sun sensor measurements"> Sun sensor</label>
         <span class="state" id="stSun">—</span>
-        <div class="slider"><label class="tag" for="sigSunR"><span class="nc">σ</span>, °</label><input type="range" id="sigSunR" min="-2" max="0.7" step="0.01" aria-label="Sun sensor noise slider"><input type="number" id="sigSunN" min="0.005" step="any" aria-label="Sun sensor noise, degrees"></div>
+        <div class="slider"><label class="tag" for="sigSunR" title="Sun sensor noise, 1σ, degrees"><span class="nc">σ</span>, °</label><input type="range" id="sigSunR" min="-2" max="0.7" step="0.01" aria-label="Sun sensor noise slider"><input type="number" id="sigSunN" min="0.005" step="any" aria-label="Sun sensor noise, degrees"></div>
       </div>
       <div class="sensor s-mag">
-        <label class="check"><input type="checkbox" id="onMag"> Magnetometer</label>
+        <label class="check"><input type="checkbox" id="onMag" title="Use the magnetometer measurements"> Magnetometer</label>
         <span class="state" id="stMag">—</span>
-        <div class="slider"><label class="tag" for="sigMagR"><span class="nc">σ</span>, °</label><input type="range" id="sigMagR" min="-2" max="0.7" step="0.01" aria-label="Magnetometer noise slider"><input type="number" id="sigMagN" min="0.005" step="any" aria-label="Magnetometer noise, degrees"></div>
+        <div class="slider"><label class="tag" for="sigMagR" title="Magnetometer direction noise, 1σ, degrees"><span class="nc">σ</span>, °</label><input type="range" id="sigMagR" min="-2" max="0.7" step="0.01" aria-label="Magnetometer noise slider"><input type="number" id="sigMagN" min="0.005" step="any" aria-label="Magnetometer noise, degrees"></div>
       </div>
       <div class="sensor s-nad">
-        <label class="check"><input type="checkbox" id="onNad"> Horizon sensor</label>
+        <label class="check"><input type="checkbox" id="onNad" title="Use the horizon (nadir) sensor measurements"> Horizon sensor</label>
         <span class="state" id="stNad">—</span>
-        <div class="slider"><label class="tag" for="sigNadR"><span class="nc">σ</span>, °</label><input type="range" id="sigNadR" min="-2" max="0.7" step="0.01" aria-label="Horizon sensor noise slider"><input type="number" id="sigNadN" min="0.005" step="any" aria-label="Horizon sensor noise, degrees"></div>
+        <div class="slider"><label class="tag" for="sigNadR" title="Horizon sensor noise, 1σ, degrees"><span class="nc">σ</span>, °</label><input type="range" id="sigNadR" min="-2" max="0.7" step="0.01" aria-label="Horizon sensor noise slider"><input type="number" id="sigNadN" min="0.005" step="any" aria-label="Horizon sensor noise, degrees"></div>
       </div>
-      <label class="check" style="--c:var(--sun)"><input type="checkbox" id="chkEcl"> Sun sensor blind in Earth's shadow</label>
+      <label class="check" style="--c:var(--sun)"><input type="checkbox" id="chkEcl" title="When on, the Sun sensor gives no data while the spacecraft is in Earth's shadow"> Sun sensor blind in Earth's shadow</label>
       <p class="note">Each sensor reports a unit vector in body axes once per second. Turn sensors on and off mid-run to see the covariance respond.</p>
     </section>
 
     <section class="group">
       <h2>Attitude motion <span class="live on" title="Changes apply immediately, without a restart">Live</span></h2>
       <div class="seg full" role="group" aria-label="Attitude mode" id="modeSeg">
-        <button class="btn" type="button" data-mode="inertial">Inertial hold</button>
-        <button class="btn" type="button" data-mode="lvlh">Nadir pointing</button>
-        <button class="btn" type="button" data-mode="spin">Spin</button>
+        <button class="btn" type="button" data-mode="inertial" title="Hold a fixed attitude in inertial space">Inertial hold</button>
+        <button class="btn" type="button" data-mode="lvlh" title="Point b̂3 at Earth with b̂1 along-track: the body turns once per orbit about the orbit normal">Nadir pointing</button>
+        <button class="btn" type="button" data-mode="spin" title="Spin at a constant rate about the chosen body axis">Spin</button>
       </div>
       <div class="slider" id="spinRow">
-        <label class="tag" for="spinR">Rate, °/s</label>
+        <label class="tag" for="spinR" title="Spin rate, °/s">Rate, °/s</label>
         <input type="range" id="spinR" min="0.05" max="5" step="0.05" aria-label="Spin rate slider">
         <input type="number" id="spinN" min="0" step="any" aria-label="Spin rate, degrees per second">
       </div>
       <div class="row" id="spinAxisRow"><span class="lbl">Spin axis</span>
         <div class="seg" role="group" aria-label="Spin axis" id="axisSeg">
-          <button class="btn" type="button" data-axis="0"><span class="sym">b̂</span><sub class="n">1</sub></button>
-          <button class="btn" type="button" data-axis="1"><span class="sym">b̂</span><sub class="n">2</sub></button>
-          <button class="btn" type="button" data-axis="2"><span class="sym">b̂</span><sub class="n">3</sub></button>
+          <button class="btn" type="button" data-axis="0" title="Spin about body axis b̂1"><span class="sym">b̂</span><sub class="n">1</sub></button>
+          <button class="btn" type="button" data-axis="1" title="Spin about body axis b̂2"><span class="sym">b̂</span><sub class="n">2</sub></button>
+          <button class="btn" type="button" data-axis="2" title="Spin about body axis b̂3"><span class="sym">b̂</span><sub class="n">3</sub></button>
         </div>
       </div>
       <div class="row"><span class="lbl">Slew 90°</span></div>
       <div class="slew-grid">
-        <button class="btn" type="button" data-slew="0">about <span class="b1"><span class="sym">b̂</span><sub class="n">1</sub></span></button>
-        <button class="btn" type="button" data-slew="1">about <span class="b2"><span class="sym">b̂</span><sub class="n">2</sub></span></button>
-        <button class="btn" type="button" data-slew="2">about <span class="b3"><span class="sym">b̂</span><sub class="n">3</sub></span></button>
+        <button class="btn" type="button" data-slew="0" title="Turn 90° about b̂1 over 2 minutes, rest to rest (1)">about <span class="b1"><span class="sym">b̂</span><sub class="n">1</sub></span></button>
+        <button class="btn" type="button" data-slew="1" title="Turn 90° about b̂2 over 2 minutes, rest to rest (2)">about <span class="b2"><span class="sym">b̂</span><sub class="n">2</sub></span></button>
+        <button class="btn" type="button" data-slew="2" title="Turn 90° about b̂3 over 2 minutes, rest to rest (3)">about <span class="b3"><span class="sym">b̂</span><sub class="n">3</sub></span></button>
       </div>
       <p class="note">A slew is a rest-to-rest 90° turn over 2 minutes, added on top of the current mode. Nadir pointing turns the body once per orbit about the orbit normal (<span class="sym">−b̂</span><sub class="n">2</sub>).</p>
     </section>
 
     <section class="group">
       <h2>Orbit and environment <span class="live" title="Changing these restarts the run">Restarts</span></h2>
-      <div class="slider"><label class="tag" for="altR">Alt., km</label><input type="range" id="altR" min="300" max="1500" step="10" aria-label="Altitude slider"><input type="number" id="altN" min="200" max="36000" step="any" aria-label="Altitude, km"></div>
-      <div class="slider"><label class="tag" for="incR">Incl., °</label><input type="range" id="incR" min="0" max="180" step="1" aria-label="Inclination slider"><input type="number" id="incN" min="0" max="180" step="any" aria-label="Inclination, degrees"></div>
-      <div class="slider"><label class="tag" for="betaR">Sun <span class="sym" style="text-transform:none">β</span>, °</label><input type="range" id="betaR" min="-90" max="90" step="1" aria-label="Sun beta angle slider"><input type="number" id="betaN" min="-90" max="90" step="any" aria-label="Sun beta angle, degrees"></div>
-      <div class="slider"><label class="tag" for="tiltR">Dipole tilt, °</label><input type="range" id="tiltR" min="0" max="20" step="0.5" aria-label="Dipole tilt slider"><input type="number" id="tiltN" min="0" max="90" step="any" aria-label="Dipole tilt, degrees"></div>
+      <div class="slider"><label class="tag" for="altR" title="Orbit altitude, km">Alt., km</label><input type="range" id="altR" min="300" max="1500" step="10" aria-label="Altitude slider"><input type="number" id="altN" min="200" max="36000" step="any" aria-label="Altitude, km"></div>
+      <div class="slider"><label class="tag" for="incR" title="Orbit inclination, degrees: 0 equatorial, 90 polar">Incl., °</label><input type="range" id="incR" min="0" max="180" step="1" aria-label="Inclination slider"><input type="number" id="incN" min="0" max="180" step="any" aria-label="Inclination, degrees"></div>
+      <div class="slider"><label class="tag" for="betaR" title="Sun beta angle: angle between the Sun line and the orbit plane, degrees">Sun <span class="sym" style="text-transform:none">β</span>, °</label><input type="range" id="betaR" min="-90" max="90" step="1" aria-label="Sun beta angle slider"><input type="number" id="betaN" min="-90" max="90" step="any" aria-label="Sun beta angle, degrees"></div>
+      <div class="slider"><label class="tag" for="tiltR" title="Tilt of the magnetic dipole from Earth's spin axis, degrees (about 11° for Earth)">Dipole tilt, °</label><input type="range" id="tiltR" min="0" max="20" step="0.5" aria-label="Dipole tilt slider"><input type="number" id="tiltN" min="0" max="90" step="any" aria-label="Dipole tilt, degrees"></div>
       <p class="note"><span class="sym">β</span> is the Sun's elevation above the orbit plane. The magnetic field is a dipole tilted from the spin axis that turns with the Earth (Earth's is about 11°).</p>
     </section>
 
@@ -383,7 +386,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         </div>
       </div>
       <p class="note" id="frameNote"></p>
-      <div class="row"><button class="btn" type="button" id="seedBtn">New random draw</button><span class="note" id="seedOut"></span></div>
+      <div class="row"><button class="btn" type="button" id="seedBtn" title="Restart with a new random draw of the truth and the sensor noise (N)">New random draw</button><span class="note" id="seedOut"></span></div>
     </section>
   </aside>
 
@@ -395,10 +398,10 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <div class="labels" id="labelsO"></div>
         <div class="overlay vtitle">Orbit · ECI</div>
         <div class="overlay legend" role="group" aria-label="Show or hide in the orbit view">
-          <button class="chip" type="button" data-oshow="sun" style="--sw:var(--sun)" aria-pressed="true"><span class="sw"></span>Sun line</button>
-          <button class="chip" type="button" data-oshow="mag" style="--sw:var(--mag)" aria-pressed="true"><span class="sw"></span>Field and dipole</button>
-          <button class="chip" type="button" data-oshow="nad" style="--sw:var(--nad)" aria-pressed="true"><span class="sw"></span>Nadir</button>
-          <button class="chip" type="button" data-oshow="shadow" style="--sw:var(--muted)" aria-pressed="true"><span class="sw"></span>Earth's shadow (eclipse on)</button>
+          <button class="chip" type="button" data-oshow="sun" style="--sw:var(--sun)" aria-pressed="true" title="Show or hide the Sun line"><span class="sw"></span>Sun line</button>
+          <button class="chip" type="button" data-oshow="mag" style="--sw:var(--mag)" aria-pressed="true" title="Show or hide the magnetic field at the spacecraft and the dipole axis"><span class="sw"></span>Field and dipole</button>
+          <button class="chip" type="button" data-oshow="nad" style="--sw:var(--nad)" aria-pressed="true" title="Show or hide the nadir direction"><span class="sw"></span>Nadir</button>
+          <button class="chip" type="button" data-oshow="shadow" style="--sw:var(--muted)" aria-pressed="true" title="Show or hide Earth's shadow cylinder (only when the eclipse option is on)"><span class="sw"></span>Earth's shadow (eclipse on)</button>
         </div>
         <div class="overlay viewbar">
           <div class="seg" role="group" aria-label="Orbit view direction">
@@ -406,7 +409,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
             <button class="btn" type="button" data-oview="normal" title="Look down the orbit normal">Orbit normal</button>
             <button class="btn" type="button" data-oview="pole" title="Look down the Earth's spin axis">Pole</button>
           </div>
-          <button class="btn" type="button" id="fitO">Fit</button>
+          <button class="btn" type="button" id="fitO" title="Reframe the orbit view (F)">Fit</button>
         </div>
         <div class="overlay cap wide" id="capO">Earth radius to scale. Arrows: Sun direction from the centre, field and nadir at the spacecraft.</div>
       </div>
@@ -415,10 +418,10 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <div class="labels" id="labelsA"></div>
         <div class="overlay vtitle">Attitude · inertial axes</div>
         <div class="overlay legend" role="group" aria-label="Show or hide in the attitude view">
-          <button class="chip" type="button" data-ashow="truth" style="--sw:var(--hull)" aria-pressed="true"><span class="sw"></span>True body and axes</button>
-          <button class="chip" type="button" data-ashow="est" style="--sw:var(--c1)" aria-pressed="true"><span class="sw"></span>Estimated axes, 3σ cones</button>
-          <button class="chip" type="button" data-ashow="ell" style="--sw:var(--cov)" aria-pressed="true"><span class="sw"></span>Error ellipsoid (shape)</button>
-          <button class="chip" type="button" data-ashow="refs" style="--sw:var(--sun)" aria-pressed="true"><span class="sw"></span>Reference vectors, history</button>
+          <button class="chip" type="button" data-ashow="truth" style="--sw:var(--hull)" aria-pressed="true" title="Show or hide the true spacecraft body and axes"><span class="sw"></span>True body and axes</button>
+          <button class="chip" type="button" data-ashow="est" style="--sw:var(--c1)" aria-pressed="true" title="Show or hide the estimated body axes, each with a cone showing its 3σ pointing uncertainty"><span class="sw"></span>Estimated axes, 3σ cones</button>
+          <button class="chip" type="button" data-ashow="ell" style="--sw:var(--cov)" aria-pressed="true" title="Show or hide the attitude error ellipsoid: its long axis is the least-known rotation"><span class="sw"></span>Error ellipsoid (shape)</button>
+          <button class="chip" type="button" data-ashow="refs" style="--sw:var(--sun)" aria-pressed="true" title="Show or hide the measured reference vectors and the trail of their past directions in body axes"><span class="sw"></span>Reference vectors, history</button>
         </div>
         <div class="overlay viewbar">
           <div class="seg" role="group" aria-label="Attitude view direction">
@@ -430,7 +433,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
             <button class="btn" type="button" data-mag="1" title="Cones drawn at true 3σ">3σ</button>
             <button class="btn" type="button" data-mag="10" title="Cones magnified ten times">×10</button>
           </div>
-          <button class="btn" type="button" id="fitA">Fit</button>
+          <button class="btn" type="button" id="fitA" title="Reframe the attitude view (F)">Fit</button>
         </div>
         <div class="overlay pill" id="pill">—</div>
       </div>
@@ -441,13 +444,13 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <button class="btn" type="button" id="resetBtn" title="Restart from t = 0 (R)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
       <div class="speed">
         <label for="speedR">Speed</label>
-        <input type="range" id="speedR" min="0" max="3.3" step="0.01" aria-label="Simulation speed">
-        <output id="speedOut"></output>
+        <input type="range" id="speedR" min="0" max="3.3" step="0.01" aria-label="Simulation speed" title="Simulation speed, log scale: 1× is real time, up to 2000×">
+        <input type="number" id="speedN" class="speedN" min="0.1" max="2000" step="any" aria-label="Simulation speed, multiples of real time" title="Simulation speed in multiples of real time (0.1 to 2000). Type a value and press Enter"><span class="speedX">×</span>
       </div>
       <div class="seg" role="group" aria-label="Views shown" id="layoutSeg">
-        <button class="btn" type="button" data-layout="both">Both views</button>
-        <button class="btn" type="button" data-layout="orbit">Orbit</button>
-        <button class="btn" type="button" data-layout="att">Attitude</button>
+        <button class="btn" type="button" data-layout="both" title="Show both 3D views side by side (V cycles the layouts)">Both views</button>
+        <button class="btn" type="button" data-layout="orbit" title="Show only the orbit view">Orbit</button>
+        <button class="btn" type="button" data-layout="att" title="Show only the attitude view">Attitude</button>
       </div>
       <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span><span class="ecl" id="eclOut"></span></div>
     </div>
@@ -456,16 +459,16 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <div class="hist-head">
         <span class="title">History</span>
         <div class="seg" role="group" aria-label="Plot" id="plotSeg">
-          <button class="btn" type="button" data-plot="sig">Principal 3σ (log)</button>
-          <button class="btn" type="button" data-plot="att">Attitude error ± 3σ</button>
-          <button class="btn" type="button" data-plot="bias">Gyro bias error ± 3σ</button>
+          <button class="btn" type="button" data-plot="sig" title="Attitude 3σ along the three principal axes of the covariance, degrees (log)">Principal 3σ (log)</button>
+          <button class="btn" type="button" data-plot="att" title="Attitude error about each body axis with the filter ±3σ, degrees">Attitude error ± 3σ</button>
+          <button class="btn" type="button" data-plot="bias" title="Gyro bias error on each body axis with the filter ±3σ, °/h">Gyro bias error ± 3σ</button>
         </div>
         <span class="spacer"></span>
         <span class="hint2">Drag to pan · Scroll to zoom time · Double-click to reset</span>
-        <button class="btn" type="button" id="liveBtn" aria-pressed="true">Live</button>
-        <button class="btn" type="button" id="allBtn">Show all</button>
+        <button class="btn" type="button" id="liveBtn" aria-pressed="true" title="Scroll the history plot with the run, showing the most recent stretch. Drag or zoom the plot to leave live mode">Live</button>
+        <button class="btn" type="button" id="allBtn" title="Show the whole run on the history plot">Show all</button>
       </div>
-      <div class="plotwrap"><canvas id="plot" aria-label="Covariance and estimation error versus time"></canvas></div>
+      <div class="plotwrap"><canvas id="plot" aria-label="Covariance and estimation error versus time" title="Hover to read values. Drag to pan, scroll to zoom in time, double-click to return to live"></canvas></div>
     </div>
   </main>
 
@@ -478,7 +481,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <ul class="vruns" id="regList"></ul>
       <p class="vwatch" id="regWatch"></p>
       <details class="terms">
-        <summary>New to this? Key terms</summary>
+        <summary title="Short definitions of the terms used in this app">New to this? Key terms</summary>
         <dl>
           <dt>Observable</dt><dd>A state is observable if different values of it produce different measurement histories. If two attitudes give identical readings forever, no filter can tell them apart.</dd>
           <dt>Covariance <span class="sym">P</span></dt><dd>The filter's own estimate of its uncertainty. Its square-root eigenvalues are the 1σ errors along its principal axes.</dd>
@@ -494,11 +497,11 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Attitude knowledge <span class="unit">deg</span></h2>
       <table class="tab" id="tabP">
-        <thead><tr><th>Principal axis</th><th><span class="nc">3σ</span></th><th style="text-align:left;padding-left:10px">Points along</th></tr></thead>
+        <thead><tr><th title="Principal axes of the attitude covariance: largest, middle and smallest 3σ">Principal axis</th><th title="Filter 3σ uncertainty"><span class="nc">3σ</span></th><th style="text-align:left;padding-left:10px" title="The named direction (Sun line, field, nadir, orbit normal or Earth spin axis) within 15° of this principal axis, if any">Points along</th></tr></thead>
         <tbody></tbody>
       </table>
       <table class="tab" id="tabA">
-        <thead><tr><th>Body axis</th><th><span class="nc">3σ</span></th><th>Error</th></tr></thead>
+        <thead><tr><th title="Body axis b̂1, b̂2 or b̂3">Body axis</th><th title="Filter 3σ uncertainty"><span class="nc">3σ</span></th><th title="Estimate minus truth. The filter never sees this. Red when outside ±3σ">Error</th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="note">Principal axes are in inertial space. Error is the true rotation error, which the filter never sees.</p>
@@ -507,7 +510,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Gyro bias <span class="unit">°/h</span></h2>
       <table class="tab" id="tabB">
-        <thead><tr><th>Body axis</th><th><span class="nc">3σ</span></th><th>Error</th></tr></thead>
+        <thead><tr><th title="Body axis b̂1, b̂2 or b̂3">Body axis</th><th title="Filter 3σ uncertainty"><span class="nc">3σ</span></th><th title="Estimate minus truth. The filter never sees this. Red when outside ±3σ">Error</th></tr></thead>
         <tbody></tbody>
       </table>
     </section>
@@ -1810,7 +1813,7 @@ function syncInputs() {
     ? 'Standard MEKF: δα in body axes, with H = [Âr×] relinearized at an estimate that jitters with gyro noise. The null space wobbles, and over many updates the filter gains information it does not have. Watch NEES climb in the Sun-only cases.'
     : 'δθ in inertial axes: H = Â[r×] has a null space exactly along r, so the filter cannot fool itself about an unobservable rotation. Switch to Body to see the classic EKF inconsistency.';
   el('seedOut').textContent = 'draw #' + U.cfg.seed;
-  el('speedR').value = U.speedLog; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×';
+  el('speedR').value = U.speedLog; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2);
 }
 function applyScenario(name) {
   const s = SCEN[name]; if (!s) return;
@@ -1837,8 +1840,10 @@ $$('[data-aview]').forEach((b) => b.addEventListener('click', () => fitA(b.datas
 el('fitO').addEventListener('click', () => fitO());
 el('fitA').addEventListener('click', () => fitA());
 el('seedBtn').addEventListener('click', () => { U.cfg.seed++; syncInputs(); rebuild(); });
-el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×'; });
+el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2); });
+el('speedN').addEventListener('change', (e) => { const v = +e.target.value; if (!(v > 0)) { e.target.value = +Math.pow(10, U.speedLog).toPrecision(2); return; } const c = Math.min(2000, Math.max(0.1, v)); U.speedLog = Math.log10(c); el('speedR').value = U.speedLog; e.target.value = +c.toPrecision(3); });
 function setPlaying(p) {
+  el('playBtn').title = p ? 'Pause the simulation (Space)' : 'Run the simulation (Space)';
   U.playing = p;
   el('playBtn').innerHTML = p
     ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg> Pause'
@@ -1923,6 +1928,9 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook (harmless in production) */
+// tooltips: a slider and its number box share their label's; a checkbox's label shares the checkbox's
+$$('.slider').forEach((d) => { const t = d.querySelector('label[title]'); if (t) d.querySelectorAll('input:not([title])').forEach((i) => { i.title = t.title; }); });
+$$('input[type=checkbox][title]').forEach((i) => { const l = i.closest('label'); if (l && !l.title) l.title = i.title; });
 window.__sva = { U, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, addSlew, setLayout, fitA, fitO, nees: () => neesAvg, regime: () => regime(), setPlaying };
 
 })();

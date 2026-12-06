@@ -171,6 +171,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .transport { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel); }
 .transport .speed { display: flex; align-items: center; gap: 8px; min-width: 200px; flex: 0 1 280px; }
 .transport .speed label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport .speed input[type=range] { flex: 1 1 60px; min-width: 60px; width: auto; }
+.transport .speedN { width: 54px; flex: none; padding: 3px 5px; }
+.transport .speedX { margin-left: -6px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
 .transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tclock { margin-left: auto; font-size: 14px; }
 .tclock .sym { font-size: 16px; }
@@ -276,9 +279,9 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     </div>
     <p class="lede">GPS measures position and velocity, not attitude. Yet a GPS-aided INS learns its heading as soon as the aircraft accelerates horizontally, because the specific force then turns a heading error into a velocity error that GPS can see. Fly straight, then turn, and watch the covariance.</p>
     <div class="top-actions">
-      <a class="btn" href="../">All lessons</a>
+      <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
       <details class="keys" id="keys">
-        <summary class="btn">Shortcuts</summary>
+        <summary class="btn" title="Keyboard shortcuts for this app">Shortcuts</summary>
         <div class="pop">
           <dl>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
@@ -297,8 +300,8 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
           </dl>
         </div>
       </details>
-      <button class="btn" id="themeBtn" type="button">Dark</button>
-      <button class="btn" id="fsBtn" type="button">Full screen</button>
+      <button class="btn" id="themeBtn" type="button" title="Switch between light and dark colors">Dark</button>
+      <button class="btn" id="fsBtn" type="button" title="Fill the screen with the app (Esc to leave)">Full screen</button>
     </div>
   </header>
 
@@ -307,25 +310,25 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Scenarios</h2>
       <div class="scen-grid" id="scenGrid">
-        <button class="btn" type="button" data-scen="level">Straight and level<small>Heading unobservable</small></button>
-        <button class="btn" type="button" data-scen="turn30">One 30° bank turn<small>Heading collapses in the turn</small></button>
-        <button class="btn" type="button" data-scen="gentle">Gentle turn, 10° bank<small>Small horizontal force</small></button>
-        <button class="btn" type="button" data-scen="steep">Steep turn, 60° bank<small>Large horizontal force</small></button>
-        <button class="btn" type="button" data-scen="sturn">S-turns<small>Heading and accel bias</small></button>
-        <button class="btn" type="button" data-scen="speed">Speed change<small>Along-track force works too</small></button>
-        <button class="btn" type="button" data-scen="outAfter">Outage after a turn<small>Heading known, then turn</small></button>
-        <button class="btn" type="button" data-scen="outNever">Outage, heading unknown<small>Same turn, no prior turn</small></button>
+        <button class="btn" type="button" data-scen="level" title="Straight and level flight: no horizontal specific force, so heading error is invisible to GPS">Straight and level<small>Heading unobservable</small></button>
+        <button class="btn" type="button" data-scen="turn30" title="One 360° turn at 30° bank after 20 s: heading collapses as the bank comes in">One 30° bank turn<small>Heading collapses in the turn</small></button>
+        <button class="btn" type="button" data-scen="gentle" title="A 90° turn at only 10° bank: little horizontal force, so heading is learned slowly">Gentle turn, 10° bank<small>Small horizontal force</small></button>
+        <button class="btn" type="button" data-scen="steep" title="A 90° turn at 60° bank: 2 g, ten times the horizontal force of the gentle turn">Steep turn, 60° bank<small>Large horizontal force</small></button>
+        <button class="btn" type="button" data-scen="sturn" title="S-turns at 30° bank: heading swings through 120°, which also separates the horizontal accelerometer biases">S-turns<small>Heading and accel bias</small></button>
+        <button class="btn" type="button" data-scen="speed" title="Speed up 30 m/s along the track: forward acceleration also makes heading observable, without turning">Speed change<small>Along-track force works too</small></button>
+        <button class="btn" type="button" data-scen="outAfter" title="Heading learned in a turn, then GPS drops at 110 s and the aircraft turns 90°: position stays good">Outage after a turn<small>Heading known, then turn</small></button>
+        <button class="btn" type="button" data-scen="outNever" title="GPS drops at 60 s with heading never learned, then a 90° turn: the heading error becomes velocity error and position runs away">Outage, heading unknown<small>Same turn, no prior turn</small></button>
       </div>
     </section>
 
     <section class="group">
       <h2>Maneuvers <span class="live on" title="Commands apply immediately, without a restart">Live</span></h2>
-      <div class="slider"><label class="tag" for="bankR">Bank, °</label><input type="range" id="bankR" min="5" max="60" step="1" aria-label="Bank angle slider"><input type="number" id="bankN" min="5" max="60" step="any" aria-label="Bank angle, degrees"></div>
+      <div class="slider"><label class="tag" for="bankR" title="Bank angle for the next turn, degrees. The horizontal specific force is g tan(bank)">Bank, °</label><input type="range" id="bankR" min="5" max="60" step="1" aria-label="Bank angle slider"><input type="number" id="bankN" min="5" max="60" step="any" aria-label="Bank angle, degrees"></div>
       <div class="row"><span class="lbl">Turn by</span>
         <div class="seg" role="group" aria-label="Heading change per turn" id="angSeg">
-          <button class="btn" type="button" data-ang="90">90°</button>
-          <button class="btn" type="button" data-ang="180">180°</button>
-          <button class="btn" type="button" data-ang="360">360°</button>
+          <button class="btn" type="button" data-ang="90" title="Each turn changes heading by 90°">90°</button>
+          <button class="btn" type="button" data-ang="180" title="Each turn changes heading by 180°">180°</button>
+          <button class="btn" type="button" data-ang="360" title="Each turn is a full circle">360°</button>
         </div>
       </div>
       <div class="man-grid">
@@ -336,7 +339,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <button class="btn" type="button" data-man="faster" title="Speed up 30 m/s (A)">Speed up 30 m/s</button>
         <button class="btn" type="button" data-man="slower" title="Slow down 30 m/s (D)">Slow down 30 m/s</button>
         <button class="btn" type="button" data-man="climb" title="Climb 300 m (C)">Climb 300 m</button>
-        <button class="btn" type="button" data-man="descend">Descend 300 m</button>
+        <button class="btn" type="button" data-man="descend" title="Descend 300 m">Descend 300 m</button>
       </div>
       <p class="note">Coordinated flight with no sideslip: the bank sets the horizontal specific force, <span class="sym">a</span><sub class="n">h</sub> = <span class="sym">g</span> tan <span class="sym">φ</span>. Speed changes use 1 m/s². Climbs and descents use up to 5° of flight-path angle.</p>
     </section>
@@ -344,11 +347,11 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>GPS <span class="live on" title="Changes apply immediately, without a restart">Live</span></h2>
       <div class="sensor s-gps">
-        <label class="check"><input type="checkbox" id="onGps"> GPS receiver</label>
+        <label class="check"><input type="checkbox" id="onGps" title="Turn the GPS receiver on or off (G). With it off the INS coasts"> GPS receiver</label>
         <span class="state" id="stGps">—</span>
-        <label class="check" style="grid-column:1/-1;font-weight:400"><input type="checkbox" id="onVel"> Use GPS velocity (off: position only)</label>
-        <div class="slider"><label class="tag" for="spR">Pos. <span class="nc">σ</span>, m</label><input type="range" id="spR" min="-0.5" max="1.5" step="0.01" aria-label="GPS position noise slider"><input type="number" id="spN" min="0.1" step="any" aria-label="GPS position noise, m"></div>
-        <div class="slider"><label class="tag" for="svR">Vel. <span class="nc">σ</span>, m/s</label><input type="range" id="svR" min="-2.3" max="0" step="0.01" aria-label="GPS velocity noise slider"><input type="number" id="svN" min="0.005" step="any" aria-label="GPS velocity noise, m/s"></div>
+        <label class="check" style="grid-column:1/-1;font-weight:400"><input type="checkbox" id="onVel" title="Use GPS velocity as well as position. Velocity is what sees heading quickly"> Use GPS velocity (off: position only)</label>
+        <div class="slider"><label class="tag" for="spR" title="GPS position noise, 1σ per axis, m">Pos. <span class="nc">σ</span>, m</label><input type="range" id="spR" min="-0.5" max="1.5" step="0.01" aria-label="GPS position noise slider"><input type="number" id="spN" min="0.1" step="any" aria-label="GPS position noise, m"></div>
+        <div class="slider"><label class="tag" for="svR" title="GPS velocity noise, 1σ per axis, m/s">Vel. <span class="nc">σ</span>, m/s</label><input type="range" id="svR" min="-2.3" max="0" step="0.01" aria-label="GPS velocity noise slider"><input type="number" id="svN" min="0.005" step="any" aria-label="GPS velocity noise, m/s"></div>
       </div>
       <p class="note">One fix per second, per-axis noise, no lever arm. The IMU runs at 10 Hz in between.</p>
     </section>
@@ -356,9 +359,9 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>IMU and filter <span class="live" title="Changing these restarts the run">Restarts</span></h2>
       <div class="seg full" role="group" aria-label="IMU grade" id="gradeSeg">
-        <button class="btn" type="button" data-grade="consumer">Consumer MEMS</button>
-        <button class="btn" type="button" data-grade="tactical">Tactical</button>
-        <button class="btn" type="button" data-grade="navigation">Navigation</button>
+        <button class="btn" type="button" data-grade="consumer" title="Consumer MEMS IMU: large biases and noise">Consumer MEMS</button>
+        <button class="btn" type="button" data-grade="tactical" title="Tactical-grade IMU">Tactical</button>
+        <button class="btn" type="button" data-grade="navigation" title="Navigation-grade IMU: small biases and noise">Navigation</button>
       </div>
       <div class="slider"><label class="tag" for="bgR" title="Gyro bias, 1σ, °/h">Gyro bias</label><input type="range" id="bgR" min="-2.5" max="2.3" step="0.01" aria-label="Gyro bias sigma slider"><input type="number" id="bgN" min="0.001" step="any" aria-label="Gyro bias sigma, degrees per hour"></div>
       <div class="slider"><label class="tag" for="arwR" title="Angle random walk, °/√h">ARW</label><input type="range" id="arwR" min="-3" max="0.3" step="0.01" aria-label="Angle random walk slider"><input type="number" id="arwN" min="0" step="any" aria-label="Angle random walk, degrees per root hour"></div>
@@ -372,7 +375,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         </div>
       </div>
       <p class="note" id="frameNote"></p>
-      <div class="row"><button class="btn" type="button" id="seedBtn">New random draw</button><span class="note" id="seedOut"></span></div>
+      <div class="row"><button class="btn" type="button" id="seedBtn" title="Restart with a new random draw of the truth and the sensor noise (N)">New random draw</button><span class="note" id="seedOut"></span></div>
     </section>
 
     <section class="group">
@@ -395,11 +398,11 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <div class="labels" id="labelsM"></div>
         <div class="overlay vtitle">Flight path · km</div>
         <div class="overlay legend" role="group" aria-label="Show or hide in the flight-path view">
-          <button class="chip" type="button" data-mshow="truth" style="--sw:var(--ink)" aria-pressed="true"><span class="sw"></span>True path</button>
-          <button class="chip" type="button" data-mshow="est" style="--sw:var(--est)" aria-pressed="true"><span class="sw"></span>INS estimate</button>
-          <button class="chip" type="button" data-mshow="gps" style="--sw:var(--gps)" aria-pressed="true"><span class="sw"></span>GPS fixes</button>
-          <button class="chip" type="button" data-mshow="wedge" style="--sw:var(--cov)" aria-pressed="true"><span class="sw"></span>Heading 3σ wedge</button>
-          <button class="chip" type="button" data-mshow="force" style="--sw:var(--force)" aria-pressed="true"><span class="sw"></span>Horizontal specific force</button>
+          <button class="chip" type="button" data-mshow="truth" style="--sw:var(--ink)" aria-pressed="true" title="Show or hide the true flight path"><span class="sw"></span>True path</button>
+          <button class="chip" type="button" data-mshow="est" style="--sw:var(--est)" aria-pressed="true" title="Show or hide the INS (filter) estimate of the path"><span class="sw"></span>INS estimate</button>
+          <button class="chip" type="button" data-mshow="gps" style="--sw:var(--gps)" aria-pressed="true" title="Show or hide the GPS position fixes"><span class="sw"></span>GPS fixes</button>
+          <button class="chip" type="button" data-mshow="wedge" style="--sw:var(--cov)" aria-pressed="true" title="Show or hide the wedge spanning the heading ±3σ"><span class="sw"></span>Heading 3σ wedge</button>
+          <button class="chip" type="button" data-mshow="force" style="--sw:var(--force)" aria-pressed="true" title="Show or hide the horizontal specific force, which is what makes heading observable"><span class="sw"></span>Horizontal specific force</button>
         </div>
         <div class="overlay viewbar">
           <div class="seg" role="group" aria-label="Flight-path view direction">
@@ -416,11 +419,11 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
         <div class="labels" id="labelsA"></div>
         <div class="overlay vtitle">Aircraft · m</div>
         <div class="overlay legend" role="group" aria-label="Show or hide in the aircraft view">
-          <button class="chip" type="button" data-ashow="truth" style="--sw:var(--hull)" aria-pressed="true"><span class="sw"></span>True aircraft</button>
-          <button class="chip" type="button" data-ashow="est" style="--sw:var(--est)" aria-pressed="true"><span class="sw"></span>INS estimate</button>
-          <button class="chip" type="button" data-ashow="wedge" style="--sw:var(--cov)" aria-pressed="true"><span class="sw"></span>Heading 3σ wedge</button>
-          <button class="chip" type="button" data-ashow="force" style="--sw:var(--force)" aria-pressed="true"><span class="sw"></span>Specific force</button>
-          <button class="chip" type="button" data-ashow="gps" style="--sw:var(--gps)" aria-pressed="true"><span class="sw"></span>GPS fixes, σ rings</button>
+          <button class="chip" type="button" data-ashow="truth" style="--sw:var(--hull)" aria-pressed="true" title="Show or hide the true aircraft"><span class="sw"></span>True aircraft</button>
+          <button class="chip" type="button" data-ashow="est" style="--sw:var(--est)" aria-pressed="true" title="Show or hide the aircraft where the INS thinks it is"><span class="sw"></span>INS estimate</button>
+          <button class="chip" type="button" data-ashow="wedge" style="--sw:var(--cov)" aria-pressed="true" title="Show or hide the wedge spanning the heading ±3σ"><span class="sw"></span>Heading 3σ wedge</button>
+          <button class="chip" type="button" data-ashow="force" style="--sw:var(--force)" aria-pressed="true" title="Show or hide the specific force vector"><span class="sw"></span>Specific force</button>
+          <button class="chip" type="button" data-ashow="gps" style="--sw:var(--gps)" aria-pressed="true" title="Show or hide the GPS fixes with their σ rings"><span class="sw"></span>GPS fixes, σ rings</button>
         </div>
         <div class="overlay viewbar">
           <div class="seg" role="group" aria-label="Aircraft view direction">
@@ -432,9 +435,9 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
             <button class="btn" type="button" data-mag="1" title="Errors and 3σ drawn to scale">×1</button>
             <button class="btn" type="button" data-mag="10" title="Errors and 3σ magnified ten times">×10</button>
           </div>
-          <button class="btn" type="button" id="fitA">Fit</button>
+          <button class="btn" type="button" id="fitA" title="Reframe the aircraft view (F)">Fit</button>
         </div>
-        <canvas id="inset" aria-label="Horizontal velocity error, its 3σ ellipse and the heading-induced direction"></canvas>
+        <canvas id="inset" aria-label="Horizontal velocity error, its 3σ ellipse and the heading-induced direction" title="Horizontal velocity error with its 3σ ellipse, and the direction a heading error would push it"></canvas>
         <div class="overlay pill" id="pill">—</div>
       </div>
     </div>
@@ -444,13 +447,13 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <button class="btn" type="button" id="resetBtn" title="Restart from t = 0 (R)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
       <div class="speed">
         <label for="speedR">Speed</label>
-        <input type="range" id="speedR" min="0" max="3" step="0.01" aria-label="Simulation speed">
-        <output id="speedOut"></output>
+        <input type="range" id="speedR" min="0" max="3" step="0.01" aria-label="Simulation speed" title="Simulation speed, log scale: 1× is real time, up to 1000×">
+        <input type="number" id="speedN" class="speedN" min="0.1" max="1000" step="any" aria-label="Simulation speed, multiples of real time" title="Simulation speed in multiples of real time (0.1 to 1000). Type a value and press Enter"><span class="speedX">×</span>
       </div>
       <div class="seg" role="group" aria-label="Views shown" id="layoutSeg">
-        <button class="btn" type="button" data-layout="both">Both views</button>
-        <button class="btn" type="button" data-layout="map">Flight path</button>
-        <button class="btn" type="button" data-layout="close">Aircraft</button>
+        <button class="btn" type="button" data-layout="both" title="Show both 3D views side by side (V cycles the layouts)">Both views</button>
+        <button class="btn" type="button" data-layout="map" title="Show only the flight-path view">Flight path</button>
+        <button class="btn" type="button" data-layout="close" title="Show only the aircraft close-up">Aircraft</button>
       </div>
       <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span><span class="ecl" id="flightOut"></span></div>
     </div>
@@ -459,18 +462,18 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <div class="hist-head">
         <span class="title">History</span>
         <div class="seg" role="group" aria-label="Plot" id="plotSeg">
-          <button class="btn" type="button" data-plot="att">Attitude 3σ (log)</button>
-          <button class="btn" type="button" data-plot="head">Heading ± 3σ</button>
-          <button class="btn" type="button" data-plot="rho">Correlation <span class="sym">ρ</span></button>
-          <button class="btn" type="button" data-plot="ba">Accel bias</button>
-          <button class="btn" type="button" data-plot="pos">Position</button>
+          <button class="btn" type="button" data-plot="att" title="Roll, pitch and heading 3σ, degrees (log). Dashed: the initial heading 3σ and the tilt floor set by accelerometer bias">Attitude 3σ (log)</button>
+          <button class="btn" type="button" data-plot="head" title="Heading error with the filter ±3σ, degrees">Heading ± 3σ</button>
+          <button class="btn" type="button" data-plot="rho" title="Correlation between heading error and the velocity error across the specific force. Near ±1, GPS velocity corrects heading">Correlation <span class="sym">ρ</span></button>
+          <button class="btn" type="button" data-plot="ba" title="Accelerometer bias errors in body axes with the filter ±3σ, mg">Accel bias</button>
+          <button class="btn" type="button" data-plot="pos" title="North and east position errors with the filter ±3σ, m. Shaded: GPS off">Position</button>
         </div>
         <span class="spacer"></span>
         <span class="hint2">Drag to pan · Scroll to zoom · Double-click to reset</span>
-        <button class="btn" type="button" id="liveBtn" aria-pressed="true">Live</button>
-        <button class="btn" type="button" id="allBtn">Show all</button>
+        <button class="btn" type="button" id="liveBtn" aria-pressed="true" title="Scroll the history plot with the run, showing the most recent stretch. Drag or zoom the plot to leave live mode">Live</button>
+        <button class="btn" type="button" id="allBtn" title="Show the whole run on the history plot">Show all</button>
       </div>
-      <div class="plotwrap"><canvas id="plot" aria-label="Covariance, estimation error and horizontal specific force versus time"></canvas></div>
+      <div class="plotwrap"><canvas id="plot" aria-label="Covariance, estimation error and horizontal specific force versus time" title="Hover to read values. Drag to pan, scroll to zoom in time, double-click to return to live"></canvas></div>
     </div>
   </main>
 
@@ -483,7 +486,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <ul class="vruns" id="regList"></ul>
       <p class="vwatch" id="regWatch"></p>
       <details class="terms">
-        <summary>New to this? Key terms</summary>
+        <summary title="Short definitions of the terms used in this app">New to this? Key terms</summary>
         <dl>
           <dt>Specific force <span class="sym">f</span></dt><dd>What an accelerometer measures: acceleration minus gravity. In level flight it points straight up at 1 g; in a turn it tilts toward the centre of the turn.</dd>
           <dt>Horizontal specific force <span class="sym">a</span><sub class="n">h</sub></dt><dd>The part of <span class="sym">f</span> along the ground. Turns and speed changes make it; straight, level flight and steady climbs do not. Entering or leaving a climb makes a little, because the horizontal speed <span class="sym">V</span> cos <span class="sym">γ</span> changes.</dd>
@@ -501,7 +504,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Attitude knowledge <span class="unit">deg</span></h2>
       <table class="tab" id="tabAtt">
-        <thead><tr><th>Axis</th><th><span class="nc">3σ</span></th><th>Error</th></tr></thead>
+        <thead><tr><th title="Roll, pitch or heading">Axis</th><th title="Filter 3σ uncertainty, degrees"><span class="nc">3σ</span></th><th title="Estimate minus truth. The filter never sees this. Red when outside ±3σ" title="Estimate minus truth. The filter never sees this. Red when outside ±3σ">Error</th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="note">Error is the INS value minus the truth, which the filter never sees. Roll and pitch are tilts about the nose and the right wing directions, kept level.</p>
@@ -516,7 +519,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Velocity and position</h2>
       <table class="tab" id="tabNav">
-        <thead><tr><th>NED</th><th><span class="nc">v</span> 3σ, m/s</th><th><span class="nc">v</span> err</th><th><span class="nc">p</span> 3σ, m</th><th><span class="nc">p</span> err</th></tr></thead>
+        <thead><tr><th title="North, east or down">NED</th><th><span class="nc">v</span> 3σ, m/s</th><th><span class="nc">v</span> err</th><th><span class="nc">p</span> 3σ, m</th><th><span class="nc">p</span> err</th></tr></thead>
         <tbody></tbody>
       </table>
     </section>
@@ -524,7 +527,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     <section class="group">
       <h2>Sensor biases</h2>
       <table class="tab" id="tabBias">
-        <thead><tr><th>Body axis</th><th>Accel 3σ, mg</th><th>Err</th><th>Gyro 3σ, °/h</th><th>Err</th></tr></thead>
+        <thead><tr><th title="Body axis b̂1 (forward), b̂2 (right) or b̂3 (down)">Body axis</th><th title="Filter 3σ of the accelerometer bias, mg">Accel 3σ, mg</th><th title="Estimate minus truth. The filter never sees this. Red when outside ±3σ">Err</th><th title="Filter 3σ of the gyro bias, °/h">Gyro 3σ, °/h</th><th title="Estimate minus truth. The filter never sees this. Red when outside ±3σ">Err</th></tr></thead>
         <tbody></tbody>
       </table>
     </section>
@@ -1598,7 +1601,8 @@ function drawPlot() {
     const leg = ['heading', 'roll', 'pitch'];
     let lx = l + pw - 8;
     for (let k = 2; k >= 0; k--) { const w = ctx.measureText(leg[k]).width; ctx.fillStyle = COL.ink; ctx.fillText(leg[k], lx, t - 11); ctx.fillStyle = cols[k]; ctx.fillRect(lx - w - 16, t - 12, 12, 3); lx -= w + 28; }
-    ctx.fillStyle = COL.muted; ctx.fillText('dashed: initial heading 3σ, tilt floor 3σ_b/g', lx, t - 11);
+    const capD = 'dashed: initial heading 3σ, tilt floor 3σ_b/g';   // only where it clears the axis title on the left
+    if (lx - ctx.measureText(capD).width > 6 + ctx.measureText('3σ, deg (log)').width + 24) { ctx.fillStyle = COL.muted; ctx.fillText(capD, lx, t - 11); }
     if (hi >= 0) for (let k = 0; k < 3; k++) lines.push({ c: cols[k], s: `${leg[k].padEnd(8)} 3σ ${fg(HsA[k][hi], 3)}°` });
   } else if (U.plot === 'rho') {
     const Y = (v) => t + (1 - v) / 2 * php;
@@ -1968,7 +1972,7 @@ function syncInputs() {
     ? 'Standard ψ-angle EKF: the Jacobian uses fⁿ = Ĉ f̂, which a tilt error contaminates with a phantom horizontal force. In straight flight the filter then claims heading information it does not have (heading 3σ shrinks, NEES climbs).'
     : 'Errors in body axes: the Jacobians use only the measured ω̂ and f̂, and the GPS update matrix is constant, so a heading error stays invisible in straight flight. The rotation of the error axes ignores gyro rates below the gyro error level.';
   el('seedOut').textContent = 'draw #' + U.cfg.seed;
-  el('speedR').value = U.speedLog; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×';
+  el('speedR').value = U.speedLog; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2);
 }
 function applyScenario(name) {
   const s = SCEN[name]; if (!s) return;
@@ -1998,8 +2002,10 @@ el('followBtn').addEventListener('click', () => { setFollow3(!U.follow); if (U.f
 el('fitM').addEventListener('click', () => fitM('path'));
 el('fitA').addEventListener('click', () => { if (U.aview === 'chase') U.aview = 'iso'; fitA(U.aview); });
 el('seedBtn').addEventListener('click', () => { U.cfg.seed++; syncInputs(); rebuild(); });
-el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×'; });
+el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2); });
+el('speedN').addEventListener('change', (e) => { const v = +e.target.value; if (!(v > 0)) { e.target.value = +Math.pow(10, U.speedLog).toPrecision(2); return; } const c = Math.min(1000, Math.max(0.1, v)); U.speedLog = Math.log10(c); el('speedR').value = U.speedLog; e.target.value = +c.toPrecision(3); });
 function setPlaying(p) {
+  el('playBtn').title = p ? 'Pause the simulation (Space)' : 'Run the simulation (Space)';
   U.playing = p;
   el('playBtn').innerHTML = p
     ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg> Pause'
@@ -2097,6 +2103,9 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook (harmless in production) */
+// tooltips: a slider and its number box share their label's; a checkbox's label shares the checkbox's
+$$('.slider').forEach((d) => { const t = d.querySelector('label[title]'); if (t) d.querySelectorAll('input:not([title])').forEach((i) => { i.title = t.title; }); });
+$$('input[type=checkbox][title]').forEach((i) => { const l = i.closest('label'); if (l && !l.title) l.title = i.title; });
 window.__gins = { U, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, man, command: (m) => command(SIM, m), setLayout, fitM, fitA, nees: () => [neesAvg, neesAttAvg], regime: () => regime(), hist: () => ({ n: hN, t: Array.from(Ht.slice(0, hN)), headSig: Array.from(HsA[0].slice(0, hN)), rho: Array.from(Hrho.slice(0, hN)) }) };
 
 })();
