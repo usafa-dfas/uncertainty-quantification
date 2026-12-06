@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angles-Only Navigation Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console. Control rail | flight-path and aircraft viewports over the history strip | analysis rail */
+:root {
+  --scheme: light;
+  --paper: #eaedf0; --panel: #f9fafb; --sunken: #e1e5ea; --view: #f3f5f7;
+  --ink: #141a21; --muted: #586370; --rule: #cfd5dc;
+  --accent: #c97a00; --on-accent: #1a1305;
+  --cov: #cc2b26; --good: #1b8655;
+  --c1: #1b8655; --c2: #2257c2; --c3: #a0522d;
+  --est: #7340c2; --ghost: #08808f; --burn: #b07800; --los: #8a6d1f;
+  --hull: #c5ccd4; --hull-edge: #39424d; --ground: #dde3e9; --grid: #b9c2cc;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --scheme: dark;
+    --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+    --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+    --accent: #ffb01f; --on-accent: #1a1305;
+    --cov: #ff5d51; --good: #45c58c;
+    --c1: #45c58c; --c2: #5b96ff; --c3: #e8925a;
+    --est: #ac8dff; --ghost: #35c3cc; --burn: #ffc93d; --los: #d2b25e;
+    --hull: #4a5561; --hull-edge: #d5dbe2; --ground: #10161c; --grid: #2a343f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --scheme: dark;
+  --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+  --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+  --accent: #ffb01f; --on-accent: #1a1305;
+  --cov: #ff5d51; --good: #45c58c;
+  --c1: #45c58c; --c2: #5b96ff; --c3: #e8925a;
+  --est: #ac8dff; --ghost: #35c3cc; --burn: #ffc93d; --los: #d2b25e;
+  --hull: #4a5561; --hull-edge: #d5dbe2; --ground: #10161c; --grid: #2a343f;
+  color-scheme: dark;
+}
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 310px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 80ch; color: var(--muted); font-size: 14.5px; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.group:last-child { border-bottom: 0; }
+h2 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+h2 .live { font-size: 10.5px; letter-spacing: .08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--rule); font-weight: 700; }
+h2 .live.on { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, var(--rule)); }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+.up { font-family: var(--f-math); font-style: normal; }
+.nc { text-transform: none; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 58px minmax(0, 1fr) 66px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; font-size: 14px; }
+.slider label.tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); line-height: 1.1; white-space: normal; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--c, var(--ink)); }
+input[type=number] { width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px; background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* buttons */
+.btn { font-size: 13.5px; font-weight: 500; line-height: 1.15; padding: 5px 10px; border-radius: 6px; cursor: pointer; background: var(--panel); border: 1px solid var(--rule); color: var(--ink); }
+a.btn { text-decoration: none; display: inline-block; }
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.scen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.scen-grid .btn { text-align: left; display: grid; gap: 2px; padding: 6px 9px; }
+.scen-grid .btn small { font-size: 12px; opacity: .78; font-weight: 400; line-height: 1.2; }
+
+.seg { display: inline-flex; flex-wrap: nowrap; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.seg.full { display: flex; } .seg.full .btn { flex: 1; text-align: center; }
+
+.sensor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 7px; background: var(--view); border-left: 4px solid var(--c); }
+.sensor .check { font-weight: 600; }
+.sensor .slider { grid-column: 1 / -1; grid-template-columns: 52px minmax(0, 1fr) 60px; }
+.sensor .state { justify-self: end; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sensor .state.on { color: var(--c); }
+.s-gps { --c: var(--gps); }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--c, var(--ink)); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row .lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); min-width: 52px; }
+.man-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.man-grid .btn { text-align: center; }
+.man-grid .btn.wide { grid-column: 1 / -1; }
+
+/* ---------- stage ---------- */
+.stage { grid-area: stage; min-height: 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto 250px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.views[data-layout="lvlh"], .views[data-layout="cam"] { grid-template-columns: minmax(0, 1fr); }
+.views[data-layout="lvlh"] #vpC, .views[data-layout="cam"] #vpL { display: none; }
+.viewport { position: relative; min-height: 0; background: var(--view); overflow: hidden; container-type: inline-size; }
+@container (max-width: 600px) { .vtitle { display: none; } .legend { top: 52px; } .cap { display: none; } }
+.viewport canvas.gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; font-size: 14px; font-weight: 600; color: var(--c, var(--ink)); text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view); }
+.vlabel .sym { font-size: 17px; }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; font-weight: 500; padding: 4px 10px 4px 7px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.chip .sw { width: 13px; height: 13px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+.viewbar .btn { background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .btn[aria-pressed="true"] { background: var(--ink); }
+.pill { left: 10px; bottom: 10px; max-width: min(calc(100% - 20px), 520px); padding: 6px 11px; border-radius: 6px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 90%, transparent); font-size: 14px; font-weight: 600; line-height: 1.25; display: block; }
+.pill.bad { border-color: color-mix(in srgb, var(--cov) 60%, var(--rule)); }
+.pill.good { border-color: color-mix(in srgb, var(--good) 60%, var(--rule)); }
+.cap { right: 10px; bottom: 10px; font-size: 12.5px; color: var(--muted); text-align: right; max-width: 45%; display: block; }
+#inset { position: absolute; right: 10px; bottom: 10px; width: 196px; height: 196px; border: 1px solid var(--rule); border-radius: 7px; background: color-mix(in srgb, var(--panel) 92%, transparent); }
+@container (max-width: 470px) { .viewport #inset { width: 128px; height: 128px; } .legend .chip { font-size: 12px; padding: 2px 7px 2px 5px; } }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel); }
+.transport .speed { display: flex; align-items: center; gap: 8px; min-width: 200px; flex: 0 1 280px; }
+.transport .speed label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+.tclock .ecl { color: var(--muted); margin-left: 8px; font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.transport .seg .btn { padding: 4px 9px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.hist-head .spacer { flex: 1; }
+.hist-head .hint2 { font-size: 12px; color: var(--muted); }
+@media (max-width: 1899px) { .hist-head .hint2 { display: none; } }
+.hist-head .seg .btn { padding: 3px 9px; font-size: 13px; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.regime-card { display: grid; gap: 6px; }
+.regime-card .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.regime-card .rs { font-size: 14px; color: var(--muted); }
+.regime-card .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 8px; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin: 5px 0 0; }
+.vwatch { margin: 2px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+
+table.tab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.tab th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 0 6px; line-height: 1.15; }
+table.tab th:first-child, table.tab td:first-child { text-align: left; }
+table.tab td { font-family: var(--f-num); font-size: 13px; text-align: right; padding: 4px 0; border-top: 1px solid var(--rule); white-space: nowrap; }
+table.tab td:first-child { font-family: var(--f-ui); font-weight: 600; font-size: 14px; }
+table.tab tr.r1 td:first-child { color: var(--c1); } table.tab tr.r2 td:first-child { color: var(--c2); } table.tab tr.r3 td:first-child { color: var(--c3); }
+table.tab tr.rh td:first-child { color: var(--cov); }
+table.tab td.hot { color: var(--cov); font-weight: 500; }
+
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 92px minmax(0, 1fr) 58px; gap: 8px; align-items: center; font-size: 13px; }
+.bar .track { height: 9px; border-radius: 5px; background: var(--sunken); overflow: hidden; }
+.bar .fill { height: 100%; width: 0; background: var(--ink); border-radius: 5px; transition: width .2s; }
+.bar.weak .fill { background: var(--cov); }
+.bar .v { font-family: var(--f-num); font-size: 12px; text-align: right; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.kv dd.hot { color: var(--cov); }
+.kv dd.ok { color: var(--good); }
+.kv dd.txt { font-family: var(--f-ui); font-size: 13.5px; white-space: normal; }
+
+.eqs { display: grid; gap: 8px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs .txt { font-family: var(--f-ui); font-size: 13.5px; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 290px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); }
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1279px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 620px) auto 260px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; padding-inline: 10px; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 250px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 340px 420px; }
+  .views[data-layout="lvlh"], .views[data-layout="cam"] { grid-template-rows: min(64vh, 520px); }
+  .cap, .hist-head .hint2 { display: none !important; }
+  .viewbar { max-width: 66%; }
+  .legend .chip { font-size: 12.5px; padding: 3px 8px 3px 6px; }
+  .pill { font-size: 13px; }
+  .tclock { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
+/* ---------- E6 additions ---------- */
+.s-cam { --c: var(--c2); }
+.dir-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dir-grid .btn { text-align: center; padding: 5px 4px; }
+.btn.fire { background: var(--burn); border-color: var(--burn); color: var(--on-accent); font-weight: 700; }
+.btn.fire:hover { filter: brightness(1.06); }
+#camv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.burnlog { font-family: var(--f-num); font-size: 12.5px; }
+.glfail[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">Uncertainty quantification · rendezvous navigation</div>
+      <h1>Angles-Only Navigation Explorer</h1>
+    </div>
+    <p class="lede">A camera measures only the direction to the target. Under linear relative motion, a trajectory scaled by any factor produces exactly the same bearings, so range stays unknown however long you look. A known burn is not scaled, and breaks the tie. Watch the ghost trajectories separate.</p>
+    <div class="top-actions">
+      <a class="btn" href="../">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart from <span class="sym">t</span> = 0</dd>
+            <dt><kbd>N</kbd></dt><dd>New random draw</dd>
+            <dt><kbd>B</kbd></dt><dd>Fire the burn set in Maneuver</dd>
+            <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Burn direction: radial, along-track, cross-track, along the LOS</dd>
+            <dt><kbd>C</kbd></dt><dd>Camera on or off</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the LVLH view</dd>
+            <dt><kbd>0</kbd></dt><dd>Plane view (radial up, along-track left)</dd>
+            <dt><kbd>V</kbd></dt><dd>Both views, LVLH, or camera</dd>
+            <dt>Mouse</dt><dd>Drag rotate, right-drag or Shift-drag pan, scroll zoom</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button">Dark</button>
+      <button class="btn" id="fsBtn" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Scenarios</h2>
+      <div class="scen-grid" id="scenGrid">
+        <button class="btn" type="button" data-scen="vbar">V-bar hold<small>No maneuver: range stuck</small></button>
+        <button class="btn" type="button" data-scen="football">Football orbit<small>Bearings sweep, range still stuck</small></button>
+        <button class="btn" type="button" data-scen="radial">Radial burn<small>0.1 m/s from V-bar</small></button>
+        <button class="btn" type="button" data-scen="along">Along-track burn<small>0.1 m/s from V-bar</small></button>
+        <button class="btn" type="button" data-scen="los">Burn along the LOS<small>From the football</small></button>
+        <button class="btn" type="button" data-scen="cross">Cross-track burn<small>0.1 m/s out of plane</small></button>
+        <button class="btn" type="button" data-scen="small">Small burn<small>0.02 m/s: Δv error dominates</small></button>
+        <button class="btn" type="button" data-scen="large">Large burn<small>0.5 m/s: floor near 1%</small></button>
+        <button class="btn" type="button" data-scen="nonlin">Two-body truth<small>Symmetry only approximate</small></button>
+        <button class="btn" type="button" data-scen="cart">Cartesian EKF<small>False range collapse</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Maneuver <span class="live on" title="Burns fire immediately, without a restart">Live</span></h2>
+      <div class="dir-grid" id="dirGrid">
+        <button class="btn" type="button" data-dir="radial" title="+R, away from Earth (1)">+Radial</button>
+        <button class="btn" type="button" data-dir="along" title="+A, along the velocity (2)">+Along</button>
+        <button class="btn" type="button" data-dir="cross" title="+C, along the orbit normal (3)">+Cross</button>
+        <button class="btn" type="button" data-dir="-radial">−Radial</button>
+        <button class="btn" type="button" data-dir="-along">−Along</button>
+        <button class="btn" type="button" data-dir="los" title="Toward the target along the estimated LOS (4)">Along LOS</button>
+      </div>
+      <div class="slider"><label class="tag" for="mgR">|Δv|, m/s</label><input type="range" id="mgR" min="-1.7" max="0" step="0.01" aria-label="Burn magnitude slider"><input type="number" id="mgN" min="0.005" max="2" step="any" aria-label="Burn magnitude, m/s"></div>
+      <div class="row"><button class="btn fire" type="button" id="fireBtn" title="Fire (B)">Fire burn</button><span class="note" id="fireNote"></span></div>
+      <label class="check" style="--c:var(--c2)"><input type="checkbox" id="onCam"> Camera on</label>
+      <p class="note">An impulsive burn in LVLH axes (R radial, A along-track, C cross-track). The filter knows the commanded Δv; the truth gets it with the execution error set below.</p>
+    </section>
+
+    <section class="group">
+      <h2>Camera and burn errors <span class="live" title="Changing these restarts the run">Restarts</span></h2>
+      <div class="slider"><label class="tag" for="scR" title="Camera bearing noise, 1σ per axis, degrees">Camera <span class="nc">σ</span>, °</label><input type="range" id="scR" min="-3" max="-0.5" step="0.01" aria-label="Camera noise slider"><input type="number" id="scN" min="0.0001" step="any" aria-label="Camera noise, degrees"></div>
+      <div class="slider"><label class="tag" for="emR" title="Burn magnitude error, 1σ, percent of |Δv|">Δv <span class="nc">σ</span>, %</label><input type="range" id="emR" min="0" max="5" step="0.1" aria-label="Burn magnitude error slider"><input type="number" id="emN" min="0" max="20" step="any" aria-label="Burn magnitude error, percent"></div>
+      <div class="slider"><label class="tag" for="eaR" title="Absolute burn error per axis, 1σ, mm/s">Floor, mm/s</label><input type="range" id="eaR" min="0" max="5" step="0.1" aria-label="Absolute burn error slider"><input type="number" id="eaN" min="0" max="50" step="any" aria-label="Absolute burn error, mm per second"></div>
+      <div class="slider"><label class="tag" for="epR" title="Burn pointing error, 1σ per axis, degrees">Pointing, °</label><input type="range" id="epR" min="0" max="3" step="0.05" aria-label="Burn pointing error slider"><input type="number" id="epN" min="0" max="10" step="any" aria-label="Burn pointing error, degrees"></div>
+      <p class="note">The burn error has three parts: a fraction of |Δv| along the burn, pointing error across it, and an absolute floor (thruster minimum impulse). Range can be known no better than the burn is.</p>
+    </section>
+
+    <section class="group">
+      <h2>Geometry and filter <span class="live" title="Changing these restarts the run">Restarts</span></h2>
+      <div class="seg full" role="group" aria-label="Starting geometry" id="geomSeg">
+        <button class="btn" type="button" data-geom="vbar">V-bar hold</button>
+        <button class="btn" type="button" data-geom="football">Football</button>
+        <button class="btn" type="button" data-geom="drift">Drifting in</button>
+      </div>
+      <div class="slider"><label class="tag" for="rgR" title="Starting range, m">Range, m</label><input type="range" id="rgR" min="500" max="10000" step="100" aria-label="Starting range slider"><input type="number" id="rgN" min="100" max="50000" step="any" aria-label="Starting range, m"></div>
+      <div class="slider"><label class="tag" for="ssR" title="Initial range uncertainty, 1σ, percent">Range <span class="nc">σ₀</span>, %</label><input type="range" id="ssR" min="2" max="40" step="1" aria-label="Initial range sigma slider"><input type="number" id="ssN" min="0.1" max="60" step="any" aria-label="Initial range sigma, percent"></div>
+      <div class="row"><span class="lbl">Truth</span>
+        <div class="seg" role="group" aria-label="Truth dynamics" id="dynSeg">
+          <button class="btn" type="button" data-dyn="cw" title="Clohessy–Wiltshire: linear, scale symmetry exact">Linear (CW)</button>
+          <button class="btn" type="button" data-dyn="nl" title="Exact two-body relative motion">Two-body</button>
+        </div>
+      </div>
+      <div class="row"><span class="lbl">Filter</span>
+        <div class="seg" role="group" aria-label="Filter coordinates" id="filtSeg">
+          <button class="btn" type="button" data-filt="msc" title="State: bearing angles, v/ρ and 1/ρ">Inverse range</button>
+          <button class="btn" type="button" data-filt="cart" title="State: Cartesian position and velocity">Cartesian</button>
+        </div>
+      </div>
+      <p class="note" id="filtNote"></p>
+      <div class="row"><button class="btn" type="button" id="seedBtn">New random draw</button><span class="note" id="seedOut"></span></div>
+      <p class="note">Target in a 500 km circular orbit (period 94.6 min). The true initial state is drawn from the filter's prior: range σ₀ along the line of sight, 2% of range across it, 5 mm/s velocity.</p>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views" id="views" data-layout="both">
+      <div class="viewport" id="vpL">
+        <canvas class="gl" id="glL" aria-label="3D view of the relative trajectories in the target's LVLH frame"></canvas>
+        <div class="labels" id="labelsL"></div>
+        <div class="overlay vtitle">LVLH · km</div>
+        <div class="overlay legend" role="group" aria-label="Show or hide in the LVLH view">
+          <button class="chip" type="button" data-lshow="truth" style="--sw:var(--ink)" aria-pressed="true"><span class="sw"></span>True path</button>
+          <button class="chip" type="button" data-lshow="est" style="--sw:var(--est)" aria-pressed="true"><span class="sw"></span>Estimate, 3σ ellipsoid</button>
+          <button class="chip" type="button" data-lshow="ghost" style="--sw:var(--ghost)" aria-pressed="true"><span class="sw"></span>Ghosts ×0.5 … ×2</button>
+          <button class="chip" type="button" data-lshow="los" style="--sw:var(--los)" aria-pressed="true"><span class="sw"></span>Line of sight</button>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="LVLH view direction">
+            <button class="btn" type="button" data-lview="plane" title="Look down the orbit normal: radial up, along-track left (0)">Plane</button>
+            <button class="btn" type="button" data-lview="iso" title="Isometric">Iso</button>
+          </div>
+          <button class="btn" type="button" id="fitL">Fit</button>
+        </div>
+        <div class="overlay cap" id="capL">Target at the origin. Ghosts started as 0.5, 0.75, 1.5 and 2 × the true state and got the same Δv.</div>
+      </div>
+      <div class="viewport" id="vpC">
+        <canvas id="camv" aria-label="Camera view: bearings of the ghosts and measurements relative to the true line of sight"></canvas>
+        <div class="overlay vtitle">Camera · bearings vs the true LOS</div>
+        <div class="overlay pill" id="pill">—</div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn" title="Restart from t = 0 (R)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="0" max="3.3" step="0.01" aria-label="Simulation speed">
+        <output id="speedOut"></output>
+      </div>
+      <div class="seg" role="group" aria-label="Views shown" id="layoutSeg">
+        <button class="btn" type="button" data-layout="both">Both views</button>
+        <button class="btn" type="button" data-layout="lvlh">LVLH</button>
+        <button class="btn" type="button" data-layout="cam">Camera</button>
+      </div>
+      <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span><span class="ecl" id="stateOut"></span></div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">History</span>
+        <div class="seg" role="group" aria-label="Plot" id="plotSeg">
+          <button class="btn" type="button" data-plot="rel">Range 3σ (log)</button>
+          <button class="btn" type="button" data-plot="err">Range error</button>
+          <button class="btn" type="button" data-plot="res">Residuals</button>
+          <button class="btn" type="button" data-plot="eig">Position σ (log)</button>
+          <button class="btn" type="button" data-plot="spr">Ghost spread</button>
+        </div>
+        <span class="spacer"></span>
+        <span class="hint2">Drag to pan · Scroll to zoom · Double-click to reset</span>
+        <button class="btn" type="button" id="liveBtn" aria-pressed="true">Live</button>
+        <button class="btn" type="button" id="allBtn">Show all</button>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="Range uncertainty, errors and ghost separation versus time"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group regime-card">
+      <h2>What is happening</h2>
+      <div class="rt" id="regTitle">—</div>
+      <div class="rs" id="regSub"></div>
+      <ul class="vruns" id="regList"></ul>
+      <p class="vwatch" id="regWatch"></p>
+      <details class="terms">
+        <summary>New to this? Key terms</summary>
+        <dl>
+          <dt>LVLH</dt><dd>The target's local frame: R radial (away from Earth), A along-track (direction of flight), C cross-track (orbit normal). It turns once per orbit.</dd>
+          <dt>Clohessy–Wiltshire (CW)</dt><dd>The linearized equations of relative motion near a target in a circular orbit. Linear means any solution scaled by a constant is also a solution.</dd>
+          <dt>Line of sight (LOS)</dt><dd>The direction from the chaser to the target: all the camera measures. Range along it is invisible to the camera.</dd>
+          <dt>Ghost trajectory</dt><dd>A trajectory that started as <span class="sym">k</span> times the true state. Under CW it gives exactly the true bearings, until a burn: the ghost gets the same Δv, which is not scaled by <span class="sym">k</span>.</dd>
+          <dt>V-bar, football</dt><dd>V-bar hold: parked on the target's orbit, behind it. Football: a drift-free 2:1 ellipse around the target, one loop per orbit.</dd>
+          <dt>Execution error</dt><dd>How far the delivered Δv differs from the commanded one. After a burn, range is known about as well as |Δv| is.</dd>
+          <dt>Inverse-range coordinates</dt><dd>The filter's state: two bearing angles, <span class="sym">v</span>/<span class="sym">ρ</span> and 1/<span class="sym">ρ</span>. The unknown scale is then one state, separate from the rest. A Cartesian filter mixes it in and can fool itself.</dd>
+          <dt>NEES</dt><dd><span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span>: averages 6 for an honest 6-state filter. Much larger means overconfident.</dd>
+        </dl>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Range knowledge</h2>
+      <dl class="kv" id="kvRange"></dl>
+    </section>
+
+    <section class="group">
+      <h2>Relative state <span class="unit">LVLH</span></h2>
+      <table class="tab" id="tabState">
+        <thead><tr><th>Axis</th><th><span class="nc">r</span> 3σ, m</th><th>Err</th><th><span class="nc">v</span> 3σ, mm/s</th><th>Err</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">Error is the estimate minus the truth, which the filter never sees.</p>
+    </section>
+
+    <section class="group">
+      <h2>Observability</h2>
+      <p class="note">How far the ghosts' bearings are from the truth's: now, in camera σ, and over the whole history, √Σ(Δθ/σ)² for the nearest ghost. Below about 3 the camera cannot rule the ghosts out, whatever the filter does. Above it, range σ can still lag: the filter must also allow for velocity errors that mimic part of the difference.</p>
+      <div class="bars" id="bars"></div>
+      <dl class="kv" id="kvObs"></dl>
+    </section>
+
+    <section class="group">
+      <h2>Burns</h2>
+      <table class="tab burnlog" id="tabBurn">
+        <thead><tr><th>t</th><th>Direction</th><th>|Δv|, m/s</th><th>σ<sub>Δv∥</sub>/|Δv|</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="group">
+      <h2>The math</h2>
+      <div class="eqs">
+        <div><span class="lab">Measurement</span><br><i>ℓ</i> = −<i>r</i> / ‖<i>r</i>‖ + noise</div>
+        <div><span class="lab">Scale symmetry</span><br><i>x</i>(<i>t</i>) = <i>Φ</i>(<i>t</i>) <i>x</i><sub>0</sub> ⇒ <i>k x</i>(<i>t</i>) = <i>Φ</i>(<i>t</i>) <i>k x</i><sub>0</sub>,&ensp; <i>ℓ</i>(<i>k x</i>) = <i>ℓ</i>(<i>x</i>)</div>
+        <div class="txt">Every scaled copy of the trajectory is also a CW trajectory with the same bearings, so no amount of looking reveals range.</div>
+        <div><span class="lab">A burn breaks it</span><br><i>x</i><sup>+</sup> = <i>x</i> + [0; Δ<i>v</i>],&ensp; <i>k x</i> + [0; Δ<i>v</i>] ≠ <i>k</i>(<i>x</i> + [0; Δ<i>v</i>])</div>
+        <div class="txt">After the burn the ghosts' bearings drift away from the truth's. A burn whose effect stays along the LOS reveals nothing until the dynamics turn it.</div>
+        <div><span class="lab">Range floor</span><br><i>σ</i><sub>ρ</sub> / <i>ρ</i> ≈ <i>σ</i><sub>Δv∥</sub> / |Δ<i>v</i>|</div>
+        <div class="txt">A burn of (1 + <span class="sym">ε</span>)Δ<span class="sym">v</span> looks exactly like Δ<span class="sym">v</span> at a range scaled by 1/(1 + <span class="sym">ε</span>).</div>
+        <div><span class="lab">Filter</span><br><i>y</i> = [az, el, <i>v</i>/<i>ρ</i>, 1/<i>ρ</i>],&ensp; (<i>v</i>/<i>ρ</i>)<sup>+</sup> = <i>v</i>/<i>ρ</i> + (1/<i>ρ</i>) Δ<i>v</i></div>
+        <div class="txt">Bearings, <span class="sym">v</span>/<span class="sym">ρ</span> and the direction evolve without 1/<span class="sym">ρ</span>; only a burn couples it in. The bearing update is then linear (H constant). Exact CW Φ at 1 s, Joseph updates, Jacobians by central differences.</div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+/* =========================================================
+   Physics: relative orbital motion, camera bearings, impulsive Δv, 6-state EKF, ghost trajectories
+   Frame: LVLH of the target in a circular orbit. x radial (up), y along-track, z cross-track
+   (orbit normal), so the frame turns at ω = n ẑ. State x = [r; v] of the chaser relative to the
+   target, metres and m/s. Camera LOS ℓ = −r/‖r‖ (chaser → target).
+   Linear truth: Clohessy–Wiltshire with exact Φ. Nonlinear truth: exact two-body relative motion
+   (RK4); the filter then propagates the same nonlinear model.
+   ========================================================= */
+const MU = 3.986004418e14, RE = 6378137;                    // m³/s², m
+const DEG = Math.PI / 180, ASEC = DEG / 3600;
+const DT = 1;                                                // filter and camera step, s
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+/* ---------- random numbers (seeded, reproducible) ---------- */
+function makeRng(seed) {
+  let a = seed >>> 0, spare = null;
+  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const n = () => {
+    if (spare !== null) { const s = spare; spare = null; return s; }
+    let x, y, r; do { x = 2 * u() - 1; y = 2 * u() - 1; r = x * x + y * y; } while (r >= 1 || r === 0);
+    const f = Math.sqrt(-2 * Math.log(r) / r); spare = y * f; return x * f;
+  };
+  return { u, n };
+}
+
+/* ---------- 3-vectors and 3×3 matrices (row-major arrays of 9) ---------- */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const nrm = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => { const n = nrm(a) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
+const scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mv = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
+function mm3(A, B) { const C = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return C; }
+const tr3 = (A) => [A[0], A[3], A[6], A[1], A[4], A[7], A[2], A[5], A[8]];
+function angleBetween(a, b) { return Math.atan2(nrm(cross(a, b)), dot(a, b)); }
+/* symmetric 3×3 eigen-decomposition (Jacobi); values descending, unit vectors */
+function eigSym3(S) {
+  const a = S.slice(), V = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  for (let sweep = 0; sweep < 30; sweep++) {
+    const off = a[1] * a[1] + a[2] * a[2] + a[5] * a[5];
+    if (off < 1e-30 * (a[0] * a[0] + a[4] * a[4] + a[8] * a[8] + 1e-300)) break;
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      const apq = a[p * 3 + q];
+      if (Math.abs(apq) < 1e-300) continue;
+      const th = (a[q * 3 + q] - a[p * 3 + p]) / (2 * apq);
+      const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < 3; k++) { const akp = a[k * 3 + p], akq = a[k * 3 + q]; a[k * 3 + p] = c * akp - s * akq; a[k * 3 + q] = s * akp + c * akq; }
+      for (let k = 0; k < 3; k++) { const apk = a[p * 3 + k], aqk = a[q * 3 + k]; a[p * 3 + k] = c * apk - s * aqk; a[q * 3 + k] = s * apk + c * aqk; }
+      for (let k = 0; k < 3; k++) { const vkp = V[k * 3 + p], vkq = V[k * 3 + q]; V[k * 3 + p] = c * vkp - s * vkq; V[k * 3 + q] = s * vkp + c * vkq; }
+    }
+  }
+  const idx = [0, 1, 2].sort((i, j) => a[j * 4] - a[i * 4]);
+  return { val: idx.map((i) => a[i * 4]), vec: idx.map((i) => [V[i], V[3 + i], V[6 + i]]) };
+}
+
+/* ---------- 6×6 helpers (Float64Array, row-major) ---------- */
+function mm6(A, B) { const C = new Float64Array(36); for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) { const a = A[i * 6 + k]; if (a === 0) continue; for (let j = 0; j < 6; j++) C[i * 6 + j] += a * B[k * 6 + j]; } return C; }
+function mmT6(A, B) { const C = new Float64Array(36); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { let s = 0; for (let k = 0; k < 6; k++) s += A[i * 6 + k] * B[j * 6 + k]; C[i * 6 + j] = s; } return C; }
+function sym6(P) { for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) { const m = 0.5 * (P[i * 6 + j] + P[j * 6 + i]); P[i * 6 + j] = P[j * 6 + i] = m; } return P; }
+const mv6 = (M, x) => { const y = new Array(6).fill(0); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) y[i] += M[i * 6 + j] * x[j]; return y; };
+const blk3 = (P, r, c) => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => P[(r + i) * 6 + c + j]));
+/* eᵀ P⁻¹ e for the leading m states (Cholesky); NaN if P is not positive definite */
+function quadInv(P, e, m) {
+  const L = new Float64Array(m * m);
+  for (let j = 0; j < m; j++) {
+    let s = P[j * 6 + j]; for (let k = 0; k < j; k++) s -= L[j * m + k] * L[j * m + k];
+    if (!(s > 0)) return NaN;
+    L[j * m + j] = Math.sqrt(s);
+    for (let i = j + 1; i < m; i++) { let t = P[i * 6 + j]; for (let k = 0; k < j; k++) t -= L[i * m + k] * L[j * m + k]; L[i * m + j] = t / L[j * m + j]; }
+  }
+  let q = 0; const z = new Float64Array(m);
+  for (let i = 0; i < m; i++) { let t = e[i]; for (let k = 0; k < i; k++) t -= L[i * m + k] * z[k]; z[i] = t / L[i * m + i]; q += z[i] * z[i]; }
+  return q;
+}
+
+/* ---------- dynamics ---------- */
+const meanMotion = (altM) => Math.sqrt(MU / Math.pow(RE + altM, 3));
+/* exact Clohessy–Wiltshire state transition matrix for a step t */
+function cwPhi(n, t) {
+  const s = Math.sin(n * t), c = Math.cos(n * t), P = new Float64Array(36);
+  const set = (i, j, v) => { P[i * 6 + j] = v; };
+  set(0, 0, 4 - 3 * c); set(1, 0, 6 * (s - n * t)); set(1, 1, 1); set(2, 2, c);
+  set(0, 3, s / n); set(0, 4, 2 * (1 - c) / n); set(1, 3, 2 * (c - 1) / n); set(1, 4, (4 * s - 3 * n * t) / n); set(2, 5, s / n);
+  set(3, 0, 3 * n * s); set(4, 0, 6 * n * (c - 1)); set(5, 2, -n * s);
+  set(3, 3, c); set(3, 4, 2 * s); set(4, 3, -2 * s); set(4, 4, 4 * c - 3); set(5, 5, c);
+  return P;
+}
+/* exact relative acceleration in the rotating LVLH frame of a circular target at radius a */
+function relAccel(r, v, n, a) {
+  const R = [a + r[0], r[1], r[2]], Rn = nrm(R), k = MU / (Rn * Rn * Rn), k0 = MU / (a * a);
+  // −2ω×v − ω×(ω×r) − μR/|R|³ + μ/a² x̂, with ω = n ẑ
+  return [2 * n * v[1] + n * n * r[0] - k * R[0] + k0, -2 * n * v[0] + n * n * r[1] - k * R[1], -k * R[2]];
+}
+function rk4Rel(x, n, a, h) {
+  const f = (s) => { const acc = relAccel([s[0], s[1], s[2]], [s[3], s[4], s[5]], n, a); return [s[3], s[4], s[5], acc[0], acc[1], acc[2]]; };
+  const ax = (s, d, k) => s.map((v, i) => v + d[i] * k);
+  const k1 = f(x), k2 = f(ax(x, k1, h / 2)), k3 = f(ax(x, k2, h / 2)), k4 = f(ax(x, k3, h));
+  return x.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+}
+/* Jacobian of the nonlinear relative dynamics at r, and Φ ≈ exp(A h) to third order (n h ≈ 10⁻³) */
+function nlPhi(r, n, a, h) {
+  const R = [a + r[0], r[1], r[2]], Rn = nrm(R), k = MU / (Rn * Rn * Rn), A = new Float64Array(36);
+  for (let i = 0; i < 3; i++) {
+    A[i * 6 + 3 + i] = 1;
+    for (let j = 0; j < 3; j++) A[(3 + i) * 6 + j] = -k * ((i === j ? 1 : 0) - 3 * R[i] * R[j] / (Rn * Rn)) + (i === j && i < 2 ? n * n : 0);
+  }
+  A[3 * 6 + 4] = 2 * n; A[4 * 6 + 3] = -2 * n;
+  const A2 = mm6(A, A), A3 = mm6(A, A2), P = new Float64Array(36);
+  for (let i = 0; i < 36; i++) P[i] = (i % 7 === 0 ? 1 : 0) + A[i] * h + A2[i] * h * h / 2 + A3[i] * h * h * h / 6;
+  return P;
+}
+
+/* ---------- starting geometries ---------- */
+/* V-bar hold is an equilibrium of CW. For exact two-body truth the chaser sits on the target's
+   circular orbit, an angle range/a behind, which is also fixed in the rotating frame. */
+function startState(geom, n, range, a) {
+  if (geom === 'football') {   // drift-free 2:1 ellipse centred on the target: x = −A sin nt, y = −2A cos nt
+    const A = range / 2; return [0, -2 * A, 0, -A * n, 0, 0];
+  }
+  if (geom === 'drift') {       // 300 m below the V-bar, drifting toward the target: ẏ = 1.5 n |x|
+    return [-300, -range, 0, 0, 1.5 * n * 300, 0];
+  }
+  if (a) { const th = range / a; return [a * (Math.cos(th) - 1), -a * Math.sin(th), 0, 0, 0, 0]; }
+  return [0, -range, 0, 0, 0, 0];
+}
+
+/* ---------- inverse-range (modified spherical) coordinates ----------
+   y = [az, el, ν_x, ν_y, ν_z, w] with û = [cos el sin az, −cos el cos az, sin el] the unit vector
+   target → chaser (az measured from −ȳ, behind the target, toward +x̂), ν = v/ρ and w = 1/ρ.
+   Then r = û/w and v = ν/w. Under linear dynamics x → Φx, the direction and ν evolve without w,
+   and w only rescales, so the scale family is exactly δw and stays unobservable whatever the
+   linearization point. A burn adds w Δv to ν, which is how it reveals range. */
+const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+function yToX(y) {
+  const ce = Math.cos(y[1]), w = y[5];
+  return [ce * Math.sin(y[0]) / w, -ce * Math.cos(y[0]) / w, Math.sin(y[1]) / w, y[2] / w, y[3] / w, y[4] / w];
+}
+function xToY(x) {
+  const rho = nrm(x.slice(0, 3)), u = scl(x.slice(0, 3), 1 / rho);
+  return [Math.atan2(u[0], -u[1]), Math.asin(clamp(u[2], -1, 1)), x[3] / rho, x[4] / rho, x[5] / rho, 1 / rho];
+}
+function dY(a, b) { const d = a.map((v, i) => v - b[i]); d[0] = wrapPi(d[0]); return d; }   // a − b, azimuth wrapped
+/* central-difference Jacobian of f: R^m → R^6 (diff gives f(a) − f(b) in output coordinates) */
+function jac(f, p, hs, diff) {
+  const m = p.length, J = new Float64Array(6 * m);
+  for (let j = 0; j < m; j++) {
+    const pp = p.slice(), pm = p.slice(); pp[j] += hs[j]; pm[j] -= hs[j];
+    const d = diff(f(pp), f(pm));
+    for (let i = 0; i < 6; i++) J[i * m + j] = d[i] / (2 * hs[j]);
+  }
+  return J;
+}
+const hY = (y) => [1e-6, 1e-6, 1e-9, 1e-9, 1e-9, 1e-6 * y[5]];
+const subX = (a, b) => a.map((v, i) => v - b[i]);
+/* A P Bᵀ for A (6×m), P (m×m), B (6×m) */
+function sandwich(A, P, B, m) {
+  const AP = new Float64Array(6 * m), out = new Float64Array(36);
+  for (let i = 0; i < 6; i++) for (let k = 0; k < m; k++) { let t = 0; for (let l = 0; l < m; l++) t += A[i * m + l] * P[l * m + k]; AP[i * m + k] = t; }
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { let t = 0; for (let k = 0; k < m; k++) t += AP[i * m + k] * B[j * m + k]; out[i * 6 + j] = t; }
+  return out;
+}
+
+/* ---------- the simulation ---------- */
+const GHOST_K = [0.5, 0.75, 1.5, 2];
+function createSim(cfg) {
+  /* cfg: seed, alt (m), geom 'vbar'|'football'|'drift', range (m), sigCam (deg), sigScale (fraction),
+          sigPosX (fraction of range, per axis), sigVel (m/s per axis), qAcc (m/s^1.5),
+          exec {mag (fraction), abs (m/s), point (deg)}, nonlinear, filter 'msc'|'cart', camOn,
+          script [{t, burn: {dir, mag} | {dv}} | {t, cam}] */
+  const rng = makeRng(cfg.seed), n = meanMotion(cfg.alt), a = RE + cfg.alt;
+  const nl = !!cfg.nonlinear, msc = cfg.filter !== 'cart';
+  const x0 = startState(cfg.geom, n, cfg.range, nl ? a : 0), rho0 = nrm(x0.slice(0, 3));
+  // prior in inverse-range coordinates: σ_w/w from the scale and along-LOS errors, angles from the
+  // cross-LOS errors, ν from the velocity errors. The truth is drawn from it; the Cartesian filter
+  // starts from the same distribution, mapped through the Jacobian.
+  const y0 = xToY(x0), sw = Math.hypot(cfg.sigScale, cfg.sigPosX) * y0[5], sa = cfg.sigPosX, sn = cfg.sigVel / rho0;
+  const sdY = [sa, sa, sn, sn, sn, sw], Py = new Float64Array(36);
+  for (let i = 0; i < 6; i++) Py[i * 7] = sdY[i] * sdY[i];
+  const yt = y0.map((v, i) => v + sdY[i] * rng.n());
+  let P = Py;
+  if (!msc) { const Jx = jac(yToX, y0, hY(y0), subX); P = sym6(sandwich(Jx, Py, Jx, 6)); }
+  const S = {
+    cfg, rng, n, a, nl, msc, t: 0, k: 0, x: yToX(yt), y: y0.slice(), xh: x0.slice(), P,
+    script: (cfg.script || []).slice().sort((p, q) => p.t - q.t), si: 0, burns: [],
+    last: { meas: null, res: [0, 0], sres: [0, 0] }, nMeas: 0,
+    camOn: cfg.camOn !== false,
+  };
+  // noise-free shadow of the truth and of each ghost (k × the truth, same unscaled burns), propagated
+  // with the truth's dynamics: ghost_k = k x + (G̃_k − k X̃) is exact under CW even with process noise
+  S.Xs = S.x.slice(); S.Gs = GHOST_K.map((k) => S.x.map((v) => k * v));
+  S.gsum = GHOST_K.map(() => 0);           // Σ (ghost bearing − true bearing)² / σ² over all measurements
+  return S;
+}
+
+/* Δv execution error covariance: fraction of |Δv| along the burn, pointing error across it, absolute floor */
+function burnCov(cfg, dv) {
+  const m = nrm(dv), u = m > 0 ? scl(dv, 1 / m) : [1, 0, 0], e = cfg.exec;
+  const sPar2 = (e.mag * m) ** 2, sPerp2 = (m * Math.tan(e.point * DEG)) ** 2, sAbs2 = e.abs * e.abs, Q = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Q[i * 3 + j] = sPar2 * u[i] * u[j] + sPerp2 * ((i === j ? 1 : 0) - u[i] * u[j]) + (i === j ? sAbs2 : 0);
+  return Q;
+}
+function chol3(Q) {   // lower-triangular L with L Lᵀ = Q
+  const L = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (let j = 0; j < 3; j++) {
+    let s = Q[j * 4]; for (let k = 0; k < j; k++) s -= L[j * 3 + k] ** 2; L[j * 4] = Math.sqrt(Math.max(s, 0));
+    for (let i = j + 1; i < 3; i++) { let t = Q[i * 3 + j]; for (let k = 0; k < j; k++) t -= L[i * 3 + k] * L[j * 3 + k]; L[i * 3 + j] = L[j * 4] > 0 ? t / L[j * 4] : 0; }
+  }
+  return L;
+}
+/* direction keywords → LVLH unit vector (LOS uses the filter's current estimate, toward the target) */
+function burnDir(S, dir) {
+  const D = { radial: [1, 0, 0], '-radial': [-1, 0, 0], along: [0, 1, 0], '-along': [0, -1, 0], cross: [0, 0, 1], '-cross': [0, 0, -1] };
+  if (dir === 'los') return scl(unit(S.xh.slice(0, 3)), -1);
+  if (dir === '-los') return unit(S.xh.slice(0, 3));
+  return D[dir] || [1, 0, 0];
+}
+function applyBurn(S, cmd) {
+  const dv = cmd.dv ? cmd.dv.slice() : scl(burnDir(S, cmd.dir), cmd.mag);
+  const Q = burnCov(S.cfg, dv), err = mv(chol3(Q), [S.rng.n(), S.rng.n(), S.rng.n()]), dvT = add(dv, err);
+  for (let i = 0; i < 3; i++) { S.x[3 + i] += dvT[i]; S.Xs[3 + i] += dvT[i]; for (const g of S.Gs) g[3 + i] += dvT[i]; }
+  if (S.msc) {
+    // y⁺ = g(y, Δv): Jacobians in y and in the execution error
+    const g = (y) => { const x = yToX(y); for (let i = 0; i < 3; i++) x[3 + i] += dv[i]; return xToY(x); };
+    const J = jac(g, S.y, hY(S.y), dY);
+    const G = jac((e) => { const x = yToX(S.y); for (let i = 0; i < 3; i++) x[3 + i] += dv[i] + e[i]; return xToY(x); }, [0, 0, 0], [1e-6, 1e-6, 1e-6], dY);
+    S.P = sym6(add6(sandwich(J, S.P, J, 6), sandwich(G, Q, G, 3)));
+    S.y = g(S.y); S.xh = yToX(S.y);
+  } else {
+    for (let i = 0; i < 3; i++) S.xh[3 + i] += dv[i];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) S.P[(3 + i) * 6 + 3 + j] += Q[i * 3 + j];
+  }
+  S.burns.push({ t: S.t, dv, dvT, mag: nrm(dv), dir: cmd.dir || 'custom', pos: S.x.slice(0, 3) });
+}
+const add6 = (A, B) => { const C = new Float64Array(36); for (let i = 0; i < 36; i++) C[i] = A[i] + B[i]; return C; };
+function runScript(S) {
+  while (S.si < S.script.length && S.script[S.si].t <= S.t + 1e-9) {
+    const it = S.script[S.si++];
+    if (it.burn) applyBurn(S, it.burn);
+    if (it.cam !== undefined) S.camOn = it.cam;
+  }
+}
+/* discrete white-acceleration noise for one step: per axis [[qh³/3, qh²/2], [qh²/2, qh]] */
+function qx(q, h) {
+  const Q = new Float64Array(36);
+  for (let i = 0; i < 3; i++) { Q[i * 7] = q * h * h * h / 3; Q[i * 6 + 3 + i] = Q[(3 + i) * 6 + i] = q * h * h / 2; Q[(3 + i) * 7] = q * h; }
+  return Q;
+}
+
+/* one step of DT: truth, filter prediction, camera measurement, update */
+function step(S) {
+  runScript(S);
+  const c = S.cfg, n = S.n, rng = S.rng, h = DT, q = c.qAcc * c.qAcc;
+  const prop = S.nl ? (x) => rk4Rel(x, n, S.a, h) : (() => { const F = cwPhi(n, h); return (x) => mv6(F, x); })();
+  // truth: dynamics plus a white unmodeled acceleration (exact discrete sample per axis)
+  S.x = prop(S.x);
+  if (q > 0) {
+    const s11 = Math.sqrt(q * h * h * h / 3), s21 = q * h * h / 2 / s11, s22 = Math.sqrt(Math.max(q * h - s21 * s21, 0));
+    for (let i = 0; i < 3; i++) { const w1 = rng.n(), w2 = rng.n(); S.x[i] += s11 * w1; S.x[3 + i] += s21 * w1 + s22 * w2; }
+  }
+  S.Xs = prop(S.Xs); S.Gs = S.Gs.map(prop);
+  // filter prediction
+  const Qx = qx(q, h);
+  if (S.msc) {
+    const f = (y) => xToY(prop(yToX(y)));
+    const F = jac(f, S.y, hY(S.y), dY);
+    S.y = f(S.y); S.y[0] = wrapPi(S.y[0]);
+    const G = jac(xToY, yToX(S.y), [1e-3, 1e-3, 1e-3, 1e-6, 1e-6, 1e-6], dY);
+    S.P = sym6(add6(sandwich(F, S.P, F, 6), sandwich(G, Qx, G, 6)));
+    S.xh = yToX(S.y);
+  } else {
+    const F = S.nl ? nlPhi(S.xh.slice(0, 3), n, S.a, h) : cwPhi(n, h);
+    S.xh = prop(S.xh);
+    S.P = sym6(add6(mmT6(mm6(F, S.P), F), Qx));
+  }
+  S.k++; S.t = S.k * DT;
+  // camera: LOS chaser → target, isotropic angular noise σ per tangent axis
+  S.last.meas = null;
+  if (S.camOn) {
+    const sig = c.sigCam * DEG, lT = scl(unit(S.x.slice(0, 3)), -1);
+    const lm = unit(add(lT, [sig * rng.n(), sig * rng.n(), sig * rng.n()]));
+    if (S.msc) updateY(S, lm, sig); else update(S, lm, sig);
+    S.last.meas = lm; S.nMeas++;
+    GHOST_K.forEach((k, i) => { const d = angleBetween(S.x.slice(0, 3), ghost(S, k).slice(0, 3)) / sig; S.gsum[i] += d * d; });
+  }
+}
+/* sequential scalar Joseph update of P (6×6) and dx for a measurement row h */
+function scalarUpd(P, dx, h, y, R) {
+  const Ph = new Float64Array(6);
+  for (let i = 0; i < 6; i++) { let t = 0; for (let j = 0; j < 6; j++) t += P[i * 6 + j] * h[j]; Ph[i] = t; }
+  let hPh = 0, hdx = 0; for (let i = 0; i < 6; i++) { hPh += h[i] * Ph[i]; hdx += h[i] * dx[i]; }
+  const s = hPh + R, K = Ph.map((v) => v / s), res = y - hdx;
+  for (let i = 0; i < 6; i++) dx[i] += K[i] * res;
+  const Pn = new Float64Array(36);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) Pn[i * 6 + j] = P[i * 6 + j] - K[i] * Ph[j] - Ph[i] * K[j] + s * K[i] * K[j];
+  return { P: sym6(Pn), s };
+}
+/* inverse-range filter: the bearing angles are states, so H is constant and exact */
+function updateY(S, lm, sig) {
+  const ym = xToY([-lm[0], -lm[1], -lm[2], 0, 0, 0]), dx = new Float64Array(6);
+  const res = [wrapPi(ym[0] - S.y[0]), ym[1] - S.y[1]], R = [(sig / Math.cos(S.y[1])) ** 2, sig * sig], sres = [0, 0];
+  let P = S.P;
+  for (let m = 0; m < 2; m++) { const h = [0, 0, 0, 0, 0, 0]; h[m] = 1; const o = scalarUpd(P, dx, h, res[m], R[m]); P = o.P; sres[m] = Math.sqrt(o.s); }
+  S.P = P;
+  for (let i = 0; i < 6; i++) S.y[i] += dx[i];
+  S.y[0] = wrapPi(S.y[0]); S.xh = yToX(S.y);
+  S.last.res = [res[0] * Math.cos(S.y[1]), res[1]]; S.last.sres = [sres[0] * Math.cos(S.y[1]), sres[1]];
+}
+/* Cartesian filter: residuals along two axes perpendicular to the predicted LOS, H = −eᵀ/ρ̂ */
+function tangentBasis(l) {
+  const ref = Math.abs(l[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const e1 = unit(cross(ref, l)), e2 = cross(l, e1);
+  return [e1, e2];
+}
+function update(S, lm, sig) {
+  const r = S.xh.slice(0, 3), rho = nrm(r), l = scl(r, -1 / rho), E = tangentBasis(l), dx = new Float64Array(6);
+  const res = [0, 0], sres = [0, 0];
+  let P = S.P;
+  for (let m = 0; m < 2; m++) {
+    const h = [-E[m][0] / rho, -E[m][1] / rho, -E[m][2] / rho, 0, 0, 0];
+    res[m] = dot(E[m], lm);
+    const o = scalarUpd(P, dx, h, res[m], sig * sig); P = o.P; sres[m] = Math.sqrt(o.s);
+  }
+  S.P = P;
+  for (let i = 0; i < 6; i++) S.xh[i] += dx[i];
+  S.last.res = res; S.last.sres = sres;
+}
+
+/* ghosts: trajectories that started as k × truth and received the same (unscaled) Δv */
+function ghost(S, k) { const g = S.Gs[GHOST_K.indexOf(k)]; return S.x.map((v, i) => k * v + g[i] - k * S.Xs[i]); }
+/* how far the bearing history of the ghost nearest the truth is from the truth's: min_k √Σ(Δθ/σ)².
+   Above about 3, the camera data rule out every ghost. */
+const ghostHistory = (S) => Math.sqrt(Math.min(...S.gsum));
+/* largest angle between a ghost's LOS and the true LOS now, in camera σ */
+function ghostSpread(S) {
+  const r = S.x.slice(0, 3); let mx = 0;
+  for (const k of GHOST_K) mx = Math.max(mx, angleBetween(r, ghost(S, k).slice(0, 3)));
+  return mx / (S.cfg.sigCam * DEG);
+}
+/* covariance of the Cartesian state, whichever coordinates the filter uses */
+function cartP(S) {
+  if (!S.msc) return S.P;
+  const Jx = jac(yToX, S.y, hY(S.y), subX);
+  return sym6(sandwich(Jx, S.P, Jx, 6));
+}
+/* true error in the filter's own coordinates (for NEES) */
+const filterError = (S) => (S.msc ? dY(S.y, xToY(S.x)) : S.xh.map((v, i) => v - S.x[i]));
+
+/* derived quantities for the display */
+function analyze(S) {
+  const Pc = cartP(S), r = S.xh.slice(0, 3), rho = nrm(r), u = scl(r, 1 / rho), Pr = blk3(Pc, 0, 0);
+  // range σ: in inverse-range coordinates σ_ρ/ρ = σ_w/w exactly to first order
+  const relRange = S.msc ? Math.sqrt(Math.max(S.P[35], 0)) / S.y[5] : Math.sqrt(Math.max(0, dot(u, mv(Pr, u)))) / rho;
+  const e = S.x.map((v, i) => S.xh[i] - v), ef = filterError(S);
+  const rhoT = nrm(S.x.slice(0, 3)), eg = eigSym3(Pr);
+  return {
+    rho, rhoT, u, relRange, sigRange: relRange * rho, errRange: rho - rhoT, e, Pc,
+    eg, sigP: eg.val.map((v) => Math.sqrt(Math.max(v, 0))),
+    losAngle: angleBetween(eg.vec[0], u) * 180 / Math.PI,
+    nees: quadInv(S.P, ef, 6), neesPos: quadInv(Pc, e, 3),
+    spread: ghostSpread(S), spreadHist: ghostHistory(S),
+  };
+}
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) { if (!isFinite(x)) return '—'; const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x; return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d); }
+function fs(x, d) { if (!isFinite(x)) return '—'; const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x; return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d); }
+function sci(x, d = 1) {
+  if (!isFinite(x)) return '—'; if (x === 0) return '0';
+  let e = Math.floor(Math.log10(Math.abs(x))), m = x / Math.pow(10, e);
+  if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; }
+  return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join('');
+}
+function fg(x, sig = 3) {
+  if (x === Infinity) return '∞'; if (!isFinite(x)) return '—'; if (x === 0) return '0';
+  const a = Math.abs(x); if (a >= 1e5 || a < 1e-3) return sci(x, 1);
+  const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a))); return fx(x, Math.min(d, 5));
+}
+const fgs = (x, sig = 3) => (x < 0 ? '' : FIG) + fg(x, sig);
+function fpair(e, s3) { const d = clamp(2 - Math.floor(Math.log10(Math.max(s3, 1e-6))), 0, 4); return fs(e, d); }
+const fin = (v) => (Number.isFinite(v) ? String(+v.toPrecision(4)) : '');
+function hms(t) {
+  t = Math.max(0, Math.floor(t));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  return (h ? h + ' h ' : '') + String(m).padStart(h ? 2 : 1, '0') + ' m ' + String(s).padStart(2, '0') + ' s';
+}
+const pct = (x) => (isFinite(x) ? fg(100 * x, 2) + '%' : '—');
+const R2D = 180 / Math.PI;
+const DIR_NAME = { radial: '+R', '-radial': '−R', along: '+A', '-along': '−A', cross: '+C', '-cross': '−C', los: 'LOS', '-los': '−LOS', custom: 'Δv' };
+
+/* =========================================================
+   State
+   ========================================================= */
+const DEFAULTS = {
+  seed: 1, alt: 500e3, geom: 'vbar', range: 2000, sigCam: 0.01, sigScale: 0.2, sigPosX: 0.02, sigVel: 0.005, qAcc: 1e-5,
+  exec: { mag: 0.01, abs: 0.001, point: 0.5 }, nonlinear: false, filter: 'msc', script: [],
+};
+const U = {
+  cfg: JSON.parse(JSON.stringify(DEFAULTS)),
+  playing: !reduceMotion, speedLog: 1.7, layout: 'both', plot: 'rel', scen: 'vbar',
+  dir: 'radial', mag: 0.1, camOn: true,
+  lshow: { truth: true, est: true, ghost: true, los: true },
+};
+const B = (t, dir, mag) => ({ t, burn: { dir, mag } });
+const SCEN = {
+  vbar: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [], plot: 'rel',
+    watch: 'Two orbits of perfect bearings and range 3σ has not moved from 60%. In the camera view every ghost sits on the centre: at ×0.5 or ×2 the bearings are identical. Then press Fire burn.' },
+  football: { set: { geom: 'football', nonlinear: false, filter: 'msc' }, script: [], plot: 'rel',
+    watch: 'The line of sight swings through 360° every orbit, which looks informative, yet range 3σ stays at 60%: the scaled footballs (ghosts) turn with the truth. Rich bearings are not enough.' },
+  radial: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [B(600, 'radial', 0.1)], plot: 'rel',
+    watch: 'At 10 min a 0.1 m/s radial burn fires. Within a minute the ghosts leave the centre of the camera view, and range 3σ falls to about 4%, set by how well the burn is known.' },
+  along: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [B(600, 'along', 0.1)], plot: 'spr',
+    watch: 'From the V-bar, along-track is also along the LOS. At first the burn only moves the chaser along the ray, so the ghosts stay put; within a few minutes the orbital coupling bends the path and range collapses.' },
+  los: { set: { geom: 'football', nonlinear: false, filter: 'msc' }, script: [B(600, 'los', 0.1)], plot: 'spr',
+    watch: 'A burn straight along the LOS changes the chaser\'s motion along the ray first, which the camera cannot see. Compare plot (e) with Radial burn: information arrives minutes later, and the final range σ is a little worse.' },
+  cross: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [B(600, 'cross', 0.1)], plot: 'rel',
+    watch: 'An out-of-plane burn makes the chaser oscillate across the orbit plane by a known amount, so the size of that bearing swing gives range. It works as well as a radial burn.' },
+  small: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [B(600, 'radial', 0.02)], plot: 'rel',
+    watch: 'Only 0.02 m/s: the 1 mm/s execution floor is 5% of the burn, so range ends near 16% (3σ) however long you watch. Compare with Large burn.' },
+  large: { set: { geom: 'vbar', nonlinear: false, filter: 'msc' }, script: [B(600, 'radial', 0.5)], plot: 'rel',
+    watch: 'A 0.5 m/s burn: the 1% magnitude error now dominates and range 3σ settles near 3%. Bearing noise alone would allow 1%: the burn, not the camera, limits range.' },
+  nonlin: { set: { geom: 'football', nonlinear: true, filter: 'msc' }, script: [], plot: 'rel',
+    watch: 'Exact two-body motion: the scale symmetry holds only to first order, so the ghosts drift apart slowly without any burn and range 3σ falls over several orbits. The filter uses the same nonlinear model.' },
+  cart: { set: { geom: 'vbar', nonlinear: false, filter: 'cart' }, script: [], plot: 'rel',
+    watch: 'A Cartesian EKF with no burn: range 3σ collapses to a few percent in seconds while the true range error stays at hundreds of metres (plot b). NEES runs into the hundreds. Switch the filter to Inverse range.' },
+};
+
+let SIM = null, COL = {}, HAS3D = true, AN = null, simAcc = 0, neesAvg = NaN;
+const fz = (x, sig = 2) => fg(Math.abs(x) < 1e-6 ? 0 : x, sig);
+/* history buffers (whole run kept: when full, keep every other sample and double the interval) */
+const HCAP = 12000;
+const Ht = new Float64Array(HCAP);
+const Hrel = new Float32Array(HCAP);                         // range 3σ / range
+const HeR = new Float32Array(HCAP), HsR = new Float32Array(HCAP);   // range error and 3σ, m
+const Hres = [0, 1].map(() => new Float32Array(HCAP)), Hsres = [0, 1].map(() => new Float32Array(HCAP)); // ″
+const Heig = [0, 1, 2].map(() => new Float32Array(HCAP));   // position σ along principal axes, m
+const Hspr = new Float32Array(HCAP);                         // ghost bearing-history distance, √Σ(Δθ/σ)²
+const Hf = new Uint8Array(HCAP);                             // 1 camera on
+const H_ALL = [Hrel, HeR, HsR, ...Hres, ...Hsres, ...Heig, Hspr, Hf];
+let hN = 0, hDt = 2, hNext = 0;
+/* trajectory traces for the 3D view (km): truth, estimate and ghosts */
+const PCAP = 4000;
+const TR = { t: new Float32Array(PCAP * 3), e: new Float32Array(PCAP * 3), g: GHOST_K.map(() => new Float32Array(PCAP * 3)) };
+let pN = 0, pDt = 10, pNext = 0, pathDirty = true;
+/* camera view: recent measurements and ghost bearings relative to the true LOS, in camera σ */
+const MEAS = []; const GTR = GHOST_K.map(() => []);
+
+/* =========================================================
+   Simulation driver
+   ========================================================= */
+function rebuild() {
+  const sc = SCEN[U.scen];
+  U.cfg.script = sc ? sc.script : [];
+  SIM = createSim(U.cfg);
+  SIM.camOn = U.camOn;
+  hN = 0; hDt = 2; hNext = 0; simAcc = 0; neesAvg = NaN;
+  pN = 0; pDt = 10; pNext = 0; MEAS.length = 0; GTR.forEach((a) => { a.length = 0; });
+  AN = analyze(SIM); record(); tracePoint();
+  PL.follow = true; PL.win = 2 * orbitT();
+  el('liveBtn').setAttribute('aria-pressed', 'true');
+  if (G_L) fitL('plane');
+  updateReadouts(); drawPlot(); drawCam();
+}
+const orbitT = () => TAU / SIM.n;
+function record() {
+  if (hN >= HCAP) {
+    let j = 0;
+    for (let i = 0; i < hN; i += 2, j++) { for (const a of H_ALL) a[j] = a[i]; Ht[j] = Ht[i]; }
+    hN = j; hDt *= 2;
+  }
+  const a = AN;
+  Ht[hN] = SIM.t; Hrel[hN] = 3 * a.relRange; HeR[hN] = a.errRange; HsR[hN] = 3 * a.sigRange;
+  for (let m = 0; m < 2; m++) { Hres[m][hN] = SIM.last.res[m] / ASEC; Hsres[m][hN] = 3 * SIM.last.sres[m] / ASEC; }
+  for (let k = 0; k < 3; k++) Heig[k][hN] = a.sigP[k];
+  Hspr[hN] = a.spreadHist; Hf[hN] = SIM.camOn ? 1 : 0;
+  hN++;
+  const f = Math.exp(-hDt / 600);
+  if (isFinite(a.nees)) neesAvg = isFinite(neesAvg) ? neesAvg * f + a.nees * (1 - f) : a.nees;
+}
+function tracePoint() {
+  if (pN >= PCAP) {
+    let j = 0;
+    const arrs = [TR.t, TR.e, ...TR.g];
+    for (let i = 0; i < pN; i += 2, j++) for (const A of arrs) for (let c = 0; c < 3; c++) A[j * 3 + c] = A[i * 3 + c];
+    pN = j; pDt *= 2;
+  }
+  const put = (A, x) => { for (let c = 0; c < 3; c++) A[pN * 3 + c] = x[c] / 1000; };
+  put(TR.t, SIM.x); put(TR.e, SIM.xh);
+  GHOST_K.forEach((k, i) => put(TR.g[i], ghost(SIM, k)));
+  pN++; pathDirty = true;
+}
+/* bearing of r relative to the true LOS, in camera σ, in a tangent basis of the true LOS */
+function relBearing(r) {
+  const lT = scl(unit(SIM.x.slice(0, 3)), -1), E = tangentBasis(lT), l = scl(unit(r), -1), sig = SIM.cfg.sigCam * DEG;
+  return [dot(E[0], l) / sig, dot(E[1], l) / sig, dot(l, lT) < 0];
+}
+function sampleCam() {
+  if (SIM.last.meas) {
+    const lT = scl(unit(SIM.x.slice(0, 3)), -1), E = tangentBasis(lT), sig = SIM.cfg.sigCam * DEG, l = SIM.last.meas;
+    MEAS.push([dot(E[0], l) / sig, dot(E[1], l) / sig]); if (MEAS.length > 120) MEAS.shift();
+  }
+  if (SIM.k % 10 === 0) GHOST_K.forEach((k, i) => { GTR[i].push(relBearing(ghost(SIM, k))); if (GTR[i].length > 240) GTR[i].shift(); });
+}
+function advance(simDt) {
+  simAcc += simDt;
+  let steps = 0;
+  const cap = 4000;
+  while (simAcc >= DT && steps < cap) {
+    step(SIM); simAcc -= DT; steps++;
+    sampleCam();
+    if (SIM.t >= pNext) { tracePoint(); pNext = SIM.t + pDt; }
+    if (SIM.t >= hNext - 1e-9) { AN = analyze(SIM); record(); hNext = SIM.t + hDt; }
+  }
+  if (steps >= cap) simAcc = 0;
+  if (steps) AN = analyze(SIM);
+}
+function fire(dir, mag) {
+  if (!SIM) return;
+  applyBurn(SIM, { dir: dir || U.dir, mag: mag || U.mag });
+  AN = analyze(SIM); record(); tracePoint(); updateReadouts();
+}
+/* predicted range floor from the burns so far (independent burns combine like measurements) */
+function floorFrom(burns) {
+  let info = 0;
+  for (const b of burns) { const e = SIM.cfg.exec, f2 = e.mag * e.mag + (e.abs / Math.max(b.mag, 1e-9)) ** 2; info += 1 / Math.max(f2, 1e-12); }
+  return info > 0 ? 1 / Math.sqrt(info) : NaN;
+}
+
+/* =========================================================
+   3D LVLH scene (km). Scene axes = LVLH axes: x radial, y along-track, z cross-track.
+   ========================================================= */
+let G_L = null;
+const HAS_T = !!(window.THREE && THREE.OrbitControls);
+const Y_AXIS = HAS_T ? new THREE.Vector3(0, 1, 0) : null;
+const tmpV = HAS_T ? new THREE.Vector3() : null;
+const mtx = HAS_T ? new THREE.Matrix4() : null;
+function makeView(canvas, near, far) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(30, 1, near, far);
+  cam.up.set(1, 0, 0); cam.position.set(0, 0, 10);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12;
+  controls.screenSpacePanning = true; controls.rotateSpeed = 0.9; controls.zoomSpeed = 1.1;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.6);
+  const light = new THREE.DirectionalLight(0xffffff, 0.65);
+  scene.add(hemi, light, light.target);
+  return { renderer, scene, cam, controls, hemi, light, canvas, W: 1, H: 1 };
+}
+const cylGeo = HAS_T ? new THREE.CylinderGeometry(1, 1, 1, 16, 1).translate(0, 0.5, 0) : null;
+const coneGeo = HAS_T ? new THREE.ConeGeometry(1, 1, 24, 1).translate(0, -0.5, 0) : null;
+function makeArrow(scene, mat) {
+  const shaft = new THREE.Mesh(cylGeo, mat), head = new THREE.Mesh(coneGeo, mat);
+  const g = new THREE.Group(); g.add(shaft, head); scene.add(g);
+  return {
+    g, mat,
+    set(from, dir, len, r) {
+      const hl = Math.min(len * 0.35, r * 7), hr = r * 2.6;
+      g.position.set(from[0], from[1], from[2]);
+      g.quaternion.setFromUnitVectors(Y_AXIS, tmpV.set(dir[0], dir[1], dir[2]).normalize());
+      shaft.scale.set(r, Math.max(len - hl, 1e-4), r);
+      head.scale.set(hr, hl, hr); head.position.set(0, len, 0);
+    },
+  };
+}
+function lineGeo(n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return g; }
+function initLVLH() {
+  const V = makeView(el('glL'), 0.001, 1000);
+  const { scene } = V;
+  V.gridMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.7 });
+  V.grid = new THREE.LineSegments(new THREE.BufferGeometry(), V.gridMat); scene.add(V.grid); V.gridStep = 0;
+  V.axMat = new THREE.MeshPhongMaterial({ shininess: 30 }); V.ax = [0, 1, 2].map(() => makeArrow(scene, V.axMat));
+  V.tgtMat = new THREE.MeshPhongMaterial({ shininess: 40 });
+  V.tgt = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), V.tgtMat); scene.add(V.tgt);
+  const mk = (arr, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3)); const l = new THREE.Line(g, m); l.frustumCulled = false; scene.add(l); return l; };
+  V.truthMat = new THREE.LineBasicMaterial(); V.estMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.85 });
+  V.truth = mk(TR.t, V.truthMat); V.est = mk(TR.e, V.estMat);
+  V.ghostMats = GHOST_K.map(() => new THREE.LineBasicMaterial({ transparent: true, opacity: 0.55 }));
+  V.ghosts = GHOST_K.map((k, i) => mk(TR.g[i], V.ghostMats[i]));
+  V.dotGeo = new THREE.SphereGeometry(1, 16, 12);
+  V.chMat = new THREE.MeshPhongMaterial({ shininess: 40 }); V.ch = new THREE.Mesh(V.dotGeo, V.chMat); scene.add(V.ch);
+  V.ehMat = new THREE.MeshPhongMaterial({ shininess: 40 }); V.eh = new THREE.Mesh(V.dotGeo, V.ehMat); scene.add(V.eh);
+  V.gdMats = GHOST_K.map(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85 }));
+  V.gd = GHOST_K.map((k, i) => { const m = new THREE.Mesh(V.dotGeo, V.gdMats[i]); scene.add(m); return m; });
+  V.losMat = new THREE.LineDashedMaterial({ dashSize: 0.05, gapSize: 0.035, transparent: true, opacity: 0.9 });
+  V.los = new THREE.Line(lineGeo(2), V.losMat); V.los.frustumCulled = false; scene.add(V.los);
+  V.ellMat = new THREE.MeshPhongMaterial({ transparent: true, opacity: 0.28, depthWrite: false, shininess: 30 });
+  V.ell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), V.ellMat); V.ell.renderOrder = 6; scene.add(V.ell);
+  V.burnMat = new THREE.MeshPhongMaterial({ shininess: 40 }); V.burnArrows = [];
+  V.labels = mkLabels(el('labelsL'), [
+    { id: 'R', html: 'R', c: 'var(--muted)' }, { id: 'A', html: 'A', c: 'var(--muted)' }, { id: 'C', html: 'C', c: 'var(--muted)' },
+    { id: 'tgt', html: 'target', c: 'var(--muted)' },
+    { id: 'g0', html: '×0.5', c: 'var(--ghost)' }, { id: 'g3', html: '×2', c: 'var(--ghost)' },
+  ]);
+  return V;
+}
+function buildGrid(V, step) {
+  const n = 20, pts = [];
+  for (let i = -n; i <= n; i++) pts.push(i * step, -n * step, 0, i * step, n * step, 0, -n * step, i * step, 0, n * step, i * step, 0);
+  V.grid.geometry.dispose(); V.grid.geometry = new THREE.BufferGeometry();
+  V.grid.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); V.gridStep = step;
+}
+function updateLVLH() {
+  const V = G_L, S = SIM, a = AN;
+  const dist = V.cam.position.distanceTo(V.controls.target);
+  const step = dist < 4 ? 0.1 : dist < 15 ? 0.5 : dist < 60 ? 2 : 10;
+  if (step !== V.gridStep) buildGrid(V, step);
+  const k = dist * 0.006;                                    // marker size, km
+  if (pathDirty) {
+    for (const l of [V.truth, V.est, ...V.ghosts]) { l.geometry.attributes.position.needsUpdate = true; l.geometry.setDrawRange(0, pN); }
+    pathDirty = false;
+  }
+  const xt = scl(S.x.slice(0, 3), 1e-3), xe = scl(S.xh.slice(0, 3), 1e-3);
+  V.truth.visible = V.ch.visible = U.lshow.truth;
+  V.ch.position.set(xt[0], xt[1], xt[2]); V.ch.scale.setScalar(k);
+  V.est.visible = V.eh.visible = V.ell.visible = U.lshow.est;
+  V.eh.position.set(xe[0], xe[1], xe[2]); V.eh.scale.setScalar(k * 0.8);
+  // 3σ position ellipsoid from the Cartesian covariance (km)
+  if (U.lshow.est) {
+    const ev = a.eg.vec, s3 = a.sigP.map((s) => Math.max(3 * s * 1e-3, k * 0.3));
+    mtx.set(ev[0][0], ev[1][0], ev[2][0], 0, ev[0][1], ev[1][1], ev[2][1], 0, ev[0][2], ev[1][2], ev[2][2], 0, 0, 0, 0, 1);
+    if (mtx.determinant() < 0) mtx.scale(new THREE.Vector3(1, 1, -1));
+    V.ell.quaternion.setFromRotationMatrix(mtx); V.ell.scale.set(s3[0], s3[1], s3[2]); V.ell.position.set(xe[0], xe[1], xe[2]);
+  }
+  const lab = {};
+  GHOST_K.forEach((gk, i) => {
+    const g = scl(ghost(S, gk).slice(0, 3), 1e-3);
+    V.gd[i].position.set(g[0], g[1], g[2]); V.gd[i].scale.setScalar(k * 0.6);
+    V.gd[i].visible = V.ghosts[i].visible = U.lshow.ghost;
+    if (U.lshow.ghost && (i === 0 || i === 3)) lab['g' + i] = [g[0] + 2.2 * k, g[1], g[2]];
+  });
+  V.los.visible = U.lshow.los;
+  if (U.lshow.los) { const far = scl(unit(xt), Math.max(2.3 * nrm(xt), 0.5)); const p = V.los.geometry.attributes.position; p.setXYZ(0, 0, 0, 0); p.setXYZ(1, far[0], far[1], far[2]); p.needsUpdate = true; V.los.computeLineDistances(); }
+  V.tgt.scale.setScalar(k * 1.4);
+  const L = Math.max(nrm(xt) * 0.22, 0.15), axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  axes.forEach((d, i) => V.ax[i].set([0, 0, 0], d, L, k * 0.18));
+  lab.R = [L * 1.15, 0, 0]; lab.A = [0, L * 1.15, 0]; lab.C = [0, 0, L * 1.15]; lab.tgt = [-k * 3, 0, 0];
+  // burn arrows at the true position of each burn
+  while (V.burnArrows.length < S.burns.length) V.burnArrows.push(makeArrow(V.scene, V.burnMat));
+  V.burnArrows.forEach((ar, i) => {
+    const b = S.burns[i]; ar.g.visible = i < S.burns.length && U.lshow.truth;
+    if (!ar.g.visible) return;
+    ar.set(scl(b.pos || xt, 1e-3), unit(b.dv), k * 6, k * 0.35);
+  });
+  placeLabels(V, lab);
+}
+function fitL(dir) {
+  if (!G_L) return;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  const inc = (x, y, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
+  inc(0, 0, 0);
+  for (let i = 0; i < pN; i++) inc(TR.t[i * 3], TR.t[i * 3 + 1], TR.t[i * 3 + 2]);
+  const xt = scl(SIM.x.slice(0, 3), 1e-3); inc(xt[0], xt[1], xt[2]);
+  if (U.lshow.ghost) GHOST_K.forEach((k) => { const g = scl(ghost(SIM, k).slice(0, 3), 1e-3); inc(g[0], g[1], g[2]); });
+  const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], r = Math.max(0.4, 0.62 * Math.hypot(x1 - x0, y1 - y0, z1 - z0));
+  const V = G_L, view = dir || V.lastView || 'plane'; V.lastView = view;
+  const d = dir === 'plane' ? [0, 0, 1] : dir === 'iso' ? [0.45, -0.55, 0.7] : V.cam.position.clone().sub(V.controls.target).normalize().toArray();
+  const fov = V.cam.fov * DEG, asp = Math.min(1, V.cam.aspect), dist = r / Math.sin(Math.atan(Math.tan(fov / 2) * asp)) * 1.02;
+  V.controls.target.set(c[0], c[1], c[2]);
+  V.cam.position.set(c[0] + d[0] * dist, c[1] + d[1] * dist, c[2] + d[2] * dist);
+  V.cam.up.set(view === 'iso' ? 0 : 1, 0, view === 'iso' ? 1 : 0);   // plane view: radial up, along-track to the left
+  V.cam.lookAt(c[0], c[1], c[2]); V.controls.update();
+}
+function mkLabels(host, defs) {
+  const o = {};
+  for (const d of defs) { const n = document.createElement('div'); n.className = 'vlabel'; n.innerHTML = d.html; n.style.setProperty('--c', d.c); n.hidden = true; host.appendChild(n); o[d.id] = n; }
+  return o;
+}
+function placeLabels(V, pos) {
+  for (const id in V.labels) {
+    const n = V.labels[id], p = pos[id];
+    if (!p) { n.hidden = true; continue; }
+    tmpV.set(p[0], p[1], p[2]).project(V.cam);
+    if (tmpV.z > 1 || Math.abs(tmpV.x) > 1.05 || Math.abs(tmpV.y) > 1.05) { n.hidden = true; continue; }
+    n.hidden = false;
+    const x = (tmpV.x * 0.5 + 0.5) * V.W, y = (-tmpV.y * 0.5 + 0.5) * V.H;
+    n.style.transform = `translate(${Math.round(x - n.offsetWidth / 2)}px, ${Math.round(y - n.offsetHeight / 2)}px)`;
+  }
+}
+function resizeView(V, vpEl) {
+  if (!V) return;
+  const r = vpEl.getBoundingClientRect();
+  V.W = Math.max(1, Math.round(r.width)); V.H = Math.max(1, Math.round(r.height));
+  V.renderer.setSize(V.W, V.H, false); V.cam.aspect = V.W / V.H; V.cam.updateProjectionMatrix();
+}
+
+/* =========================================================
+   Camera view (2D canvas): bearings relative to the true LOS, log-radial in camera σ
+   ========================================================= */
+const camCv = el('camv'), cctx = camCv.getContext('2d');
+const CAM_MAX = 1e4;
+function drawCam() {
+  if (!SIM || camCv.offsetParent === null) return;
+  const W = camCv.clientWidth, H = camCv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (camCv.width !== Math.round(W * dpr) || camCv.height !== Math.round(H * dpr)) { camCv.width = Math.round(W * dpr); camCv.height = Math.round(H * dpr); }
+  const c = cctx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = COL.view; c.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2 + 18, Rm = Math.max(40, Math.min(W, H) / 2 - 58);
+  const rad = (d) => Rm * Math.log10(1 + d) / Math.log10(1 + CAM_MAX);
+  const P = (p) => { const d = Math.hypot(p[0], p[1]); if (d < 1e-12) return [cx, cy]; const r = rad(d); return [cx + r * p[0] / d, cy - r * p[1] / d]; };
+  // rings
+  c.lineWidth = 1; c.font = '10.5px "IBM Plex Mono", monospace'; c.textAlign = 'left'; c.textBaseline = 'middle';
+  for (const d of [1, 3, 10, 30, 100, 300, 1000, 3000, 10000]) {
+    const r = rad(d); c.strokeStyle = d === 3 ? COL.good : COL.rule; c.setLineDash(d === 3 ? [] : [3, 3]); c.lineWidth = d === 3 ? 1.5 : 1;
+    c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke();
+    if ([3, 30, 300, 3000].includes(d)) { c.fillStyle = d === 3 ? COL.good : COL.muted; c.fillText(`${d}σ`, cx + r * 0.707 + 3, cy - r * 0.707 - 6); }
+  }
+  c.setLineDash([]); c.lineWidth = 1;
+  c.strokeStyle = COL.rule; c.beginPath(); c.moveTo(cx - Rm, cy); c.lineTo(cx + Rm, cy); c.moveTo(cx, cy - Rm); c.lineTo(cx, cy + Rm); c.stroke();
+  // measurements (noise about the true LOS)
+  c.fillStyle = COL.c2; c.globalAlpha = 0.55;
+  for (const m of MEAS) { const p = P(m); c.beginPath(); c.arc(p[0], p[1], 1.8, 0, TAU); c.fill(); }
+  c.globalAlpha = 1;
+  // ghost tracks
+  const gc = COL.ghost, together = GTR.every((tr) => !tr.length || Math.hypot(tr[tr.length - 1][0], tr[tr.length - 1][1]) < 1);
+  if (together && GTR[0].length) { c.fillStyle = COL.ink; c.textAlign = 'left'; c.fillText('all four ghosts', cx + 10, cy - 12); }
+  GTR.forEach((tr, i) => {
+    if (!tr.length) return;
+    c.strokeStyle = gc; c.globalAlpha = 0.35 + 0.15 * i; c.lineWidth = 1.4; c.beginPath();
+    tr.forEach((p, j) => { const q = P(p); if (j) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.stroke();
+    const q = P(tr[tr.length - 1]); c.globalAlpha = 1; c.fillStyle = gc;
+    c.beginPath(); c.arc(q[0], q[1], 4.2, 0, TAU); c.fill();
+    if (!together) { c.fillStyle = COL.ink; c.textAlign = 'left'; c.fillText('×' + GHOST_K[i], q[0] + 7, q[1] + (i % 2 ? 9 : -9)); }
+  });
+  c.globalAlpha = 1;
+  // the estimate's bearing
+  const eb = relBearing(SIM.xh.slice(0, 3)), ep = P(eb);
+  c.strokeStyle = COL.est; c.lineWidth = 2; c.beginPath(); c.moveTo(ep[0] - 5, ep[1]); c.lineTo(ep[0], ep[1] - 5); c.lineTo(ep[0] + 5, ep[1]); c.lineTo(ep[0], ep[1] + 5); c.closePath(); c.stroke();
+  // true LOS
+  c.fillStyle = COL.ink; c.beginPath(); c.arc(cx, cy, 3.2, 0, TAU); c.fill();
+  // captions
+  c.fillStyle = COL.muted; c.textAlign = 'left'; c.font = '12px "Barlow Semi Condensed", Arial, sans-serif';
+  c.fillText('Radius (log): angle from the true LOS, camera σ', 10, 40);
+  c.fillText('dots measurements · ◇ estimate · ● ghosts · green ring 3σ', 10, 55);
+}
+
+/* =========================================================
+   Time-history plot (2D canvas)
+   ========================================================= */
+const plotCv = el('plot');
+const pctx = plotCv.getContext('2d');
+const PL = { follow: true, win: 12000, x0: 0, x1: 12000, hoverX: null, m: { l: 58, r: 14, t: 22, b: 24 }, W: 1, H: 1 };
+function niceStep(range, n) { const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function ticksOf(a, b, n) {
+  const s = niceStep(b - a, n), out = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  return { v: out, d: Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)) };
+}
+function lowerBound(tv) { let lo = 0, hi = hN; while (lo < hi) { const mid = (lo + hi) >> 1; if (Ht[mid] < tv) lo = mid + 1; else hi = mid; } return lo; }
+const MONO = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace', FONT_UI = '12.5px "Barlow Semi Condensed", Arial, sans-serif';
+function logAxis(ctx, Y, y0, y1, l, pw, labFn) {
+  ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted; ctx.textAlign = 'right';
+  ctx.beginPath(); for (let e = y0; e <= y1; e++) { const y = Math.round(Y(Math.pow(10, e))) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); } ctx.stroke();
+  for (let e = y0; e <= y1; e++) ctx.fillText(labFn(e), l - 6, Y(Math.pow(10, e)));
+}
+const pow10 = (e) => (e >= 0 && e <= 4 ? String(Math.pow(10, e)) : e < 0 && e >= -3 ? Math.pow(10, e).toFixed(-e) : '10' + String(e).split('').map((ch) => SUP[ch]).join(''));
+function drawPlot() {
+  const rect = plotCv.getBoundingClientRect();
+  const W = Math.max(1, Math.round(rect.width)), H = Math.max(1, Math.round(rect.height)), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (plotCv.width !== Math.round(W * dpr) || plotCv.height !== Math.round(H * dpr)) { plotCv.width = Math.round(W * dpr); plotCv.height = Math.round(H * dpr); }
+  PL.W = W; PL.H = H;
+  const ctx = pctx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COL.panel || '#fff'; ctx.fillRect(0, 0, W, H);
+  if (!SIM) return;
+  const { l, r, t, b } = PL.m, pw = W - l - r, ph = H - t - b;
+  if (pw < 40 || ph < 60) return;
+  if (PL.follow) { PL.x1 = Math.max(SIM.t, PL.win); PL.x0 = PL.x1 - PL.win; }
+  const sx = pw / (PL.x1 - PL.x0), X = (v) => l + (v - PL.x0) * sx;
+  const Tor = orbitT(), useMin = PL.x1 - PL.x0 > 1800;
+  const i0 = Math.max(0, lowerBound(PL.x0) - 1), i1 = Math.min(hN - 1, lowerBound(PL.x1));
+  const camH = 4, camTop = t + ph - camH, plotBot = camTop - 8, php = plotBot - t;
+  // camera-off shading and camera strip
+  ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
+  for (let i = Math.max(i0, 1); i <= i1; i++) {
+    const xa = X(Ht[i - 1]), xb = X(Ht[i]);
+    if (!(Hf[i] & 1)) { ctx.fillStyle = COL.sunken; ctx.fillRect(xa, t, xb - xa + 0.6, php); }
+    else { ctx.fillStyle = COL.c2; ctx.fillRect(xa, camTop, xb - xa + 0.6, camH); }
+  }
+  ctx.restore();
+  // time axis (minutes when long), orbit markers
+  ctx.lineWidth = 1; ctx.font = MONO; ctx.textBaseline = 'middle';
+  const tk = useMin ? 60 : 1, xt = ticksOf(PL.x0 / tk, PL.x1 / tk, pw / 90);
+  ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted;
+  ctx.beginPath(); xt.v.forEach((v) => { const x = Math.round(X(v * tk)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); }); ctx.stroke();
+  ctx.textAlign = 'center'; xt.v.forEach((v) => ctx.fillText(fx(v, xt.d), X(v * tk), t + ph + 12));
+  ctx.textAlign = 'left'; ctx.fillText(useMin ? 't, min' : 't, s', 6, t + ph + 12);
+  ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6;
+  for (let k = Math.max(1, Math.ceil(PL.x0 / Tor)); k * Tor <= PL.x1; k++) { const x = Math.round(X(k * Tor)) + 0.5; ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, t + ph); ctx.stroke(); }
+  ctx.restore();
+  // burns
+  ctx.save(); ctx.strokeStyle = COL.burn; ctx.lineWidth = 2; ctx.fillStyle = COL.burn; ctx.font = '600 11px "Barlow Semi Condensed", Arial, sans-serif'; ctx.textAlign = 'left';
+  for (const bn of SIM.burns) { if (bn.t < PL.x0 || bn.t > PL.x1) continue; const x = Math.round(X(bn.t)) + 0.5; ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, plotBot); ctx.stroke(); ctx.fillText(`${DIR_NAME[bn.dir] || ''} ${fg(bn.mag, 2)}`, x + 4, t + 8); }
+  ctx.restore();
+  ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'right'; ctx.fillStyle = COL.c2; ctx.fillText('cam', l - 6, camTop + 2); ctx.font = MONO;
+
+  const hover = PL.hoverX !== null && PL.hoverX >= l && PL.hoverX <= l + pw && hN > 0;
+  let hi = -1;
+  if (hover) { const tv = PL.x0 + (PL.hoverX - l) / sx; hi = clamp(lowerBound(tv), 0, hN - 1); if (hi > 0 && Math.abs(Ht[hi - 1] - tv) < Math.abs(Ht[hi] - tv)) hi--; }
+  const lines = hi >= 0 ? [`t = ${hms(Ht[hi])}`] : [];
+  const clipTop = () => { ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, php); ctx.clip(); };
+
+  if (U.plot === 'rel' || U.plot === 'eig' || U.plot === 'spr') {
+    const series = U.plot === 'rel' ? [{ a: Hrel, c: COL.cov, k: 100, lab: 'range 3σ / range' }]
+      : U.plot === 'eig' ? [{ a: Heig[0], c: COL.cov, k: 1, lab: 'largest' }, { a: Heig[1], c: COL.c1, k: 1, lab: 'middle' }, { a: Heig[2], c: COL.c2, k: 1, lab: 'smallest' }]
+        : [{ a: Hspr, c: COL.ghost, k: 1, lab: 'nearest ghost to the truth' }];
+    let mn = Infinity, mx = 0;
+    for (const s of series) for (let i = i0; i <= i1; i++) { const v = s.a[i] * s.k; if (v > 0) { mn = Math.min(mn, v); mx = Math.max(mx, v); } }
+    if (U.plot === 'spr') { mn = Math.max(Math.min(mn, 1), 0.01); mx = Math.max(mx, 10); }
+    if (U.plot === 'rel') { mx = Math.max(mx, 300 * SIM.cfg.sigScale); }
+    if (!(mx > 0)) { mn = 0.1; mx = 100; }
+    let y0 = Math.floor(Math.log10(mn) - 0.1), y1 = Math.ceil(Math.log10(mx) + 0.1); if (y1 - y0 < 2) y0 = y1 - 2;
+    const Y = (v) => t + (y1 - Math.log10(Math.max(v, 1e-12))) / (y1 - y0) * php;
+    logAxis(ctx, Y, y0, y1, l, pw, pow10);
+    ctx.textAlign = 'left'; ctx.fillStyle = COL.muted;
+    ctx.fillText(U.plot === 'rel' ? 'range 3σ / range, % (log)' : U.plot === 'eig' ? 'position σ on principal axes, m (log)' : 'bearing-history distance of the nearest ghost from the truth, √Σ(Δθ/σ)² (log)', 6, t - 12);
+    clipTop();
+    ctx.setLineDash([5, 4]);
+    if (U.plot === 'rel') {
+      const s0 = 300 * Math.hypot(SIM.cfg.sigScale, SIM.cfg.sigPosX); ctx.strokeStyle = COL.muted; ctx.beginPath(); ctx.moveTo(l, Y(s0)); ctx.lineTo(l + pw, Y(s0)); ctx.stroke();
+      // predicted floor after each burn
+      ctx.strokeStyle = COL.burn;
+      SIM.burns.forEach((bn, j) => { const f = 300 * floorFrom(SIM.burns.slice(0, j + 1)), xa = X(bn.t), xb = j + 1 < SIM.burns.length ? X(SIM.burns[j + 1].t) : l + pw; ctx.beginPath(); ctx.moveTo(Math.max(xa, l), Y(f)); ctx.lineTo(xb, Y(f)); ctx.stroke(); });
+    }
+    if (U.plot === 'spr') { ctx.strokeStyle = COL.good; ctx.beginPath(); ctx.moveTo(l, Y(3)); ctx.lineTo(l + pw, Y(3)); ctx.stroke(); }
+    ctx.setLineDash([]);
+    for (const s of series) seriesLine(ctx, s.a, i0, i1, X, (v) => Y(v * s.k), s.c, 2, pw);
+    ctx.restore();
+    ctx.font = FONT_UI; ctx.textAlign = 'right';
+    let lx = l + pw - 8;
+    for (let k = series.length - 1; k >= 0; k--) { const s = series[k], w = ctx.measureText(s.lab).width; ctx.fillStyle = COL.ink; ctx.fillText(s.lab, lx, t - 11); ctx.fillStyle = s.c; ctx.fillRect(lx - w - 16, t - 12, 12, 3); lx -= w + 28; }
+    ctx.fillStyle = COL.muted;
+    if (pw > 620) ctx.fillText(U.plot === 'rel' ? 'dashed: prior, and predicted floor 3σ_Δv∥/|Δv|' : U.plot === 'spr' ? 'green: 3, where the camera can rule a ghost out' : '', lx, t - 11);
+    if (hi >= 0) for (const s of series) lines.push({ c: s.c, s: `${s.lab} ${fg(s.a[hi] * s.k, 3)}${U.plot === 'rel' ? '%' : U.plot === 'eig' ? ' m' : 'σ'}` });
+  } else {
+    const spec = U.plot === 'err'
+      ? { n: 1, S: [HsR], E: [HeR], lab: ['range'], cols: [COL.cov], unit: 'range error (estimate − truth), m', u: ' m' }
+      : { n: 2, S: Hsres, E: Hres, lab: ['in plane', 'out of plane'], cols: [COL.c1, COL.c2], unit: 'bearing residual vs predicted 3σ, arcsec', u: '″' };
+    const gap = 6, pH = (php - (spec.n - 1) * gap) / spec.n;
+    for (let k = 0; k < spec.n; k++) {
+      const top = t + k * (pH + gap), S3 = spec.S[k], Es = spec.E[k];
+      let mx = 0; for (let i = i0; i <= i1; i++) mx = Math.max(mx, S3[i], Math.abs(Es[i]));
+      if (!(mx > 0)) mx = 1;
+      const tk2 = ticksOf(-mx * 1.1, mx * 1.1, Math.max(2, pH / 26)), Bv = Math.max(tk2.v[tk2.v.length - 1] || 0, mx * 1.08);
+      const Y = (v) => top + (Bv - v) / (2 * Bv) * pH;
+      ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted; ctx.textAlign = 'right';
+      ctx.beginPath(); tk2.v.forEach((v) => { if (Math.abs(v) > Bv) return; const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); }); ctx.stroke();
+      ctx.fillText('±' + fg(Bv, 2), l - 6, top + 7); ctx.fillText('0', l - 6, Y(0));
+      ctx.save(); ctx.beginPath(); ctx.rect(l, top, pw, pH); ctx.clip();
+      const cc = spec.cols[k];
+      if (i1 > i0) {
+        ctx.beginPath();
+        for (let i = i0; i <= i1; i++) ctx.lineTo(X(Ht[i]), Y(S3[i]));
+        for (let i = i1; i >= i0; i--) ctx.lineTo(X(Ht[i]), Y(-S3[i]));
+        ctx.closePath(); ctx.fillStyle = cc; ctx.globalAlpha = 0.14; ctx.fill(); ctx.globalAlpha = 1;
+        seriesLine(ctx, S3, i0, i1, X, Y, cc, 1.2, pw); seriesLine(ctx, S3, i0, i1, X, (v) => Y(-v), cc, 1.2, pw);
+        seriesLine(ctx, Es, i0, i1, X, Y, COL.ink, 1.4, pw);
+      }
+      ctx.restore();
+      ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, top + 0.5, pw - 1, pH - 1);
+      ctx.fillStyle = cc; ctx.textAlign = 'left'; ctx.font = '600 13px "Barlow Semi Condensed", Arial, sans-serif'; ctx.fillText(spec.lab[k], l + 6, top + 9); ctx.font = MONO;
+      if (hi >= 0) lines.push({ c: cc, s: `${spec.lab[k]} ${fgs(Es[hi], 3)} / 3σ ${fg(S3[hi], 3)}${spec.u}` });
+    }
+    ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(spec.unit + ' · shaded: camera off', 6, t - 12);
+  }
+  if (hi >= 0) hoverBox(ctx, X(Ht[hi]), t, php, lines);
+  if (SIM.t >= PL.x0 && SIM.t <= PL.x1) {
+    const x = Math.round(X(SIM.t)) + 0.5;
+    ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, t + ph); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+}
+function seriesLine(ctx, arr, i0, i1, X, Y, color, w, pw) {
+  if (i1 < i0) return;
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath();
+  if (i1 - i0 + 1 <= pw * 2) { ctx.moveTo(X(Ht[i0]), Y(arr[i0])); for (let i = i0 + 1; i <= i1; i++) ctx.lineTo(X(Ht[i]), Y(arr[i])); }
+  else {
+    let px = null, mn = 0, mx = 0, ly = 0;
+    for (let i = i0; i <= i1; i++) {
+      const x = Math.floor(X(Ht[i])), y = Y(arr[i]);
+      if (x !== px) { if (px === null) ctx.moveTo(x, y); else { ctx.lineTo(px, mn); ctx.lineTo(px, mx); ctx.lineTo(px, ly); } px = x; mn = mx = y; }
+      else { if (y < mn) mn = y; if (y > mx) mx = y; }
+      ly = y;
+    }
+    if (px !== null) { ctx.lineTo(px, mn); ctx.lineTo(px, mx); ctx.lineTo(px, ly); }
+  }
+  ctx.stroke(); ctx.lineWidth = 1;
+}
+function hoverBox(ctx, x, top, h, lines) {
+  ctx.strokeStyle = COL.muted; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, top); ctx.lineTo(Math.round(x) + 0.5, top + h); ctx.stroke();
+  ctx.font = '11.5px "IBM Plex Mono", monospace';
+  const w = Math.max(...lines.map((s) => ctx.measureText(typeof s === 'string' ? s : s.s).width)) + 16, lh = 16, bh = lines.length * lh + 8;
+  let bx = x + 10; if (bx + w > PL.W - PL.m.r) bx = x - 10 - w;
+  ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, top + 4, w, bh); ctx.globalAlpha = 1;
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(bx + 0.5, top + 4.5, w, bh); ctx.textAlign = 'left';
+  lines.forEach((s, j) => { ctx.fillStyle = typeof s === 'string' ? COL.muted : s.c; ctx.fillText(typeof s === 'string' ? s : s.s, bx + 8, top + 4 + 12 + j * lh); });
+}
+let drag = null;
+plotCv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, x0: PL.x0, x1: PL.x1 }; plotCv.setPointerCapture(e.pointerId); });
+plotCv.addEventListener('pointermove', (e) => {
+  const r = plotCv.getBoundingClientRect(); PL.hoverX = e.clientX - r.left;
+  if (drag) { const pw = PL.W - PL.m.l - PL.m.r, dt = (e.clientX - drag.x) / pw * (drag.x1 - drag.x0); if (Math.abs(e.clientX - drag.x) > 3) { setFollow(false); PL.x0 = drag.x0 - dt; PL.x1 = drag.x1 - dt; } }
+  if (!U.playing) drawPlot();
+});
+plotCv.addEventListener('pointerup', () => { drag = null; });
+plotCv.addEventListener('pointerleave', () => { PL.hoverX = null; if (!U.playing) drawPlot(); });
+plotCv.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = plotCv.getBoundingClientRect(), pw = PL.W - PL.m.l - PL.m.r;
+  const f = Math.exp(e.deltaY * 0.0015), tx = PL.x0 + (e.clientX - r.left - PL.m.l) / pw * (PL.x1 - PL.x0);
+  const span = clamp((PL.x1 - PL.x0) * f, 60, 1e7);
+  if (PL.follow) PL.win = span; else { const a = (tx - PL.x0) / (PL.x1 - PL.x0); PL.x0 = tx - a * span; PL.x1 = PL.x0 + span; }
+  if (!U.playing) drawPlot();
+}, { passive: false });
+plotCv.addEventListener('dblclick', () => { PL.win = 2 * orbitT(); setFollow(true); drawPlot(); });
+function setFollow(on) { PL.follow = on; el('liveBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+function relTrend(dt) {   // fractional change of range σ over the last dt seconds
+  if (hN < 3) return 0;
+  const j = clamp(lowerBound(SIM.t - dt), 0, hN - 1), prev = Hrel[j];
+  return prev > 0 ? (3 * AN.relRange - prev) / prev : 0;
+}
+function regime() {
+  const a = AN, S = SIM, c = S.cfg, rel3 = 3 * a.relRange, prior3 = 3 * Math.hypot(c.sigScale, c.sigPosX);
+  const floor = floorFrom(S.burns), lastB = S.burns[S.burns.length - 1], since = lastB ? S.t - lastB.t : Infinity;
+  const R = { title: '', sub: '', items: [], cls: '', pill: '' }, items = [];
+  const rng = `<b>${pct(rel3)}</b> (${fg(3 * a.sigRange, 3)} m)`;
+  if (!S.camOn) {
+    R.title = 'Camera off: no bearings';
+    R.sub = `The filter propagates its last estimate. Range 3σ ${rng}; the cross-LOS uncertainty grows with the process noise.`;
+    R.cls = 'bad'; R.pill = `Camera off · range 3σ ${pct(rel3)}`;
+  } else if (c.filter === 'cart' && rel3 < 0.5 * prior3 && !S.burns.length && !S.nl) {
+    R.title = 'False range information: the Cartesian EKF is fooling itself';
+    R.sub = `No burn has fired, so the bearings cannot know range, yet this filter claims 3σ ${rng}. The true range error is ${fg(Math.abs(a.errRange), 3)} m. Its long, thin covariance points along the old LOS; once the estimate moves across the LOS, every bearing appears to measure range.`;
+    R.cls = 'bad'; R.pill = `Overconfident: claims ${pct(rel3)}, actually unobservable`;
+  } else if (!S.burns.length && !S.nl) {
+    R.title = 'Range unobservable: the bearings fit any scale';
+    R.sub = `Every ghost, from ×0.5 to ×2, gives exactly the true bearings (bearing histories differ by <b>${fz(a.spreadHist)}</b>), so range 3σ stays at ${rng}. Only a burn can break the tie.`;
+    R.cls = 'bad'; R.pill = `Range unobservable · 3σ ${pct(rel3)}`;
+  } else if (!S.burns.length && S.nl) {
+    R.title = a.spreadHist > 3 ? 'Two-body motion: range weakly observable without a burn' : 'Two-body motion: range almost unobservable';
+    R.sub = `With exact orbital motion the scale symmetry holds only to first order, so the ghosts drift apart slowly: each bearing differs by only ${fz(a.spread)}σ, but over ${S.nMeas} bearings the histories differ by <b>${fz(a.spreadHist)}</b>. Range 3σ ${rng}${relTrend(orbitT() / 4) < -0.01 ? ', falling' : ''}.`;
+    R.cls = ''; R.pill = `No burn · ghost histories ${fz(a.spreadHist)} apart · range 3σ ${pct(rel3)}`;
+  } else if (a.spreadHist < 3) {
+    R.title = 'Burn fired: waiting for the ghosts to separate';
+    R.sub = `The ghosts got the same ${fg(lastB.mag, 2)} m/s burn, unscaled, so their paths must part, but so far the nearest ghost's bearing history differs by only <b>${fz(a.spreadHist)}</b> (3 rules it out). ${lastB.dir === 'los' || lastB.dir === '-los' ? 'A burn along the LOS first moves the chaser along the ray, which the camera cannot see.' : 'It takes a little time for the position change to show.'}`;
+    R.cls = ''; R.pill = `Burn ${fx(since, 0)} s ago · ghost histories ${fz(a.spreadHist)} apart`;
+  } else if (a.relRange > 1.6 * floor && relTrend(120) < -0.02) {
+    R.title = 'Range becoming observable from the maneuver';
+    R.sub = `The nearest ghost's bearing history now differs from the truth's by <b>${fz(a.spreadHist)}</b> (each bearing by up to ${fz(a.spread)}σ), so the camera rules them out. Range 3σ ${rng} and falling toward the floor 3σ<sub>Δv∥</sub>/|Δv| ≈ ${pct(3 * floor)}.`;
+    R.cls = ''; R.pill = `Range becoming observable · 3σ ${pct(rel3)}`;
+  } else {
+    R.title = a.relRange < 1.6 * floor ? 'Range observable, limited by how well the burn is known' : 'Range observable';
+    R.sub = `Range 3σ ${rng}. A burn of (1 + ε)Δv looks exactly like Δv at a range scaled by 1/(1 + ε), so the floor is about 3σ<sub>Δv∥</sub>/|Δv| = ${pct(3 * floor)}. A larger burn, or several, would push it lower.`;
+    R.cls = 'good'; R.pill = `Range observable · 3σ ${pct(rel3)}`;
+  }
+  if (S.nl) items.push({ sw: 'var(--muted)', html: '<b>Two-body truth:</b> the scale symmetry is exact only for the linear CW model. Here curvature gives a little range information without any burn, and the ghosts (built with CW) are approximate.' });
+  if (c.filter === 'cart') items.push({ sw: 'var(--cov)', html: '<b>Cartesian filter:</b> its covariance cannot follow the curved family of possible states, so it can collapse along the LOS without real information. Inverse-range coordinates keep the unknown scale in one state.' });
+  if (isFinite(neesAvg) && neesAvg > 15) items.push({ sw: 'var(--cov)', html: `<b>Overconfident:</b> NEES ≈ ${fx(neesAvg, 0)} (an honest filter averages 6).` });
+  if (Math.abs(a.errRange) > 3 * a.sigRange && a.sigRange > 0) items.push({ sw: 'var(--cov)', html: `True range error ${fg(a.errRange, 3)} m is outside the filter's 3σ.` });
+  R.items = items;
+  return R;
+}
+let lastWatch = '';
+function updateReadouts() {
+  if (!SIM || !AN) return;
+  const a = AN, S = SIM, c = S.cfg;
+  el('tOut').textContent = `${fx(S.t / orbitT(), 2)} orbits · ${hms(S.t)}`;
+  el('stateOut').textContent = `range ${fg(a.rhoT, 4)} m`;
+  const R = regime();
+  el('regTitle').textContent = R.title;
+  el('regSub').innerHTML = R.sub;
+  el('regList').innerHTML = R.items.map((it) => `<li><span class="sw" style="--sw:${it.sw}"></span><span>${it.html}</span></li>`).join('');
+  const watch = SCEN[U.scen] ? SCEN[U.scen].watch : 'Fire burns in different directions and sizes and watch what each one does to range.';
+  if (watch !== lastWatch) { el('regWatch').innerHTML = `<span class="lbl">Try this</span>${watch}`; lastWatch = watch; }
+  const pill = el('pill'); pill.textContent = R.pill; pill.className = 'overlay pill ' + R.cls;
+  const floor = floorFrom(S.burns);
+  const rows = [
+    ['Estimated range', `${fg(a.rho, 4)}<span class="u">m</span>`, ''],
+    ['True range', `${fg(a.rhoT, 4)}<span class="u">m</span>`, ''],
+    ['Range error', `${fgs(a.errRange, 3)}<span class="u">m</span>`, Math.abs(a.errRange) > 3 * a.sigRange ? 'hot' : ''],
+    ['Range 3σ', `${fg(3 * a.sigRange, 3)}<span class="u">m</span>`, ''],
+    ['Range 3σ / range', pct(3 * a.relRange), a.relRange < 0.05 ? 'ok' : a.relRange > 0.1 ? 'hot' : ''],
+    ['Floor from burns, 3σ<sub>Δv∥</sub>/|Δv|', isFinite(floor) ? pct(3 * floor) : 'no burn yet', ''],
+    ['Bearing σ at this range', `${fg(c.sigCam * DEG * a.rhoT, 3)}<span class="u">m across the LOS</span>`, ''],
+  ];
+  el('kvRange').innerHTML = rows.map(([k, v, cl]) => `<dt>${k}</dt><dd class="${cl}">${v}</dd>`).join('');
+  const Pc = a.Pc;
+  el('tabState').tBodies[0].innerHTML = ['R', 'A', 'C'].map((n, k) => {
+    const sp3 = 3 * Math.sqrt(Math.max(Pc[k * 7], 0)), ep = a.e[k], sv3 = 3e3 * Math.sqrt(Math.max(Pc[(k + 3) * 7], 0)), ev = 1e3 * a.e[k + 3];
+    return `<tr class="r${k + 1}"><td>${n}</td><td>${fg(sp3, 3)}</td><td class="${Math.abs(ep) > sp3 ? 'hot' : ''}">${fpair(ep, sp3)}</td><td>${fg(sv3, 3)}</td><td class="${Math.abs(ev) > sv3 ? 'hot' : ''}">${fpair(ev, sv3)}</td></tr>`;
+  }).join('');
+  const spr = a.spread, sprW = clamp(100 * Math.log10(1 + spr) / Math.log10(1 + CAM_MAX), spr < 3 ? 2 : 0, 100);
+  const elong = a.sigP[0] / Math.max(a.sigP[2], 1e-9);
+  el('bars').innerHTML = [
+    ['Ghost bearings now', sprW, `${fz(spr)}σ`, spr < 3],
+    ['Ghost histories', clamp(100 * Math.log10(1 + a.spreadHist) / Math.log10(1 + 1e5), a.spreadHist < 3 ? 2 : 0, 100), fz(a.spreadHist), a.spreadHist < 3],
+    ['Ellipsoid elongation', clamp(100 * Math.log10(elong) / 3, 2, 100), `${fg(elong, 2)}:1`, elong > 20],
+  ].map(([lab, w, txt, weak]) => `<div class="bar ${weak ? 'weak' : ''}"><span>${lab}</span><div class="track"><div class="fill" style="width:${w}%"></div></div><span class="v">${txt}</span></div>`).join('');
+  const obs = [
+    ['Longest axis from the LOS', `${fx(Math.min(a.losAngle, 180 - a.losAngle), 1)}<span class="u">deg</span>`, ''],
+    ['NEES, recent', `${isFinite(neesAvg) ? fx(neesAvg, 1) : '—'}<span class="u">ideal 6</span>`, isFinite(neesAvg) && neesAvg > 15 ? 'hot' : ''],
+    ['Bearings used', String(S.nMeas), ''],
+  ];
+  el('kvObs').innerHTML = obs.map(([k, v, cl]) => `<dt>${k}</dt><dd class="${cl}">${v}</dd>`).join('');
+  el('tabBurn').tBodies[0].innerHTML = S.burns.length
+    ? S.burns.map((b) => `<tr><td>${hms(b.t)}</td><td>${DIR_NAME[b.dir] || b.dir}</td><td>${fg(b.mag, 3)}</td><td>${pct(Math.sqrt(c.exec.mag ** 2 + (c.exec.abs / b.mag) ** 2))}</td></tr>`).join('')
+    : '<tr><td colspan="4" style="font-family:var(--f-ui);color:var(--muted)">No burns yet</td></tr>';
+}
+
+/* =========================================================
+   Theme
+   ========================================================= */
+function readColors() {
+  const names = ['paper', 'panel', 'sunken', 'view', 'ink', 'muted', 'rule', 'accent', 'cov', 'good', 'c1', 'c2', 'c3', 'est', 'ghost', 'burn', 'los', 'hull', 'hull-edge', 'grid'];
+  const o = {}; names.forEach((n) => { o[n] = css('--' + n); }); o.dark = css('--scheme') === 'dark';
+  return o;
+}
+function applyTheme() {
+  COL = readColors();
+  el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  if (G_L) {
+    const V = G_L, C = (n) => new THREE.Color(COL[n]), glow = (m, n, k) => { m.color = C(n); if (m.emissive) m.emissive = C(n).multiplyScalar(k); };
+    V.renderer.setClearColor(C('view'), 1);
+    V.hemi.intensity = COL.dark ? 0.5 : 0.62; V.light.intensity = COL.dark ? 0.75 : 0.6;
+    V.hemi.groundColor = COL.dark ? new THREE.Color(0x30363e) : new THREE.Color(0x9098a0);
+    V.gridMat.color = C('grid'); V.axMat.color = C('muted'); glow(V.tgtMat, 'hull', 0.2);
+    V.truthMat.color = C('ink'); V.estMat.color = C('est'); glow(V.chMat, 'ink', 0.2); glow(V.ehMat, 'est', 0.3);
+    V.ghostMats.forEach((m) => { m.color = C('ghost'); }); V.gdMats.forEach((m) => { m.color = C('ghost'); });
+    V.losMat.color = C('los'); glow(V.ellMat, 'cov', 0.2); V.ellMat.opacity = COL.dark ? 0.3 : 0.24; glow(V.burnMat, 'burn', 0.35);
+  }
+  drawPlot(); drawCam();
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+function bindPair(rid, nid, get, set, opts = {}) {
+  const r = el(rid), n = el(nid), lg = !!opts.log;
+  const sync = () => { const v = get(); r.value = lg ? Math.log10(Math.max(v, 1e-9)) : v; n.value = fin(v); };
+  r.addEventListener('input', () => { let v = +r.value; if (lg) v = +Math.pow(10, v).toPrecision(2); set(v); n.value = fin(v); });
+  r.addEventListener('change', () => { if (opts.onCommit) opts.onCommit(); });
+  n.addEventListener('change', () => { let v = +n.value; if (!Number.isFinite(v)) { sync(); return; } if (opts.min !== undefined) v = Math.max(opts.min, v); if (opts.max !== undefined) v = Math.min(opts.max, v); set(v); sync(); if (opts.onCommit) opts.onCommit(); });
+  return sync;
+}
+const syncers = [], R_ = { onCommit: () => rebuild() };
+syncers.push(bindPair('mgR', 'mgN', () => U.mag, (v) => { U.mag = v; syncFire(); }, { log: true, min: 0.005, max: 2 }));
+syncers.push(bindPair('scR', 'scN', () => U.cfg.sigCam, (v) => { U.cfg.sigCam = v; }, { log: true, min: 0.0001, max: 1, ...R_ }));
+syncers.push(bindPair('emR', 'emN', () => 100 * U.cfg.exec.mag, (v) => { U.cfg.exec.mag = v / 100; }, { min: 0, max: 20, ...R_ }));
+syncers.push(bindPair('eaR', 'eaN', () => 1000 * U.cfg.exec.abs, (v) => { U.cfg.exec.abs = v / 1000; }, { min: 0, max: 50, ...R_ }));
+syncers.push(bindPair('epR', 'epN', () => U.cfg.exec.point, (v) => { U.cfg.exec.point = v; }, { min: 0, max: 10, ...R_ }));
+syncers.push(bindPair('rgR', 'rgN', () => U.cfg.range, (v) => { U.cfg.range = v; }, { min: 100, max: 50000, ...R_ }));
+syncers.push(bindPair('ssR', 'ssN', () => 100 * U.cfg.sigScale, (v) => { U.cfg.sigScale = v / 100; }, { min: 0.1, max: 60, ...R_ }));
+el('onCam').addEventListener('change', (e) => { U.camOn = e.target.checked; if (SIM) SIM.camOn = U.camOn; updateReadouts(); });
+function syncFire() {
+  const e = U.cfg.exec, f = Math.sqrt(e.mag * e.mag + (e.abs / U.mag) ** 2);
+  el('fireNote').textContent = `${DIR_NAME[U.dir]} ${fg(U.mag, 2)} m/s · σ∥ ${pct(f)}`;
+}
+function syncInputs() {
+  syncers.forEach((f) => f());
+  el('onCam').checked = SIM ? SIM.camOn : U.camOn;
+  const pr = (sel, key, val) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key]) === String(val) ? 'true' : 'false'));
+  pr('#scenGrid [data-scen]', 'scen', U.scen);
+  pr('#dirGrid [data-dir]', 'dir', U.dir);
+  pr('#geomSeg [data-geom]', 'geom', U.cfg.geom);
+  pr('#dynSeg [data-dyn]', 'dyn', U.cfg.nonlinear ? 'nl' : 'cw');
+  pr('#filtSeg [data-filt]', 'filt', U.cfg.filter);
+  pr('#plotSeg [data-plot]', 'plot', U.plot);
+  pr('#layoutSeg [data-layout]', 'layout', U.layout);
+  el('filtNote').textContent = U.cfg.filter === 'cart'
+    ? 'Cartesian EKF: its covariance is a straight ellipsoid, but the set of possible states is a ray through the target. When the estimate moves across the LOS the two disagree and the filter collapses in range with no burn at all.'
+    : 'Inverse-range coordinates (bearing angles, v/ρ, 1/ρ): the unknown scale is the single state 1/ρ, which no bearing touches until a burn couples it in.';
+  el('seedOut').textContent = 'draw #' + U.cfg.seed;
+  el('speedR').value = U.speedLog; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×';
+  syncFire();
+}
+function applyScenario(name) {
+  const s = SCEN[name]; if (!s) return;
+  U.scen = name; lastWatch = '';
+  Object.assign(U.cfg, s.set);
+  if (s.plot) U.plot = s.plot;
+  U.camOn = true;
+  syncInputs(); rebuild();
+}
+$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => applyScenario(b.dataset.scen)));
+$$('#dirGrid [data-dir]').forEach((b) => b.addEventListener('click', () => { U.dir = b.dataset.dir; syncInputs(); }));
+el('fireBtn').addEventListener('click', () => fire());
+$$('#geomSeg [data-geom]').forEach((b) => b.addEventListener('click', () => { U.cfg.geom = b.dataset.geom; U.scen = null; syncInputs(); rebuild(); }));
+$$('#dynSeg [data-dyn]').forEach((b) => b.addEventListener('click', () => { U.cfg.nonlinear = b.dataset.dyn === 'nl'; syncInputs(); rebuild(); }));
+$$('#filtSeg [data-filt]').forEach((b) => b.addEventListener('click', () => { U.cfg.filter = b.dataset.filt; syncInputs(); rebuild(); }));
+$$('#plotSeg [data-plot]').forEach((b) => b.addEventListener('click', () => { U.plot = b.dataset.plot; syncInputs(); drawPlot(); }));
+$$('[data-lshow]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.lshow; U.lshow[k] = !U.lshow[k]; b.setAttribute('aria-pressed', U.lshow[k] ? 'true' : 'false'); }));
+$$('[data-lview]').forEach((b) => b.addEventListener('click', () => fitL(b.dataset.lview)));
+el('fitL').addEventListener('click', () => fitL());
+el('seedBtn').addEventListener('click', () => { U.cfg.seed++; syncInputs(); rebuild(); });
+el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedOut').textContent = fg(Math.pow(10, U.speedLog), 2) + '×'; });
+function setPlaying(p) {
+  U.playing = p;
+  el('playBtn').innerHTML = p ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+el('playBtn').addEventListener('click', () => setPlaying(!U.playing));
+el('resetBtn').addEventListener('click', () => rebuild());
+el('liveBtn').addEventListener('click', () => { setFollow(!PL.follow); drawPlot(); });
+el('allBtn').addEventListener('click', () => { setFollow(false); PL.x0 = 0; PL.x1 = Math.max(SIM.t, 60); drawPlot(); });
+const LAYOUTS = ['both', 'lvlh', 'cam'];
+function setLayout(l) { U.layout = l; el('views').dataset.layout = l; syncInputs(); requestAnimationFrame(() => { resizeView(G_L, el('vpL')); drawCam(); }); }
+$$('#layoutSeg [data-layout]').forEach((b) => b.addEventListener('click', () => setLayout(b.dataset.layout)));
+el('themeBtn').addEventListener('click', () => { root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'); });
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (p && p.catch) p.catch(() => { fsBtn.hidden = true; }); } catch (e) { fsBtn.hidden = true; } });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); setPlaying(!U.playing); }
+  else if (k === 'r') rebuild();
+  else if (k === 'n') { U.cfg.seed++; syncInputs(); rebuild(); }
+  else if (k === 'b') fire();
+  else if (k >= '1' && k <= '4') { U.dir = ['radial', 'along', 'cross', 'los'][+k - 1]; syncInputs(); }
+  else if (k === 'c') { U.camOn = !U.camOn; SIM.camOn = U.camOn; syncInputs(); updateReadouts(); }
+  else if (k === 'f') fitL();
+  else if (k === '0') fitL('plane');
+  else if (k === 'v') setLayout(LAYOUTS[(LAYOUTS.indexOf(U.layout) + 1) % LAYOUTS.length]);
+});
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+
+/* =========================================================
+   Boot
+   ========================================================= */
+HAS3D = HAS_T;
+if (!HAS3D) { const d = document.createElement('div'); d.className = 'glfail'; d.textContent = 'The 3D library did not load. Check the network connection and reload the page. The camera view, plots and analysis still work.'; el('vpL').appendChild(d); }
+if (HAS3D) {
+  try { G_L = initLVLH(); } catch (err) {
+    const d = document.createElement('div'); d.className = 'glfail';
+    d.textContent = `The LVLH view could not start (${err && err.message ? err.message : 'WebGL unavailable'}). The camera view, plots and analysis still work.`;
+    el('vpL').appendChild(d); G_L = null;
+  }
+}
+COL = readColors();
+if (G_L) {
+  new ResizeObserver(() => resizeView(G_L, el('vpL'))).observe(el('vpL')); resizeView(G_L, el('vpL')); el('glL').addEventListener('dblclick', () => fitL());
+  const lost = document.createElement('div'); lost.className = 'glfail'; lost.hidden = true;
+  lost.textContent = 'The graphics context was lost (the GPU was reset or is busy). The camera view, plots and analysis still work; the 3D view returns when the browser restores the context.';
+  el('vpL').appendChild(lost);
+  el('glL').addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost.hidden = false; });
+  el('glL').addEventListener('webglcontextrestored', () => { lost.hidden = true; applyTheme(); });
+}
+if (coarse) el('capL').textContent = 'One finger to rotate · Two fingers to pan and zoom';
+syncInputs(); setPlaying(U.playing);
+rebuild(); applyTheme(); fitL('plane'); syncInputs();
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawPlot(); drawCam(); });
+new ResizeObserver(() => drawPlot()).observe(plotCv);
+new ResizeObserver(() => drawCam()).observe(camCv);
+
+let last = performance.now(), roAcc = 0;
+function frame(now) {
+  const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (U.playing) advance(dtReal * Math.pow(10, U.speedLog));
+  if (G_L && U.layout !== 'cam') {
+    updateLVLH();
+    G_L.light.position.copy(G_L.cam.position); G_L.light.target.position.copy(G_L.controls.target);
+    G_L.controls.update(); G_L.renderer.render(G_L.scene, G_L.cam);
+  }
+  drawPlot(); drawCam();
+  roAcc += dtReal;
+  if (roAcc > 0.1) { roAcc = 0; updateReadouts(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* test hook (harmless in production) */
+window.__aonav = { U, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, fire, setLayout, fitL, nees: () => neesAvg, regime: () => regime() };
+
+})();
+</script>
+</body>
+</html>

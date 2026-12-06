@@ -17,7 +17,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 | E3 | Transfer Alignment Explorer | `transfer-alignment-explorer/` | `__talign` | Planned |
 | E4 | Launch Alignment Explorer | `launch-alignment-explorer/` | `__launch` | Planned |
 | E5 | Gyro Calibration Explorer | `gyro-calibration-explorer/` | `__gcal` | Planned |
-| E6 | Angles-Only Navigation Explorer | `angles-only-navigation-explorer/` | `__aonav` | Planned |
+| E6 | Angles-Only Navigation Explorer | `angles-only-navigation-explorer/` | `__aonav` | Done |
 | E7 | Orbit Determination Explorer | `orbit-determination-explorer/` | `__od` | Planned |
 | E8 | Mass Properties Explorer | `mass-properties-explorer/` | `__mass` | Planned |
 | E9 | Terrain Navigation Explorer | `terrain-navigation-explorer/` | `__trn` | Planned |
@@ -232,39 +232,48 @@ Possible follow-ups: Earth rate and transport rate (needed for E4); GPS lever ar
 
 ---
 
-### E6. Angles-Only Navigation Explorer
+### E6. Angles-Only Navigation Explorer (done)
+
+Built. Validation: `node tools/validate_aonav.js` (15 checks, all pass; about a minute). Key results worth reusing:
+
+- With CW truth the bearings of x(t) and k x(t) agree to machine precision. With no burn, range σ stays at its 20% prior for 10 orbits (NEES 6.0), on the V-bar and on the football alike: a line of sight sweeping 360° does not help.
+- A known burn breaks the symmetry. Median time for range 3σ to fall below 5% after a 0.1 m/s burn from the V-bar: radial 116 s, cross-track 86 s, along-track 410 s (along-track is along the LOS there, so the change first runs along the ray). From the football, a burn along the LOS takes 536 s to reach 10% (radial: 35 s) and ends slightly worse (1.9% vs 1.6% 1σ): late and weaker, not blind.
+- **Range floor ≈ σ_Δv∥/|Δv|.** With 1% magnitude error, 1 mm/s absolute floor and 0.5° pointing (all 1σ), range σ after a radial burn is 5.4%, 2.4%, 1.5%, 1.1%, 1.0% for 0.02, 0.05, 0.1, 0.5, 1 m/s (prediction 5.1, 2.2, 1.4, 1.0, 1.0%). A purely proportional error, as first specified, gives the same floor for every burn size; the absolute floor is what makes small burns worse. A perfectly known burn gives 0.35%, limited by bearing noise.
+- **Filter coordinates matter.** A Cartesian EKF collapses in range with no burn at all (20% → 1.2% within 60 s, NEES ≈ 1100): its prior ellipsoid is long and thin along the nominal LOS, and once the first bearings move the estimate across the LOS (2% of range ≫ the 0.01° bearing σ) its linearized bearing sees motion along the old axis. This is the classic premature covariance collapse of Cartesian bearings-only tracking. Inverse-range (modified spherical) coordinates, y = [az, el, v/ρ, 1/ρ], fix it exactly for CW: the bearings and v/ρ evolve without 1/ρ, the bearing update is linear, and only a burn (v/ρ ← v/ρ + Δv/ρ) couples the scale in. NEES 5.9 with no burn, 6.5 and 6.1 with burns.
+- Exact two-body truth breaks the symmetry at second order: with no burn, range σ falls from 20% to 12% in 3 orbits on the football and only to 19.4% on the V-bar (NEES 7.2). Each bearing differs from a ghost's by under 1σ, but over thousands of bearings the histories differ by hundreds.
+- Simplifications: circular target orbit, impulsive burns, white unmodeled acceleration (1 × 10⁻⁵ m/s^1.5, about 2.5 m per orbit), no camera field-of-view limits or target extent, 1 Hz bearings, no attitude errors.
+
+Possible follow-ups: a range-parameterized bank of filters or a particle filter as a third estimator; burn planning by maximizing the observability Gramian; camera boresight error as a bias state; elliptical target orbits.
 
 **Teaching point.** A camera measures only the direction to the target. Under linear relative-motion dynamics, every trajectory scaled by a constant gives exactly the same bearings, so range is unobservable until the chaser maneuvers, and then range accuracy is limited by how well the maneuver is known.
 
 **Learning objectives.**
 1. Show the scale ambiguity of angles-only navigation under Clohessy–Wiltshire dynamics.
-2. See a known Δv break the ambiguity, and find maneuvers that fail to.
+2. See a known Δv break the ambiguity, and find maneuvers that break it slowly.
 3. Build a range-error budget: bearing noise vs Δv execution error.
 
-**Models.**
-- Target in a 500 km circular orbit (n from altitude). Chaser relative state in LVLH (radial, along-track, cross-track), CW dynamics with exact Φ. Optional curvilinear or nonlinear truth as an advanced toggle.
-- Start: chaser ~2 km behind on V-bar, or on a natural football or drifting orbit (presets).
-- Camera: LOS unit vector at 1 Hz, σ 0.01° *(choose a plausible value)*.
-- Impulsive Δv commanded by the user: direction (radial, along-track, cross-track or along LOS), magnitude 0.05–1 m/s, execution error 1% magnitude and 0.5° pointing (1σ).
-- Initial uncertainty: position σ 20% of range along LOS, smaller across; velocity σ consistent with that.
+**Models (as built).**
+- Target in a 500 km circular orbit (n = 1.107 × 10⁻³ rad/s, period 94.6 min). LVLH axes x radial, y along-track, z cross-track. Truth: CW with exact Φ at 1 s, or exact two-body relative motion (RK4) behind a toggle; plus white unmodeled acceleration, PSD (1 × 10⁻⁵ m/s^1.5)².
+- Starts: V-bar hold 2 km behind (an equilibrium; on the target's own orbit for two-body truth), football (drift-free 2:1 ellipse, 1 × 2 km), drifting in from 300 m below.
+- Camera: LOS unit vector at 1 Hz, σ 0.01° per axis.
+- Burns: radial, along-track, cross-track or along the estimated LOS, 0.005–2 m/s. Execution error 1% of |Δv| along the burn, 0.5° pointing across it, plus 1 mm/s per axis.
+- Prior (also the truth's distribution): range σ 20% (and 2% along the LOS) as one scale state, 2% of range across the LOS, 5 mm/s velocity.
 
-**Why observability changes.** With linear dynamics, if x(t) is a trajectory then k x(t) is too, and its LOS u = r/‖r‖ is identical, so the measurement history cannot distinguish them. A Δv is not scaled by k, so after a burn the scaled family no longer matches. Some maneuvers leave a direction unobservable; the app should compute this numerically (observability Gramian or range σ after the burn) rather than hard-code the rule.
+**Estimator (as built).** 6-state EKF in inverse-range coordinates y = [az, el, v/ρ, 1/ρ], with û = [cos el sin az, −cos el cos az, sin el] (az measured from behind the target toward radial). Prediction propagates y → x → dynamics → y, with Jacobians by central differences; Q maps the Cartesian white-acceleration noise through ∂y/∂x. The bearing update is two scalar Joseph updates on az and el (H constant). Burns: y ← g(y, Δv), with the execution covariance mapped through ∂y/∂Δv. Toggle: Cartesian EKF with tangent-plane bearing residuals, H = −eᵀ/ρ̂.
 
-**Estimator.** 6-state EKF (relative position and velocity in LVLH), unit-vector or azimuth/elevation measurement, Δv applied as a known control with its execution error as process noise at the burn time.
+**Scenarios (as built).** V-bar hold; football; radial 0.1 m/s; along-track 0.1 m/s; along the LOS from the football; cross-track 0.1 m/s; small burn 0.02 m/s; large burn 0.5 m/s; two-body truth (football, no burn); Cartesian EKF (V-bar, no burn). Burns fire at 10 min. Each has a "Try this" hint.
 
-**Scenarios.** V-bar hold (no maneuver): range stuck. Football orbit, no maneuver: still stuck (linear CW). Radial burn. Along-track burn. Burn along the LOS. Large vs small Δv with execution error (range floor ≈ Δv error / Δv *(verify)*). Nonlinear truth toggle: weak observability without maneuvers *(verify)*.
+**Controls.** Live: burn direction and magnitude, Fire, camera on/off. Restart: camera σ, burn errors (magnitude %, floor, pointing), start geometry, range, initial range σ, truth dynamics (CW or two-body), filter coordinates (inverse range or Cartesian).
 
-**Controls.** Live: Δv buttons with direction and magnitude, camera on/off. Restart: starting geometry, camera σ, Δv error, initial σ.
+**Views and plots (as built).** LVLH view (plane view: radial up, along-track left; or iso) with true and estimated paths, ghost trajectories k = 0.5, 0.75, 1.5, 2 (started as k × truth, same unscaled burns), the LOS ray, the 3σ position ellipsoid and burn arrows. Camera view: bearings relative to the true LOS on a log-radial scale in camera σ, with measurements, the estimate and ghost tracks. Plots: range 3σ/range (log) with the prior and the predicted floor; range error ±3σ; bearing residuals ±3σ; position σ on principal axes (log); bearing-history distance of the nearest ghost, √Σ(Δθ/σ)².
 
-**Views and plots.** LVLH plane view (radial up, along-track left) with the true trajectory and **ghost trajectories k = 0.5, 0.75, 1.5, 2** drawn faintly; before a burn the ghosts all lie on the same LOS rays; after a burn they visibly separate. The position covariance as an ellipse elongated along the LOS. Plots: range 3σ / range (log), LOS angle residuals, eigenvalues of the position covariance.
+**"What is happening" logic (as built).** Camera off; Cartesian false collapse (range 3σ below half the prior with no burn); "range unobservable: the bearings fit any scale" (no burn, CW); two-body weak observability; "burn fired: waiting for the ghosts to separate" (history distance below 3); "range becoming observable" (falling); "range observable, limited by how well the burn is known" (within 1.6× of the predicted floor).
 
-**"What is happening" logic.** "Range unobservable: bearings consistent with any scale" until the ghosts' LOS histories differ by more than ~3 bearing σ; then "range observable from the maneuver".
+**Validation (verified; `tools/validate_aonav.js`).** CW Φ vs numerical integration 2 × 10⁻¹¹ m; scale symmetry exact (0″) under CW, 1500″ per orbit under two-body. No burn: range σ 20.1% after 1–10 orbits, NEES 5.9–6.0. Radial 0.1 m/s: 3σ below 5% in 116 s. Floors as above. NEES with burns 6.5 / 6.1. Cartesian toggle collapses (NEES ≈ 1100).
 
-**Validation.** *(verify)* No maneuver: range σ stays at prior (plus process noise). Radial 0.1 m/s burn: range σ falls below 5% within a fraction of an orbit. Range 3σ floor scales with Δv execution σ / Δv.
+**Pitfalls.** The scale symmetry is exact only for linear dynamics; the app says so when the truth is two-body. In a Cartesian filter the unobservable direction follows the estimate, so check long unmaneuvered runs. Build ghosts so that process noise does not separate them (here k x + (G̃_k − k X̃), with noise-free shadows of the truth and of each ghost).
 
-**Pitfalls.** The scale symmetry is exact only for linear dynamics; if the truth is nonlinear, say so on screen.
-
-**References.** D. C. Woffinden and D. K. Geller, "Observability criteria for angles-only navigation," IEEE Trans. Aerospace and Electronic Systems, 2009. D. C. Woffinden and D. K. Geller, "Relative angles-only navigation and pose estimation for autonomous orbital rendezvous," Journal of Guidance, Control, and Dynamics, 2007.
+**References.** D. C. Woffinden and D. K. Geller, "Observability criteria for angles-only navigation," IEEE Trans. Aerospace and Electronic Systems, 2009. D. C. Woffinden and D. K. Geller, "Relative angles-only navigation and pose estimation for autonomous orbital rendezvous," Journal of Guidance, Control, and Dynamics, 2007. V. J. Aidala and S. E. Hammel, "Utilization of modified polar coordinates for bearings-only tracking," IEEE Trans. Automatic Control, 1983. D. V. Stallard, "Angle-only tracking filter in modified spherical coordinates," Journal of Guidance, Control, and Dynamics, 1991 (*check before citing*).
 
 ---
 
