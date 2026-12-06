@@ -1,0 +1,216 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">GPS/INS Heading Explorer</div>
+      <div class="ovw-sub">GPS never measures which way an aircraft is pointing. How does a GPS-aided inertial system learn its heading anyway? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>An <b>inertial navigation system</b> (INS) tracks an aircraft's attitude, velocity and position by integrating what its gyros and accelerometers measure. It needs nothing from outside, but its errors grow without bound, so it is almost always paired with GPS. GPS gives position and velocity to within meters and centimeters per second, and a Kalman filter uses them to correct the INS.</p>
+        <p>GPS says nothing about attitude, though. It cannot tell which way the nose is pointing. Yet heading matters: it decides which way the INS thinks every acceleration acts, so a heading error turns into position error the moment GPS is lost. This app asks: <b>when can GPS position and velocity correct an INS's heading, and why?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>In straight, level, steady flight, a heading error changes nothing GPS can see, so the heading uncertainty stays where it started. As soon as the aircraft accelerates horizontally (a turn, a speed change), the INS resolves that acceleration in the wrong direction, a velocity error builds up, and GPS sees it. The filter's covariance links that velocity error back to heading and corrects it.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_E2_SETUP}}
+          <figcaption>A loosely coupled GPS/INS. The IMU runs at 10 Hz; GPS position and velocity arrive once per second.</figcaption>
+        </figure>
+        <p>The app flies an aircraft at 100 m/s through a constant wind, under an autopilot you command with the maneuver buttons. Its <b>IMU</b> has three gyros (rotation rate) and three accelerometers. An accelerometer cannot feel gravity directly; it measures the <b>specific force</b>, acceleration minus gravity. In level flight that is 1 g pointing straight up; in a banked turn it tilts toward the center of the turn.</p>
+        <p>The <b>Kalman filter</b> estimates 15 numbers, the errors of the INS: three of position, three of velocity, three of attitude (roll, pitch and heading), and the three gyro and three accelerometer biases. Each GPS fix is compared with the INS solution; the filter estimates what errors would explain the difference and feeds the corrections back into the INS.</p>
+        <p>The filter keeps a covariance of all 15 errors, and the app shows 3<span class="sym">σ</span> for each, a bound the true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the true flight path and shows the real errors beside the filter's 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: horizontal force makes heading visible</h3>
+        <figure class="fig">{{FIG_E2_KEY}}
+          <figcaption>Top view, north up. The solid aircraft is the truth; the dashed one is where the INS thinks the nose points.</figcaption>
+        </figure>
+        <p>An INS turns each accelerometer reading into a north-east-down acceleration using its attitude, then integrates. In straight, level flight the specific force points straight up. Rotating that vertical vector about the vertical axis (a heading error) changes nothing, so the INS's velocity stays right and GPS agrees with it. The heading error is <b>unobservable</b>.</p>
+        <p>In a turn the specific force has a horizontal part, pointing toward the center of the turn. With a heading error <span class="sym">ψ</span>, the INS points that force <span class="sym">ψ</span> away from the truth, so it accumulates a velocity error at the rate <span class="sym">a</span><sub class="n">h</sub><span class="sym">ψ</span>, perpendicular to the force. GPS velocity sees that error within a second or two. A speed change along the track works the same way.</p>
+        <p>The filter does not measure heading directly even then. During the turn its own model predicts that heading error and velocity error should grow together, so it builds a strong <b>correlation</b> between them. When the GPS velocity update corrects the velocity, that correlation carries the correction into heading. The correlation plot shows it reaching nearly 1.</p>
+        <h4>Tilt and accelerometer bias</h4>
+        <p>A second, similar puzzle: in level flight a small tilt error and a horizontal accelerometer bias make the velocity drift in exactly the same way (gravity leaking sideways looks like a bias). Only their combination is observable, so tilt settles at a floor set by the bias, about <span class="sym">σ</span><sub class="n">b</sub>/<span class="sym">g</span>. Changing heading rotates the body-mounted bias relative to north and east, and the two separate.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <p>Errors are written as estimate minus truth, in north-east-down axes.</p>
+        <div class="eqb"><span class="lab">1. How attitude error drives velocity error</span>
+          <div class="deq"><i>δv̇</i> = <i>f</i> × <i>ψ</i> − <i>C δb</i><sub>a</sub></div>
+          <dl class="where">
+            <dt>δv</dt><dd>the INS velocity error</dd>
+            <dt>f</dt><dd>the specific force (what the accelerometers measure), in north-east-down axes</dd>
+            <dt>ψ</dt><dd>the small attitude error: two components of tilt (north, east) and one of heading (down)</dd>
+            <dt>δb<sub>a</sub></dt><dd>the accelerometer bias error, in body axes; <span class="sym">C</span> rotates it into north-east-down</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. Level flight: heading drops out</span>
+          <div class="deq"><i>f</i> = [0, 0, −<i>g</i>] &ensp;⇒&ensp; <i>f</i> × <i>ψ</i> = <i>g</i> [<i>ψ</i><sub>E</sub>, −<i>ψ</i><sub>N</sub>, 0]</div>
+          <p style="margin-top:10px">The heading component <span class="sym">ψ</span><sub class="n">D</sub> does not appear, so no velocity error can reveal it. The tilt components appear multiplied by <span class="sym">g</span>, exactly as an accelerometer bias would, so tilt and bias can only be known together.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. Turning or speeding up: heading appears</span>
+          <div class="deq"><i>f</i> = <i>a</i><sub>h</sub> <i>û</i> − <i>g d̂</i> &ensp;⇒&ensp; <i>δv̇</i> ∋ <i>a</i><sub>h</sub> <i>ψ</i><sub>D</sub> (<i>û</i> × <i>d̂</i>)</div>
+          <dl class="where">
+            <dt>a<sub>h</sub>, û</dt><dd>the size and direction of the horizontal specific force: <span class="sym">g</span> tan(bank) in a coordinated turn</dd>
+            <dt>d̂</dt><dd>the down direction</dd>
+          </dl>
+          <p style="margin-top:10px">A heading error now drives velocity error perpendicular to the force, at a rate proportional to <span class="sym">a</span><sub class="n">h</sub>. A steeper bank teaches heading faster.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. Why heading matters when GPS is lost</span>
+          <div class="deq"><i>δv</i>(<i>t</i>) − <i>δv</i>(<i>t</i><sub>0</sub>) ≈ −<i>ψ</i> × Δ<i>v</i></div>
+          <p style="margin-top:10px">During an outage, a heading error costs nothing while the velocity vector stays the same. Every change in velocity, <span class="sym">Δv</span>, adds an error <span class="sym">ψ</span>|<span class="sym">Δv</span>|. A 90° turn at 100 m/s with a 5° heading error gives about 12 m/s of velocity error, about 700 m of position error per minute.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a flight and restarts it. <b>Maneuvers</b> and <b>GPS</b> controls are live: turn left or right (<kbd>←</kbd> <kbd>→</kbd>) at the chosen bank, S-turns, speed changes, climbs, GPS off. <b>IMU and filter</b> and <b>Initial uncertainty and wind</b> restart the run.</span></li>
+          <li><b>Flight path view</b><span>The true path, the <span class="sw" style="--sw:var(--est)"></span>INS estimate, <span class="sw" style="--sw:var(--gps)"></span>GPS fixes, the <span class="sw" style="--sw:var(--cov)"></span>heading 3<span class="sym">σ</span> wedge and the <span class="sw" style="--sw:var(--force)"></span>horizontal specific force. A wide wedge means heading is poorly known.</span></li>
+          <li><b>Aircraft view</b><span>The true aircraft, where the INS thinks it is, the heading wedge and the full specific force vector, close up.</span></li>
+          <li><b>History plot</b><span><b>Attitude 3σ</b>: roll, pitch and heading (log). <b>Heading ± 3σ</b>: the true heading error inside its band. <b>Correlation</b>: <span class="sym">ρ</span> between heading error and velocity error; near ±1, GPS velocity corrects heading. <b>Accel bias</b> and <b>Position</b>: errors with their ±3<span class="sym">σ</span>. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads the covariance and the flight state and says which situation the filter is in and why. The line below it gives your current step or a thing to try.</span></li>
+          <li><b>Tables</b><span>Attitude, velocity, position and sensor biases: 3<span class="sym">σ</span> beside the true error, red when outside ±3<span class="sym">σ</span>. NEES averages 15 for an honest 15-state filter.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 1000× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="level">
+            <h4>Straight and level: heading is hidden</h4>
+            <p>The aircraft flies straight and level with GPS on.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">GPS measures position and velocity every second. Of roll, pitch and heading, which will stay near its starting uncertainty?</span></p>
+            <div class="watch">On the <b>Attitude 3σ</b> plot, roll and pitch drop within seconds to a floor set by the accelerometer bias, while heading 3σ stays near its starting 15°. Then press <b>Climb 300 m</b>: even the small horizontal force of entering a climb starts to teach heading.</div>
+          </li>
+          <li class="step" data-scen="turn30">
+            <h4>One turn</h4>
+            <p>Straight for 20 s, then a full circle at 30° bank.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">When the bank comes in, how fast will heading 3σ fall: over minutes, or within seconds?</span></p>
+            <div class="watch">Within about 3 s of the bank, heading 3σ falls tenfold. Switch the plot to <b>Correlation</b>: <span class="sym">ρ</span> swings toward 1 as the dynamics tie heading error to velocity error, which is how the GPS velocity update reaches heading.</div>
+          </li>
+          <li class="step" data-scen="gentle">
+            <h4>A gentle turn</h4>
+            <p>A 90° turn at only 10° bank: a third of the horizontal force of step 2.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will heading still become observable? Faster or slower than in step 2?</span></p>
+          </li>
+          <li class="step" data-scen="speed">
+            <h4>No turn at all</h4>
+            <p>Straight flight, but the aircraft speeds up by 30 m/s along its track.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The aircraft never turns. Will heading become observable?</span></p>
+          </li>
+          <li class="step" data-scen="sturn">
+            <h4>Separating tilt from accelerometer bias</h4>
+            <p>S-turns at 30° bank, swinging the heading through 120° and back.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">In straight flight, the horizontal accelerometer biases stay at their prior. What will the S-turns do to them?</span></p>
+            <div class="watch">On the <b>Accel bias</b> plot the horizontal biases (<span class="sym">b̂</span><sub class="n">1</sub>, <span class="sym">b̂</span><sub class="n">2</sub>) collapse with each reversal: turning rotates the body-mounted bias relative to north and east, which no straight leg can do.</div>
+          </li>
+          <li class="step" data-scen="outNever">
+            <h4>Why heading matters: an outage</h4>
+            <p>GPS drops out at 60 s, with heading never learned, and the aircraft then turns 90°.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">In straight flight without GPS, the position error barely grows. What happens to it after the turn?</span></p>
+            <div class="watch">The turn converts the unlearned heading error (about 4.6°) into about 10 m/s of velocity error, <span class="sym">δv</span> = −<span class="sym">ψ</span> × <span class="sym">Δv</span>, and on the <b>Position</b> plot the error runs away.</div>
+          </li>
+          <li class="step" data-scen="outAfter">
+            <h4>The same outage, after a turn</h4>
+            <p>Same aircraft and the same 90° turn without GPS, but heading was learned in an earlier turn.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How large will the position error grow this time, compared with step 6?</span></p>
+            <div class="watch">It stays within tens of meters instead of hundreds. Heading learned before the outage is what keeps an INS useful through one.</div>
+          </li>
+          <li class="step" data-scen="level" data-cfg='{"errFrame":"ned"}' data-speed="100">
+            <h4>A filter that fools itself <span class="tag">Going further</span></h4>
+            <p>Step 1 again, with the textbook form of the filter, which writes the errors in north-east-down axes. Speed is set to 100×.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">There is still no horizontal force, so heading is still unobservable. Will this filter's heading 3σ stay at 15°?</span></p>
+            <div class="watch">It slowly creeps down anyway, with no maneuver. This filter computes the force direction from its own slightly tilted attitude, so it sees a phantom horizontal force of about 0.1 m/s² and gains heading information it does not have. Switch <b>Error axes</b> back to <b>Body</b> to compare.</div>
+          </li>
+        </ol>
+        <p>On your own: compare the <b>Steep turn, 60° bank</b> scenario with step 3; try <b>Consumer MEMS</b> sensors in long straight flight; turn GPS velocity off and fly a turn.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="1">
+          <p class="qq">An aircraft flies straight and level for an hour with good GPS. What does the filter know about its heading at the end?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Heading to within the GPS velocity accuracy.</button>
+            <button class="btn opt" type="button">About as little as at the start: heading is unobservable without horizontal acceleration.</button>
+            <button class="btn opt" type="button">Heading from the GPS track (the direction of motion).</button>
+            <button class="btn opt" type="button">Heading, but only if the wind is calm.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>With only vertical specific force, a heading error produces no velocity error, so GPS has nothing to correct. The GPS track is the direction of motion over the ground, which differs from heading by the wind's crab angle.</p>
+        </div>
+        <div class="quiz" data-ans="2">
+          <p class="qq">Which maneuver makes heading observable fastest?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">A steady climb at constant speed.</button>
+            <button class="btn opt" type="button">A turn at 10° bank.</button>
+            <button class="btn opt" type="button">A turn at 60° bank.</button>
+            <button class="btn opt" type="button">Straight and level flight with GPS velocity turned on.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The velocity error builds at <span class="sym">a</span><sub class="n">h</sub><span class="sym">ψ</span>, and <span class="sym">a</span><sub class="n">h</sub> = <span class="sym">g</span> tan(bank): 17 m/s² at 60° against 1.7 m/s² at 10°. A steady climb has no horizontal force once established.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">GPS is lost with a 3° heading error. In which case does the position error grow fastest?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The aircraft turns 180° right after the outage.</button>
+            <button class="btn opt" type="button">The aircraft flies straight and level.</button>
+            <button class="btn opt" type="button">The aircraft climbs at constant speed and heading.</button>
+            <button class="btn opt" type="button">All the same: heading error always grows position error at the same rate.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The velocity error added is −<span class="sym">ψ</span> × <span class="sym">Δv</span>. Reversing course changes the velocity by 200 m/s, so a 3° error adds about 10 m/s. Straight flight changes nothing.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Explain why heading is unobservable to a GPS-aided INS in straight, level, unaccelerated flight.</li>
+            <li>Show that cross-covariance between velocity and heading error, built by the dynamics, is how an unmeasured state gets corrected.</li>
+            <li>Explain why accelerometer bias and tilt cannot be separated until the attitude changes.</li>
+            <li>Relate maneuver size (bank angle, duration) to how fast heading uncertainty falls.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“GPS track gives heading.”</b> Track is the direction of motion over the ground; wind makes heading differ by the crab angle (about 6° here).</li>
+            <li><b>“The filter corrects heading by measuring it.”</b> Nothing measures heading. The correction flows through the heading–velocity correlation (step 2).</li>
+            <li><b>“A heading error always ruins dead reckoning.”</b> Only when the velocity changes during the outage (steps 6 and 7).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why does a steady climb teach so little, while entering the climb teaches a bit?</summary>
+            <p>In a steady climb the specific force is still almost vertical, and the horizontal speed <span class="sym">V</span> cos <span class="sym">γ</span> is constant. While pitching into the climb the horizontal speed drops a little, a brief horizontal acceleration of under 0.1 m/s², which precise GPS velocity can still notice.</p></details>
+          <details><summary>A ship moves slowly in straight lines for hours. How else could its INS learn heading?</summary>
+            <p>By sensing Earth's rotation: a navigation-grade gyro can measure the horizontal component of Earth's rate, which points north (gyrocompassing). The app leaves Earth rate out; the planned Launch Alignment Explorer uses it. A magnetometer or a two-antenna GPS heading are the practical alternatives.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Flat, non-rotating Earth with constant gravity; constant wind; coordinated flight with no sideslip; GPS antenna at the IMU; white GPS noise; IMU at 10 Hz and GPS at 1 Hz.</p>
+          <h4>References</h4>
+          <p class="refs">P. D. Groves, <i>Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems</i>, 2nd ed., Artech House, 2013.<br>D. H. Titterton and J. L. Weston, <i>Strapdown Inertial Navigation Technology</i>, 2nd ed., IET, 2004.<br>A. Barrau and S. Bonnabel, “The invariant extended Kalman filter as a stable observer,” <i>IEEE Transactions on Automatic Control</i>, 62(4), 2017 (why the body-axis error form stays consistent).</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

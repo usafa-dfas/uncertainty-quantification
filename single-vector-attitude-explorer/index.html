@@ -2288,7 +2288,7 @@ document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && 
    data-plot and data-speed; .predict .q holds the question, .watch what to look for after Play.
    The app starts paused, and the prompt over the 3D views stays until Play while t = 0.
    ========================================================= */
-const LS = { id: 'sva', label: '', predict: '', watch: '', done: new Set(), scroll: 0, jumpNext: false };
+const LS = { id: 'sva', label: '', predict: '', watch: '', done: new Set(), scroll: 0, jumpNext: false, restore: null };
 const ovw = el('ovw'), sigd = el('sigd'), ovwBody = el('ovwBody'), cue = el('startCue');
 const OVW_HIDE = 'uq-overview-hide:' + LS.id;
 const store = {
@@ -2357,10 +2357,13 @@ STEPS.forEach((s, i) => {
   s.insertAdjacentHTML('beforeend', '<div class="step-act"><button class="btn load" type="button" title="Set up this case, paused at t = 0, and close the overview">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div>');
   s.querySelector('.load').addEventListener('click', () => loadStep(i));
 });
+/* a step's data-cfg overrides last only for that step: the next step or scenario gets the old values back */
+function restoreCfg() { if (!LS.restore) return false; Object.assign(U.cfg, LS.restore); LS.restore = null; return true; }
 function loadStep(i) {
   const s = STEPS[i], d = s.dataset;
+  restoreCfg();
   applyScenario(d.scen);
-  if (d.cfg) { Object.assign(U.cfg, JSON.parse(d.cfg)); syncInputs(); rebuild(); }
+  if (d.cfg) { const o = JSON.parse(d.cfg); LS.restore = JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(o).map((k) => [k, U.cfg[k]])))); Object.assign(U.cfg, o); syncInputs(); rebuild(); }
   if (d.plot) { U.plot = d.plot; syncInputs(); drawPlot(); }
   if (d.speed) { U.speedLog = Math.log10(+d.speed); syncInputs(); }
   LS.done.add(i); LS.jumpNext = true;
@@ -2373,7 +2376,7 @@ function loadStep(i) {
   lessonTick();
 }
 // choosing a scenario by hand leaves the lesson path
-$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => { LS.label = LS.predict = LS.watch = ''; lastWatch = ''; updateReadouts(); }));
+$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => { LS.label = LS.predict = LS.watch = ''; lastWatch = ''; if (restoreCfg()) { syncInputs(); rebuild(); } updateReadouts(); }));
 /* the line under "What is happening": the step's question until Play, then what to look for */
 function lessonWatch(fallback) {
   if (LS.predict) return `<span class="lbl">${LS.label} · Predict</span>${LS.predict}`;

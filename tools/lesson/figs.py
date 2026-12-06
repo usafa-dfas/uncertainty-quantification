@@ -379,3 +379,77 @@ def fig_e8_scale():
 
 
 FIGS.update({'E8_SETUP': fig_e8_setup, 'E8_SCALE': fig_e8_scale})
+
+
+# ================================================================ E2: GPS/INS heading
+def _box(x, y, w, h, title, lines, col='var(--ink)'):
+    o = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" style="fill:var(--panel);stroke:{col}" stroke-width="1.5"/>', text(x + 12, y + 22, title, 'tb')]
+    for i, l in enumerate(lines):
+        o.append(text(x + 12, y + 42 + 18 * i, l, 'ts', 'start', ' style="fill:var(--muted)"'))
+    return ''.join(o)
+
+
+def fig_e2_setup():
+    o = []
+    o.append(_box(16, 30, 150, 74, 'IMU', ['gyros: rate ω', 'accelerometers: f']))
+    o.append(_box(220, 30, 170, 74, 'INS', ['integrates ω and f into', 'attitude, velocity, position']))
+    o.append(_box(16, 150, 150, 74, 'GPS receiver', ['position, velocity', '(no attitude)'], 'var(--gps)'))
+    o.append(_box(220, 150, 170, 74, 'Kalman filter (15 states)', ['compares INS with GPS,', 'estimates the INS errors'], 'var(--est)'))
+    o.append(arrow(166, 67, 216, 67, 'var(--ink)', 1.6, 9))
+    o.append(arrow(166, 187, 216, 187, 'var(--gps)', 1.6, 9))
+    o.append(arrow(305, 104, 305, 146, 'var(--ink)', 1.6, 9))
+    o.append(text(312, 130, 'INS solution', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append('<path d="M390,187 H430 V67 H396" style="stroke:var(--est);fill:none" stroke-width="1.6"/>')
+    o.append('<polygon points="391,67 400,62 400,72" style="fill:var(--est)"/>')
+    o.append(text(438, 112, 'corrections:', 'ts', 'start', ' style="fill:var(--est)"'))
+    o.append(text(438, 130, 'attitude (incl. heading),', 'ts', 'start', ' style="fill:var(--est)"'))
+    o.append(text(438, 148, 'velocity, position,', 'ts', 'start', ' style="fill:var(--est)"'))
+    o.append(text(438, 166, 'gyro and accel biases', 'ts', 'start', ' style="fill:var(--est)"'))
+    return svg(600, 240, ''.join(o), 'A GPS-aided inertial navigation system: the IMU feeds the INS, and a Kalman filter compares the INS solution with GPS position and velocity and corrects the INS, including its heading')
+
+
+def _plane(cx, cy, ang, col, dash=False, s=1.0):
+    """Top-view aircraft glyph pointing along ang (radians, 0 = east, measured counterclockwise on screen)."""
+    pts = [(26, 0), (-16, -14), (-8, 0), (-16, 14)]
+    ca, sa = math.cos(ang), math.sin(ang)
+    p = ' '.join(f'{f(cx + s * (x * ca + y * sa))},{f(cy + s * (-x * sa + y * ca))}' for x, y in pts)
+    d = ' stroke-dasharray="4 3"' if dash else ''
+    return f'<polygon points="{p}" style="fill:{col};stroke:{col}" fill-opacity="{0.15 if dash else 0.55}" stroke-width="1.6"{d}/>'
+
+
+def fig_e2_key():
+    o = []
+    psi = math.radians(14)
+    # (a) straight and level
+    o.append(text(150, 22, 'Straight and level: heading error hidden', 'tb', 'middle'))
+    cx, cy = 120, 120
+    o.append(_plane(cx, cy, 0, 'var(--ink)'))
+    o.append(_plane(cx, cy, psi, 'var(--est)', True))
+    o.append(arrow(cx + 34, cy, cx + 120, cy, 'var(--gps)', 2.4, 9))
+    o.append(text(cx + 124, cy + 5, 'v', 'tb', 'start', ' style="font-family:var(--f-math);font-style:italic;fill:var(--gps)"'))
+    o.append(f'<circle cx="{cx - 60}" cy="{cy}" r="9" style="fill:none;stroke:var(--force)" stroke-width="1.6"/><circle cx="{cx - 60}" cy="{cy}" r="2.6" style="fill:var(--force)"/>')
+    o.append(text(cx - 60, cy + 30, 'f: straight up', 'ts', 'middle', ' style="fill:var(--force)"'))
+    o.append(text(150, 198, 'The INS heading (dashed) is off by ψ, but no', 'ts', 'middle'))
+    o.append(text(150, 216, 'horizontal force means no velocity error:', 'ts', 'middle'))
+    o.append(text(150, 234, 'GPS velocity agrees with the INS.', 'ts', 'middle', ' style="fill:var(--cov)"'))
+    # (b) turn
+    o.append(text(450, 22, 'In a turn: heading error becomes velocity error', 'tb', 'middle'))
+    cx, cy = 390, 172
+    o.append(_plane(cx, cy, 0, 'var(--ink)'))
+    o.append(_plane(cx, cy, psi, 'var(--est)', True))
+    o.append(arrow(cx, cy - 4, cx, cy - 84, 'var(--force)', 2.6, 10))
+    tx, ty = cx - 80 * math.sin(psi), cy - 4 - 80 * math.cos(psi)
+    o.append(arrow(cx, cy - 4, tx, ty, 'var(--est)', 2.0, 9, '5 4'))
+    o.append(text(cx + 8, cy - 62, 'true a', 'ts', 'start', ' style="fill:var(--force)"'))
+    o.append(text(cx + 8, cy - 46, '(toward the turn)', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(tx - 6, ty + 2, 'INS thinks', 'ts', 'end', ' style="fill:var(--est)"'))
+    o.append(arrow(cx, cy - 88, tx - 1, ty + 3, 'var(--cov)', 2.0, 8))
+    o.append(text(cx - 8, cy - 98, 'δv̇ = a ψ', 'tb', 'middle', ' style="fill:var(--cov);font-family:var(--f-math);font-style:italic"'))
+    o.append(text(450, 216, 'The INS resolves the turn’s force in the wrong', 'ts', 'middle'))
+    o.append(text(450, 234, 'direction; GPS velocity sees the difference.', 'ts', 'middle', ' style="fill:var(--good)"'))
+    o.append('<line x1="300" y1="34" x2="300" y2="240" style="stroke:var(--rule)"/>')
+    o.append(text(16, 46, 'N ↑', 'ts', 'start', ' style="fill:var(--muted)"'))
+    return svg(600, 246, ''.join(o), 'Top view. Straight and level, a heading error changes nothing GPS can see. In a turn, the INS resolves the horizontal force in the wrong direction, which builds a velocity error perpendicular to the force')
+
+
+FIGS.update({'E2_SETUP': fig_e2_setup, 'E2_KEY': fig_e2_key})

@@ -245,6 +245,127 @@ details.keys .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index
 .pop dd { margin: 0; color: var(--muted); }
 kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
 
+/* <lesson:css> */
+/* ---------- lesson overview, "What is σ?" and the start prompt (shared by every app) ---------- */
+.btn.lesson { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: var(--accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); border-color: var(--accent); }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; font-weight: 600; }
+.hist-head .sigbtn { padding: 3px 9px; font-size: 13px; border-color: color-mix(in srgb, var(--cov) 45%, var(--rule)); }
+.views { position: relative; }
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(440px, calc(100% - 32px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 18px 16px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn.play { font-size: 16px; padding: 8px 20px; }
+.startcue .sub { font-size: 12.5px; color: var(--muted); }
+.vwatch.flash { animation: vflash 1.6s ease-out; }
+@keyframes vflash { 0%, 30% { background: color-mix(in srgb, var(--accent) 30%, var(--view)); } 100% { background: var(--view); } }
+
+dialog.ovw, dialog.sigd { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; }
+dialog.ovw::backdrop, dialog.sigd::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw { width: min(960px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-title { font-size: 26px; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 178px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 78ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; }
+.ovw-body h4 { margin: 16px 0 6px; font-size: 16.5px; }
+.ovw-body p { margin: 0 0 11px; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 4px; vertical-align: 0; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.big .lbl, .eqb .lab { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); }
+.fig svg .t { font-size: 15px; fill: var(--ink); }
+.fig svg .tb { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.fig svg .ts { font-size: 13.5px; fill: var(--ink); }
+.fig svg .tm { font-size: 13.5px; fill: var(--muted); }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.eqb { margin: 16px 0 14px; }
+.deq { font-family: var(--f-math); font-size: 21px; text-align: center; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; white-space: nowrap; }
+.deq i { font-style: italic; } .deq sub, .deq sup { font-size: .68em; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 10px 0 0; font-size: 15px; }
+dl.where dt { font-family: var(--f-math); font-style: italic; font-size: 17px; text-align: right; }
+dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0; counter-reset: st; display: grid; gap: 12px; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--good); color: var(--panel); }
+li.step.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; padding: 7px 10px; line-height: 1.35; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--cov); background: color-mix(in srgb, var(--cov) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+.quiz .why .verdict { margin-right: 6px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; } #ovwTerms dd { margin: 0; color: var(--muted); }
+details.inst > summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+details.inst[open] > summary { margin-bottom: 8px; }
+.refs { font-size: 14.5px; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot .check { font-size: 14px; }
+
+dialog.sigd { width: min(660px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+dialog.sigd[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.sigd .ovw-body { padding: 0 22px 22px; }
+.sigd .ovw-body > section { padding-top: 14px; }
+.sigd .ovw-title { font-size: 22px; }
+
+@media (max-width: 760px) {
+  dialog.ovw, dialog.sigd { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; }
+  .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; }
+  .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, dialog.sigd, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; }
+  .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .eqb, li.step, .quiz { break-inside: avoid; }
+  .ovw-body h3, .ovw-body h4, .eqb .lab { break-after: avoid; }
+}
+/* </lesson:css> */
 /* ---------- responsive ---------- */
 @media (max-width: 1279px) {
   html, body { height: auto; }
@@ -279,11 +400,13 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
     </div>
     <p class="lede">GPS measures position and velocity, not attitude. Yet a GPS-aided INS learns its heading as soon as the aircraft accelerates horizontally, because the specific force then turns a heading error into a velocity error that GPS can see. Fly straight, then turn, and watch the covariance.</p>
     <div class="top-actions">
+      <button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, how to use the app, and step-by-step things to try (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
       <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
       <details class="keys" id="keys">
         <summary class="btn" title="Keyboard shortcuts for this app">Shortcuts</summary>
         <div class="pop">
           <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
             <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
             <dt><kbd>R</kbd></dt><dd>Restart from <span class="sym">t</span> = 0</dd>
             <dt><kbd>N</kbd></dt><dd>New random draw</dd>
@@ -393,6 +516,12 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   <!-- ================= stage ================= -->
   <main class="stage">
     <div class="views" id="views" data-layout="both">
+      <div class="startcue" id="startCue" hidden>
+        <span class="lbl" id="cueLbl">Ready</span>
+        <div class="q" id="cueQ"></div>
+        <button class="btn play" type="button" id="cuePlay" title="Run the simulation (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Press Play to start</button>
+        <span class="sub">or press Space<span> · <button class="linkbtn" type="button" id="cueOvw" title="Open the lesson overview (O)">Lesson overview</button></span></span>
+      </div>
       <div class="viewport" id="vpM">
         <canvas class="gl" id="glM" aria-label="3D view of the flight path, estimated path and GPS fixes"></canvas>
         <div class="labels" id="labelsM"></div>
@@ -468,6 +597,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
           <button class="btn" type="button" data-plot="ba" title="Accelerometer bias errors in body axes with the filter ±3σ, mg">Accel bias</button>
           <button class="btn" type="button" data-plot="pos" title="North and east position errors with the filter ±3σ, m. Shaded: GPS off">Position</button>
         </div>
+        <button class="btn sigbtn" type="button" id="sigBtn" data-sig title="What σ and 3σ mean, and how to read the ±3σ bands and red errors">What is <span class="sym">σ</span>?</button>
         <span class="spacer"></span>
         <span class="hint2">Drag to pan · Scroll to zoom · Double-click to reset</span>
         <button class="btn" type="button" id="liveBtn" aria-pressed="true" title="Scroll the history plot with the run, showing the most recent stretch. Drag or zoom the plot to leave live mode">Live</button>
@@ -488,6 +618,10 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
       <details class="terms">
         <summary title="Short definitions of the terms used in this app">New to this? Key terms</summary>
         <dl>
+          <dt><span class="sym">σ</span>, 3<span class="sym">σ</span></dt><dd>Standard deviation: the typical size of an error. The true error should lie within ±3<span class="sym">σ</span> about 99.7% of the time.</dd>
+          <dt>Truth and error</dt><dd>The simulation knows the true flight path; the error is estimate minus truth. A real filter never sees it.</dd>
+          <dt>INS</dt><dd>Inertial navigation system: integrates gyro and accelerometer readings into attitude, velocity and position. Its errors grow without bound unless something corrects them.</dd>
+          <dt>Kalman filter (error-state EKF)</dt><dd>Estimates the INS's errors (15 here) from the differences between the INS and GPS, weighting each by its uncertainty, and feeds the corrections back.</dd>
           <dt>Specific force <span class="sym">f</span></dt><dd>What an accelerometer measures: acceleration minus gravity. In level flight it points straight up at 1 g; in a turn it tilts toward the centre of the turn.</dd>
           <dt>Horizontal specific force <span class="sym">a</span><sub class="n">h</sub></dt><dd>The part of <span class="sym">f</span> along the ground. Turns and speed changes make it; straight, level flight and steady climbs do not. Entering or leaving a climb makes a little, because the horizontal speed <span class="sym">V</span> cos <span class="sym">γ</span> changes.</dd>
           <dt>Heading, track and crab</dt><dd>Heading is where the nose points; track is the direction of motion over the ground, which GPS measures. Wind makes them differ by the crab angle.</dd>
@@ -498,6 +632,7 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
           <dt>NEES</dt><dd>Normalized estimation error squared, <span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span>. Averages 15 for an honest 15-state filter (3 for attitude alone); much larger means overconfident.</dd>
           <dt>Dead reckoning</dt><dd>Navigating on the INS alone. Errors grow without bound; how fast depends on what the filter knew when GPS was lost.</dd>
         </dl>
+        <p class="note" style="margin-top:8px">More, with interactive examples: <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>.</p>
       </details>
     </section>
 
@@ -557,6 +692,252 @@ kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule);
   </aside>
 </div>
 
+<!-- <lesson:dialogs> -->
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">GPS/INS Heading Explorer</div>
+      <div class="ovw-sub">GPS never measures which way an aircraft is pointing. How does a GPS-aided inertial system learn its heading anyway? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>An <b>inertial navigation system</b> (INS) tracks an aircraft's attitude, velocity and position by integrating what its gyros and accelerometers measure. It needs nothing from outside, but its errors grow without bound, so it is almost always paired with GPS. GPS gives position and velocity to within meters and centimeters per second, and a Kalman filter uses them to correct the INS.</p>
+        <p>GPS says nothing about attitude, though. It cannot tell which way the nose is pointing. Yet heading matters: it decides which way the INS thinks every acceleration acts, so a heading error turns into position error the moment GPS is lost. This app asks: <b>when can GPS position and velocity correct an INS's heading, and why?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>In straight, level, steady flight, a heading error changes nothing GPS can see, so the heading uncertainty stays where it started. As soon as the aircraft accelerates horizontally (a turn, a speed change), the INS resolves that acceleration in the wrong direction, a velocity error builds up, and GPS sees it. The filter's covariance links that velocity error back to heading and corrects it.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig"><svg viewBox="0 0 600 240" role="img" aria-label="A GPS-aided inertial navigation system: the IMU feeds the INS, and a Kalman filter compares the INS solution with GPS position and velocity and corrects the INS, including its heading"><rect x="16" y="30" width="150" height="74" rx="7" style="fill:var(--panel);stroke:var(--ink)" stroke-width="1.5"/><text x="28" y="52" class="tb" text-anchor="start">IMU</text><text x="28" y="72" class="ts" text-anchor="start" style="fill:var(--muted)">gyros: rate ω</text><text x="28" y="90" class="ts" text-anchor="start" style="fill:var(--muted)">accelerometers: f</text><rect x="220" y="30" width="170" height="74" rx="7" style="fill:var(--panel);stroke:var(--ink)" stroke-width="1.5"/><text x="232" y="52" class="tb" text-anchor="start">INS</text><text x="232" y="72" class="ts" text-anchor="start" style="fill:var(--muted)">integrates ω and f into</text><text x="232" y="90" class="ts" text-anchor="start" style="fill:var(--muted)">attitude, velocity, position</text><rect x="16" y="150" width="150" height="74" rx="7" style="fill:var(--panel);stroke:var(--gps)" stroke-width="1.5"/><text x="28" y="172" class="tb" text-anchor="start">GPS receiver</text><text x="28" y="192" class="ts" text-anchor="start" style="fill:var(--muted)">position, velocity</text><text x="28" y="210" class="ts" text-anchor="start" style="fill:var(--muted)">(no attitude)</text><rect x="220" y="150" width="170" height="74" rx="7" style="fill:var(--panel);stroke:var(--est)" stroke-width="1.5"/><text x="232" y="172" class="tb" text-anchor="start">Kalman filter (15 states)</text><text x="232" y="192" class="ts" text-anchor="start" style="fill:var(--muted)">compares INS with GPS,</text><text x="232" y="210" class="ts" text-anchor="start" style="fill:var(--muted)">estimates the INS errors</text><line x1="166" y1="67" x2="207" y2="67" style="stroke:var(--ink)" stroke-width="1.6"/><polygon points="216,67 207,71 207,63" style="fill:var(--ink)"/><line x1="166" y1="187" x2="207" y2="187" style="stroke:var(--gps)" stroke-width="1.6"/><polygon points="216,187 207,191.1 207,182.9" style="fill:var(--gps)"/><line x1="305" y1="104" x2="305" y2="137" style="stroke:var(--ink)" stroke-width="1.6"/><polygon points="305,146 300.9,137 309.1,137" style="fill:var(--ink)"/><text x="312" y="130" class="ts" text-anchor="start" style="fill:var(--muted)">INS solution</text><path d="M390,187 H430 V67 H396" style="stroke:var(--est);fill:none" stroke-width="1.6"/><polygon points="391,67 400,62 400,72" style="fill:var(--est)"/><text x="438" y="112" class="ts" text-anchor="start" style="fill:var(--est)">corrections:</text><text x="438" y="130" class="ts" text-anchor="start" style="fill:var(--est)">attitude (incl. heading),</text><text x="438" y="148" class="ts" text-anchor="start" style="fill:var(--est)">velocity, position,</text><text x="438" y="166" class="ts" text-anchor="start" style="fill:var(--est)">gyro and accel biases</text></svg>
+          <figcaption>A loosely coupled GPS/INS. The IMU runs at 10 Hz; GPS position and velocity arrive once per second.</figcaption>
+        </figure>
+        <p>The app flies an aircraft at 100 m/s through a constant wind, under an autopilot you command with the maneuver buttons. Its <b>IMU</b> has three gyros (rotation rate) and three accelerometers. An accelerometer cannot feel gravity directly; it measures the <b>specific force</b>, acceleration minus gravity. In level flight that is 1 g pointing straight up; in a banked turn it tilts toward the center of the turn.</p>
+        <p>The <b>Kalman filter</b> estimates 15 numbers, the errors of the INS: three of position, three of velocity, three of attitude (roll, pitch and heading), and the three gyro and three accelerometer biases. Each GPS fix is compared with the INS solution; the filter estimates what errors would explain the difference and feeds the corrections back into the INS.</p>
+        <p>The filter keeps a covariance of all 15 errors, and the app shows 3<span class="sym">σ</span> for each, a bound the true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the true flight path and shows the real errors beside the filter's 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: horizontal force makes heading visible</h3>
+        <figure class="fig"><svg viewBox="0 0 600 246" role="img" aria-label="Top view. Straight and level, a heading error changes nothing GPS can see. In a turn, the INS resolves the horizontal force in the wrong direction, which builds a velocity error perpendicular to the force"><text x="150" y="22" class="tb" text-anchor="middle">Straight and level: heading error hidden</text><polygon points="146,120 104,106 112,120 104,134" style="fill:var(--ink);stroke:var(--ink)" fill-opacity="0.55" stroke-width="1.6"/><polygon points="145.2,113.7 101.1,110.3 112.2,121.9 107.9,137.5" style="fill:var(--est);stroke:var(--est)" fill-opacity="0.15" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="154" y1="120" x2="231" y2="120" style="stroke:var(--gps)" stroke-width="2.4"/><polygon points="240,120 231,124 231,116" style="fill:var(--gps)"/><text x="244" y="125" class="tb" text-anchor="start" style="font-family:var(--f-math);font-style:italic;fill:var(--gps)">v</text><circle cx="60" cy="120" r="9" style="fill:none;stroke:var(--force)" stroke-width="1.6"/><circle cx="60" cy="120" r="2.6" style="fill:var(--force)"/><text x="60" y="150" class="ts" text-anchor="middle" style="fill:var(--force)">f: straight up</text><text x="150" y="198" class="ts" text-anchor="middle">The INS heading (dashed) is off by ψ, but no</text><text x="150" y="216" class="ts" text-anchor="middle">horizontal force means no velocity error:</text><text x="150" y="234" class="ts" text-anchor="middle" style="fill:var(--cov)">GPS velocity agrees with the INS.</text><text x="450" y="22" class="tb" text-anchor="middle">In a turn: heading error becomes velocity error</text><polygon points="416,172 374,158 382,172 374,186" style="fill:var(--ink);stroke:var(--ink)" fill-opacity="0.55" stroke-width="1.6"/><polygon points="415.2,165.7 371.1,162.3 382.2,173.9 377.9,189.5" style="fill:var(--est);stroke:var(--est)" fill-opacity="0.15" stroke-width="1.6" stroke-dasharray="4 3"/><line x1="390" y1="168" x2="390" y2="98" style="stroke:var(--force)" stroke-width="2.6"/><polygon points="390,88 394.5,98 385.5,98" style="fill:var(--force)"/><line x1="390" y1="168" x2="372.8" y2="99.1" style="stroke:var(--est)" stroke-width="2.0" stroke-dasharray="5 4"/><polygon points="370.6,90.4 376.8,98.1 368.9,100.1" style="fill:var(--est)"/><text x="398" y="110" class="ts" text-anchor="start" style="fill:var(--force)">true a</text><text x="398" y="126" class="ts" text-anchor="start" style="fill:var(--muted)">(toward the turn)</text><text x="364.6" y="92.4" class="ts" text-anchor="end" style="fill:var(--est)">INS thinks</text><line x1="390" y1="84" x2="376.9" y2="90" style="stroke:var(--cov)" stroke-width="2.0"/><polygon points="369.6,93.4 375.4,86.8 378.4,93.3" style="fill:var(--cov)"/><text x="382" y="74" class="tb" text-anchor="middle" style="fill:var(--cov);font-family:var(--f-math);font-style:italic">δv̇ = a ψ</text><text x="450" y="216" class="ts" text-anchor="middle">The INS resolves the turn’s force in the wrong</text><text x="450" y="234" class="ts" text-anchor="middle" style="fill:var(--good)">direction; GPS velocity sees the difference.</text><line x1="300" y1="34" x2="300" y2="240" style="stroke:var(--rule)"/><text x="16" y="46" class="ts" text-anchor="start" style="fill:var(--muted)">N ↑</text></svg>
+          <figcaption>Top view, north up. The solid aircraft is the truth; the dashed one is where the INS thinks the nose points.</figcaption>
+        </figure>
+        <p>An INS turns each accelerometer reading into a north-east-down acceleration using its attitude, then integrates. In straight, level flight the specific force points straight up. Rotating that vertical vector about the vertical axis (a heading error) changes nothing, so the INS's velocity stays right and GPS agrees with it. The heading error is <b>unobservable</b>.</p>
+        <p>In a turn the specific force has a horizontal part, pointing toward the center of the turn. With a heading error <span class="sym">ψ</span>, the INS points that force <span class="sym">ψ</span> away from the truth, so it accumulates a velocity error at the rate <span class="sym">a</span><sub class="n">h</sub><span class="sym">ψ</span>, perpendicular to the force. GPS velocity sees that error within a second or two. A speed change along the track works the same way.</p>
+        <p>The filter does not measure heading directly even then. During the turn its own model predicts that heading error and velocity error should grow together, so it builds a strong <b>correlation</b> between them. When the GPS velocity update corrects the velocity, that correlation carries the correction into heading. The correlation plot shows it reaching nearly 1.</p>
+        <h4>Tilt and accelerometer bias</h4>
+        <p>A second, similar puzzle: in level flight a small tilt error and a horizontal accelerometer bias make the velocity drift in exactly the same way (gravity leaking sideways looks like a bias). Only their combination is observable, so tilt settles at a floor set by the bias, about <span class="sym">σ</span><sub class="n">b</sub>/<span class="sym">g</span>. Changing heading rotates the body-mounted bias relative to north and east, and the two separate.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <p>Errors are written as estimate minus truth, in north-east-down axes.</p>
+        <div class="eqb"><span class="lab">1. How attitude error drives velocity error</span>
+          <div class="deq"><i>δv̇</i> = <i>f</i> × <i>ψ</i> − <i>C δb</i><sub>a</sub></div>
+          <dl class="where">
+            <dt>δv</dt><dd>the INS velocity error</dd>
+            <dt>f</dt><dd>the specific force (what the accelerometers measure), in north-east-down axes</dd>
+            <dt>ψ</dt><dd>the small attitude error: two components of tilt (north, east) and one of heading (down)</dd>
+            <dt>δb<sub>a</sub></dt><dd>the accelerometer bias error, in body axes; <span class="sym">C</span> rotates it into north-east-down</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. Level flight: heading drops out</span>
+          <div class="deq"><i>f</i> = [0, 0, −<i>g</i>] &ensp;⇒&ensp; <i>f</i> × <i>ψ</i> = <i>g</i> [<i>ψ</i><sub>E</sub>, −<i>ψ</i><sub>N</sub>, 0]</div>
+          <p style="margin-top:10px">The heading component <span class="sym">ψ</span><sub class="n">D</sub> does not appear, so no velocity error can reveal it. The tilt components appear multiplied by <span class="sym">g</span>, exactly as an accelerometer bias would, so tilt and bias can only be known together.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. Turning or speeding up: heading appears</span>
+          <div class="deq"><i>f</i> = <i>a</i><sub>h</sub> <i>û</i> − <i>g d̂</i> &ensp;⇒&ensp; <i>δv̇</i> ∋ <i>a</i><sub>h</sub> <i>ψ</i><sub>D</sub> (<i>û</i> × <i>d̂</i>)</div>
+          <dl class="where">
+            <dt>a<sub>h</sub>, û</dt><dd>the size and direction of the horizontal specific force: <span class="sym">g</span> tan(bank) in a coordinated turn</dd>
+            <dt>d̂</dt><dd>the down direction</dd>
+          </dl>
+          <p style="margin-top:10px">A heading error now drives velocity error perpendicular to the force, at a rate proportional to <span class="sym">a</span><sub class="n">h</sub>. A steeper bank teaches heading faster.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. Why heading matters when GPS is lost</span>
+          <div class="deq"><i>δv</i>(<i>t</i>) − <i>δv</i>(<i>t</i><sub>0</sub>) ≈ −<i>ψ</i> × Δ<i>v</i></div>
+          <p style="margin-top:10px">During an outage, a heading error costs nothing while the velocity vector stays the same. Every change in velocity, <span class="sym">Δv</span>, adds an error <span class="sym">ψ</span>|<span class="sym">Δv</span>|. A 90° turn at 100 m/s with a 5° heading error gives about 12 m/s of velocity error, about 700 m of position error per minute.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a flight and restarts it. <b>Maneuvers</b> and <b>GPS</b> controls are live: turn left or right (<kbd>←</kbd> <kbd>→</kbd>) at the chosen bank, S-turns, speed changes, climbs, GPS off. <b>IMU and filter</b> and <b>Initial uncertainty and wind</b> restart the run.</span></li>
+          <li><b>Flight path view</b><span>The true path, the <span class="sw" style="--sw:var(--est)"></span>INS estimate, <span class="sw" style="--sw:var(--gps)"></span>GPS fixes, the <span class="sw" style="--sw:var(--cov)"></span>heading 3<span class="sym">σ</span> wedge and the <span class="sw" style="--sw:var(--force)"></span>horizontal specific force. A wide wedge means heading is poorly known.</span></li>
+          <li><b>Aircraft view</b><span>The true aircraft, where the INS thinks it is, the heading wedge and the full specific force vector, close up.</span></li>
+          <li><b>History plot</b><span><b>Attitude 3σ</b>: roll, pitch and heading (log). <b>Heading ± 3σ</b>: the true heading error inside its band. <b>Correlation</b>: <span class="sym">ρ</span> between heading error and velocity error; near ±1, GPS velocity corrects heading. <b>Accel bias</b> and <b>Position</b>: errors with their ±3<span class="sym">σ</span>. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads the covariance and the flight state and says which situation the filter is in and why. The line below it gives your current step or a thing to try.</span></li>
+          <li><b>Tables</b><span>Attitude, velocity, position and sensor biases: 3<span class="sym">σ</span> beside the true error, red when outside ±3<span class="sym">σ</span>. NEES averages 15 for an honest 15-state filter.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 1000× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="level">
+            <h4>Straight and level: heading is hidden</h4>
+            <p>The aircraft flies straight and level with GPS on.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">GPS measures position and velocity every second. Of roll, pitch and heading, which will stay near its starting uncertainty?</span></p>
+            <div class="watch">On the <b>Attitude 3σ</b> plot, roll and pitch drop within seconds to a floor set by the accelerometer bias, while heading 3σ stays near its starting 15°. Then press <b>Climb 300 m</b>: even the small horizontal force of entering a climb starts to teach heading.</div>
+          </li>
+          <li class="step" data-scen="turn30">
+            <h4>One turn</h4>
+            <p>Straight for 20 s, then a full circle at 30° bank.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">When the bank comes in, how fast will heading 3σ fall: over minutes, or within seconds?</span></p>
+            <div class="watch">Within about 3 s of the bank, heading 3σ falls tenfold. Switch the plot to <b>Correlation</b>: <span class="sym">ρ</span> swings toward 1 as the dynamics tie heading error to velocity error, which is how the GPS velocity update reaches heading.</div>
+          </li>
+          <li class="step" data-scen="gentle">
+            <h4>A gentle turn</h4>
+            <p>A 90° turn at only 10° bank: a third of the horizontal force of step 2.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will heading still become observable? Faster or slower than in step 2?</span></p>
+          </li>
+          <li class="step" data-scen="speed">
+            <h4>No turn at all</h4>
+            <p>Straight flight, but the aircraft speeds up by 30 m/s along its track.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The aircraft never turns. Will heading become observable?</span></p>
+          </li>
+          <li class="step" data-scen="sturn">
+            <h4>Separating tilt from accelerometer bias</h4>
+            <p>S-turns at 30° bank, swinging the heading through 120° and back.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">In straight flight, the horizontal accelerometer biases stay at their prior. What will the S-turns do to them?</span></p>
+            <div class="watch">On the <b>Accel bias</b> plot the horizontal biases (<span class="sym">b̂</span><sub class="n">1</sub>, <span class="sym">b̂</span><sub class="n">2</sub>) collapse with each reversal: turning rotates the body-mounted bias relative to north and east, which no straight leg can do.</div>
+          </li>
+          <li class="step" data-scen="outNever">
+            <h4>Why heading matters: an outage</h4>
+            <p>GPS drops out at 60 s, with heading never learned, and the aircraft then turns 90°.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">In straight flight without GPS, the position error barely grows. What happens to it after the turn?</span></p>
+            <div class="watch">The turn converts the unlearned heading error (about 4.6°) into about 10 m/s of velocity error, <span class="sym">δv</span> = −<span class="sym">ψ</span> × <span class="sym">Δv</span>, and on the <b>Position</b> plot the error runs away.</div>
+          </li>
+          <li class="step" data-scen="outAfter">
+            <h4>The same outage, after a turn</h4>
+            <p>Same aircraft and the same 90° turn without GPS, but heading was learned in an earlier turn.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How large will the position error grow this time, compared with step 6?</span></p>
+            <div class="watch">It stays within tens of meters instead of hundreds. Heading learned before the outage is what keeps an INS useful through one.</div>
+          </li>
+          <li class="step" data-scen="level" data-cfg='{"errFrame":"ned"}' data-speed="100">
+            <h4>A filter that fools itself <span class="tag">Going further</span></h4>
+            <p>Step 1 again, with the textbook form of the filter, which writes the errors in north-east-down axes. Speed is set to 100×.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">There is still no horizontal force, so heading is still unobservable. Will this filter's heading 3σ stay at 15°?</span></p>
+            <div class="watch">It slowly creeps down anyway, with no maneuver. This filter computes the force direction from its own slightly tilted attitude, so it sees a phantom horizontal force of about 0.1 m/s² and gains heading information it does not have. Switch <b>Error axes</b> back to <b>Body</b> to compare.</div>
+          </li>
+        </ol>
+        <p>On your own: compare the <b>Steep turn, 60° bank</b> scenario with step 3; try <b>Consumer MEMS</b> sensors in long straight flight; turn GPS velocity off and fly a turn.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="1">
+          <p class="qq">An aircraft flies straight and level for an hour with good GPS. What does the filter know about its heading at the end?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Heading to within the GPS velocity accuracy.</button>
+            <button class="btn opt" type="button">About as little as at the start: heading is unobservable without horizontal acceleration.</button>
+            <button class="btn opt" type="button">Heading from the GPS track (the direction of motion).</button>
+            <button class="btn opt" type="button">Heading, but only if the wind is calm.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>With only vertical specific force, a heading error produces no velocity error, so GPS has nothing to correct. The GPS track is the direction of motion over the ground, which differs from heading by the wind's crab angle.</p>
+        </div>
+        <div class="quiz" data-ans="2">
+          <p class="qq">Which maneuver makes heading observable fastest?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">A steady climb at constant speed.</button>
+            <button class="btn opt" type="button">A turn at 10° bank.</button>
+            <button class="btn opt" type="button">A turn at 60° bank.</button>
+            <button class="btn opt" type="button">Straight and level flight with GPS velocity turned on.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The velocity error builds at <span class="sym">a</span><sub class="n">h</sub><span class="sym">ψ</span>, and <span class="sym">a</span><sub class="n">h</sub> = <span class="sym">g</span> tan(bank): 17 m/s² at 60° against 1.7 m/s² at 10°. A steady climb has no horizontal force once established.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">GPS is lost with a 3° heading error. In which case does the position error grow fastest?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The aircraft turns 180° right after the outage.</button>
+            <button class="btn opt" type="button">The aircraft flies straight and level.</button>
+            <button class="btn opt" type="button">The aircraft climbs at constant speed and heading.</button>
+            <button class="btn opt" type="button">All the same: heading error always grows position error at the same rate.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The velocity error added is −<span class="sym">ψ</span> × <span class="sym">Δv</span>. Reversing course changes the velocity by 200 m/s, so a 3° error adds about 10 m/s. Straight flight changes nothing.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Explain why heading is unobservable to a GPS-aided INS in straight, level, unaccelerated flight.</li>
+            <li>Show that cross-covariance between velocity and heading error, built by the dynamics, is how an unmeasured state gets corrected.</li>
+            <li>Explain why accelerometer bias and tilt cannot be separated until the attitude changes.</li>
+            <li>Relate maneuver size (bank angle, duration) to how fast heading uncertainty falls.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“GPS track gives heading.”</b> Track is the direction of motion over the ground; wind makes heading differ by the crab angle (about 6° here).</li>
+            <li><b>“The filter corrects heading by measuring it.”</b> Nothing measures heading. The correction flows through the heading–velocity correlation (step 2).</li>
+            <li><b>“A heading error always ruins dead reckoning.”</b> Only when the velocity changes during the outage (steps 6 and 7).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why does a steady climb teach so little, while entering the climb teaches a bit?</summary>
+            <p>In a steady climb the specific force is still almost vertical, and the horizontal speed <span class="sym">V</span> cos <span class="sym">γ</span> is constant. While pitching into the climb the horizontal speed drops a little, a brief horizontal acceleration of under 0.1 m/s², which precise GPS velocity can still notice.</p></details>
+          <details><summary>A ship moves slowly in straight lines for hours. How else could its INS learn heading?</summary>
+            <p>By sensing Earth's rotation: a navigation-grade gyro can measure the horizontal component of Earth's rate, which points north (gyrocompassing). The app leaves Earth rate out; the planned Launch Alignment Explorer uses it. A magnetometer or a two-antenna GPS heading are the practical alternatives.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Flat, non-rotating Earth with constant gravity; constant wind; coordinated flight with no sideslip; GPS antenna at the IMU; white GPS noise; IMU at 10 Hz and GPS at 1 Hz.</p>
+          <h4>References</h4>
+          <p class="refs">P. D. Groves, <i>Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems</i>, 2nd ed., Artech House, 2013.<br>D. H. Titterton and J. L. Weston, <i>Strapdown Inertial Navigation Technology</i>, 2nd ed., IET, 2004.<br>A. Barrau and S. Bonnabel, “The invariant extended Kalman filter as a stable observer,” <i>IEEE Transactions on Automatic Control</i>, 62(4), 2017 (why the body-axis error form stays consistent).</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>
+
+<dialog class="sigd" id="sigd" aria-labelledby="sigTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Used in every app</div>
+      <div class="ovw-title" id="sigTitle">What is <span class="sym">σ</span>?</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-body">
+    <section>
+      <p><b><span class="sym">σ</span> (sigma) is a standard deviation: the typical size of a random error.</b> In these apps it is the filter's own estimate of how far off its estimate might be. It comes from the covariance matrix <span class="sym">P</span>: each diagonal element of <span class="sym">P</span> is a variance, <span class="sym">σ</span><sup>2</sup>, so <span class="sym">σ</span> is its square root, in the same units as the quantity.</p>
+      <figure class="fig"><svg viewBox="0 0 600 236" role="img" aria-label="Left: a bell curve with the regions within one, two and three sigma shaded. Right: an estimation error staying inside a shrinking plus or minus three sigma band"><path d="M64,150 L64,148.8 L67.2,148.3 L70.4,147.8 L73.6,147.1 L76.8,146.2 L80,145.1 L83.2,143.7 L86.4,142 L89.6,140 L92.8,137.7 L96,134.8 L99.2,131.6 L102.4,127.8 L105.6,123.6 L108.8,118.9 L112,113.6 L115.2,108 L118.4,101.9 L121.6,95.5 L124.8,88.8 L128,82.1 L131.2,75.3 L134.4,68.7 L137.6,62.3 L140.8,56.4 L144,51.2 L147.2,46.6 L150.4,42.9 L153.6,40.2 L156.8,38.6 L160,38 L163.2,38.6 L166.4,40.2 L169.6,42.9 L172.8,46.6 L176,51.2 L179.2,56.4 L182.4,62.3 L185.6,68.7 L188.8,75.3 L192,82.1 L195.2,88.8 L198.4,95.5 L201.6,101.9 L204.8,108 L208,113.6 L211.2,118.9 L214.4,123.6 L217.6,127.8 L220.8,131.6 L224,134.8 L227.2,137.7 L230.4,140 L233.6,142 L236.8,143.7 L240,145.1 L243.2,146.2 L246.4,147.1 L249.6,147.8 L252.8,148.3 L256,148.8 L256,150 Z" style="fill:var(--cov)" fill-opacity="0.14"/><path d="M96,150 L96,134.8 L98.1,132.7 L100.3,130.4 L102.4,127.8 L104.5,125.1 L106.7,122.1 L108.8,118.9 L110.9,115.4 L113.1,111.8 L115.2,108 L117.3,104 L119.5,99.8 L121.6,95.5 L123.7,91.1 L125.9,86.6 L128,82.1 L130.1,77.5 L132.3,73.1 L134.4,68.7 L136.5,64.4 L138.7,60.3 L140.8,56.4 L142.9,52.8 L145.1,49.6 L147.2,46.6 L149.3,44.1 L151.5,41.9 L153.6,40.2 L155.7,39 L157.9,38.2 L160,38 L162.1,38.2 L164.3,39 L166.4,40.2 L168.5,41.9 L170.7,44.1 L172.8,46.6 L174.9,49.6 L177.1,52.8 L179.2,56.4 L181.3,60.3 L183.5,64.4 L185.6,68.7 L187.7,73.1 L189.9,77.5 L192,82.1 L194.1,86.6 L196.3,91.1 L198.4,95.5 L200.5,99.8 L202.7,104 L204.8,108 L206.9,111.8 L209.1,115.4 L211.2,118.9 L213.3,122.1 L215.5,125.1 L217.6,127.8 L219.7,130.4 L221.9,132.7 L224,134.8 L224,150 Z" style="fill:var(--cov)" fill-opacity="0.24"/><path d="M128,150 L128,82.1 L129.1,79.8 L130.1,77.5 L131.2,75.3 L132.3,73.1 L133.3,70.9 L134.4,68.7 L135.5,66.5 L136.5,64.4 L137.6,62.3 L138.7,60.3 L139.7,58.4 L140.8,56.4 L141.9,54.6 L142.9,52.8 L144,51.2 L145.1,49.6 L146.1,48 L147.2,46.6 L148.3,45.3 L149.3,44.1 L150.4,42.9 L151.5,41.9 L152.5,41 L153.6,40.2 L154.7,39.5 L155.7,39 L156.8,38.6 L157.9,38.2 L158.9,38.1 L160,38 L161.1,38.1 L162.1,38.2 L163.2,38.6 L164.3,39 L165.3,39.5 L166.4,40.2 L167.5,41 L168.5,41.9 L169.6,42.9 L170.7,44.1 L171.7,45.3 L172.8,46.6 L173.9,48 L174.9,49.6 L176,51.2 L177.1,52.8 L178.1,54.6 L179.2,56.4 L180.3,58.4 L181.3,60.3 L182.4,62.3 L183.5,64.4 L184.5,66.5 L185.6,68.7 L186.7,70.9 L187.7,73.1 L188.8,75.3 L189.9,77.5 L190.9,79.8 L192,82.1 L192,150 Z" style="fill:var(--cov)" fill-opacity="0.38"/><path d="M25.6,150 L27.8,150 L30.1,150 L32.3,150 L34.6,149.9 L36.8,149.9 L39,149.9 L41.3,149.9 L43.5,149.9 L45.8,149.8 L48,149.8 L50.2,149.7 L52.5,149.6 L54.7,149.5 L57,149.4 L59.2,149.2 L61.4,149 L63.7,148.8 L65.9,148.5 L68.2,148.2 L70.4,147.8 L72.6,147.3 L74.9,146.7 L77.1,146.1 L79.4,145.3 L81.6,144.4 L83.8,143.4 L86.1,142.2 L88.3,140.9 L90.6,139.4 L92.8,137.7 L95,135.7 L97.3,133.6 L99.5,131.2 L101.8,128.6 L104,125.8 L106.2,122.7 L108.5,119.4 L110.7,115.8 L113,112 L115.2,108 L117.4,103.8 L119.7,99.4 L121.9,94.8 L124.2,90.2 L126.4,85.5 L128.6,80.7 L130.9,76 L133.1,71.3 L135.4,66.7 L137.6,62.3 L139.8,58.2 L142.1,54.3 L144.3,50.7 L146.6,47.5 L148.8,44.7 L151,42.3 L153.3,40.4 L155.5,39.1 L157.8,38.3 L160,38 L162.2,38.3 L164.5,39.1 L166.7,40.4 L169,42.3 L171.2,44.7 L173.4,47.5 L175.7,50.7 L177.9,54.3 L180.2,58.2 L182.4,62.3 L184.6,66.7 L186.9,71.3 L189.1,76 L191.4,80.7 L193.6,85.5 L195.8,90.2 L198.1,94.8 L200.3,99.4 L202.6,103.8 L204.8,108 L207,112 L209.3,115.8 L211.5,119.4 L213.8,122.7 L216,125.8 L218.2,128.6 L220.5,131.2 L222.7,133.6 L225,135.7 L227.2,137.7 L229.4,139.4 L231.7,140.9 L233.9,142.2 L236.2,143.4 L238.4,144.4 L240.6,145.3 L242.9,146.1 L245.1,146.7 L247.4,147.3 L249.6,147.8 L251.8,148.2 L254.1,148.5 L256.3,148.8 L258.6,149 L260.8,149.2 L263,149.4 L265.3,149.5 L267.5,149.6 L269.8,149.7 L272,149.8 L274.2,149.8 L276.5,149.9 L278.7,149.9 L281,149.9 L283.2,149.9 L285.4,149.9 L287.7,150 L289.9,150 L292.2,150 L294.4,150" style="stroke:var(--ink);fill:none" stroke-width="2"/><line x1="22.400000000000006" y1="150" x2="297.6" y2="150" style="stroke:var(--muted)" stroke-width="1"/><line x1="64" y1="150" x2="64" y2="155" style="stroke:var(--muted)"/><text x="64" y="168" class="tm" text-anchor="middle">−3σ</text><line x1="96" y1="150" x2="96" y2="155" style="stroke:var(--muted)"/><text x="96" y="168" class="tm" text-anchor="middle">−2σ</text><line x1="128" y1="150" x2="128" y2="155" style="stroke:var(--muted)"/><text x="128" y="168" class="tm" text-anchor="middle">−σ</text><line x1="160" y1="150" x2="160" y2="155" style="stroke:var(--muted)"/><text x="160" y="168" class="tm" text-anchor="middle">0</text><line x1="192" y1="150" x2="192" y2="155" style="stroke:var(--muted)"/><text x="192" y="168" class="tm" text-anchor="middle">σ</text><line x1="224" y1="150" x2="224" y2="155" style="stroke:var(--muted)"/><text x="224" y="168" class="tm" text-anchor="middle">2σ</text><line x1="256" y1="150" x2="256" y2="155" style="stroke:var(--muted)"/><text x="256" y="168" class="tm" text-anchor="middle">3σ</text><path d="M128,178 V182 H192 V178" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="198" y="186" class="ts" text-anchor="start">68.3% within ±σ</text><path d="M96,191 V195 H224 V191" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="230" y="199" class="ts" text-anchor="start">95.4% within ±2σ</text><path d="M64,204 V208 H256 V204" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="262" y="212" class="ts" text-anchor="start">99.7% within ±3σ</text><text x="20" y="22" class="tb" text-anchor="start">How often the error falls within kσ</text><path d="M352,44 L354.6,46.2 L357.3,48.3 L359.9,50.4 L362.5,52.3 L365.1,54.2 L367.8,55.9 L370.4,57.6 L373,59.2 L375.7,60.8 L378.3,62.3 L380.9,63.7 L383.6,65 L386.2,66.3 L388.8,67.5 L391.4,68.7 L394.1,69.8 L396.7,70.9 L399.3,71.9 L402,72.9 L404.6,73.9 L407.2,74.8 L409.8,75.6 L412.5,76.4 L415.1,77.2 L417.7,78 L420.4,78.7 L423,79.3 L425.6,80 L428.2,80.6 L430.9,81.2 L433.5,81.8 L436.1,82.3 L438.8,82.8 L441.4,83.3 L444,83.8 L446.7,84.3 L449.3,84.7 L451.9,85.1 L454.5,85.5 L457.2,85.9 L459.8,86.2 L462.4,86.6 L465.1,86.9 L467.7,87.2 L470.3,87.5 L472.9,87.8 L475.6,88.1 L478.2,88.4 L480.8,88.6 L483.5,88.8 L486.1,89.1 L488.7,89.3 L491.3,89.5 L494,89.7 L496.6,89.9 L499.2,90.1 L501.9,90.3 L504.5,90.4 L507.1,90.6 L509.8,90.7 L512.4,90.9 L515,91 L517.6,91.1 L520.3,91.3 L522.9,91.4 L525.5,91.5 L528.2,91.6 L530.8,91.7 L533.4,91.8 L536,91.9 L538.7,92 L541.3,92.1 L543.9,92.2 L546.6,92.3 L549.2,92.3 L551.8,92.4 L554.4,92.5 L557.1,92.6 L559.7,92.6 L562.3,92.7 L565,92.7 L567.6,92.8 L570.2,92.9 L572.9,92.9 L575.5,93 L578.1,93 L580.7,93 L583.4,93.1 L586,93.1 L586,114.9 L583.4,114.9 L580.7,115 L578.1,115 L575.5,115 L572.9,115.1 L570.2,115.1 L567.6,115.2 L565,115.3 L562.3,115.3 L559.7,115.4 L557.1,115.4 L554.4,115.5 L551.8,115.6 L549.2,115.7 L546.6,115.7 L543.9,115.8 L541.3,115.9 L538.7,116 L536,116.1 L533.4,116.2 L530.8,116.3 L528.2,116.4 L525.5,116.5 L522.9,116.6 L520.3,116.7 L517.6,116.9 L515,117 L512.4,117.1 L509.8,117.3 L507.1,117.4 L504.5,117.6 L501.9,117.7 L499.2,117.9 L496.6,118.1 L494,118.3 L491.3,118.5 L488.7,118.7 L486.1,118.9 L483.5,119.2 L480.8,119.4 L478.2,119.6 L475.6,119.9 L472.9,120.2 L470.3,120.5 L467.7,120.8 L465.1,121.1 L462.4,121.4 L459.8,121.8 L457.2,122.1 L454.5,122.5 L451.9,122.9 L449.3,123.3 L446.7,123.7 L444,124.2 L441.4,124.7 L438.8,125.2 L436.1,125.7 L433.5,126.2 L430.9,126.8 L428.2,127.4 L425.6,128 L423,128.7 L420.4,129.3 L417.7,130 L415.1,130.8 L412.5,131.6 L409.8,132.4 L407.2,133.2 L404.6,134.1 L402,135.1 L399.3,136.1 L396.7,137.1 L394.1,138.2 L391.4,139.3 L388.8,140.5 L386.2,141.7 L383.6,143 L380.9,144.3 L378.3,145.7 L375.7,147.2 L373,148.8 L370.4,150.4 L367.8,152.1 L365.1,153.8 L362.5,155.7 L359.9,157.6 L357.3,159.7 L354.6,161.8 L352,164 Z" style="fill:var(--cov)" fill-opacity=".16"/><path d="M352,44 L354.6,46.2 L357.3,48.3 L359.9,50.4 L362.5,52.3 L365.1,54.2 L367.8,55.9 L370.4,57.6 L373,59.2 L375.7,60.8 L378.3,62.3 L380.9,63.7 L383.6,65 L386.2,66.3 L388.8,67.5 L391.4,68.7 L394.1,69.8 L396.7,70.9 L399.3,71.9 L402,72.9 L404.6,73.9 L407.2,74.8 L409.8,75.6 L412.5,76.4 L415.1,77.2 L417.7,78 L420.4,78.7 L423,79.3 L425.6,80 L428.2,80.6 L430.9,81.2 L433.5,81.8 L436.1,82.3 L438.8,82.8 L441.4,83.3 L444,83.8 L446.7,84.3 L449.3,84.7 L451.9,85.1 L454.5,85.5 L457.2,85.9 L459.8,86.2 L462.4,86.6 L465.1,86.9 L467.7,87.2 L470.3,87.5 L472.9,87.8 L475.6,88.1 L478.2,88.4 L480.8,88.6 L483.5,88.8 L486.1,89.1 L488.7,89.3 L491.3,89.5 L494,89.7 L496.6,89.9 L499.2,90.1 L501.9,90.3 L504.5,90.4 L507.1,90.6 L509.8,90.7 L512.4,90.9 L515,91 L517.6,91.1 L520.3,91.3 L522.9,91.4 L525.5,91.5 L528.2,91.6 L530.8,91.7 L533.4,91.8 L536,91.9 L538.7,92 L541.3,92.1 L543.9,92.2 L546.6,92.3 L549.2,92.3 L551.8,92.4 L554.4,92.5 L557.1,92.6 L559.7,92.6 L562.3,92.7 L565,92.7 L567.6,92.8 L570.2,92.9 L572.9,92.9 L575.5,93 L578.1,93 L580.7,93 L583.4,93.1 L586,93.1" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M352,164 L354.6,161.8 L357.3,159.7 L359.9,157.6 L362.5,155.7 L365.1,153.8 L367.8,152.1 L370.4,150.4 L373,148.8 L375.7,147.2 L378.3,145.7 L380.9,144.3 L383.6,143 L386.2,141.7 L388.8,140.5 L391.4,139.3 L394.1,138.2 L396.7,137.1 L399.3,136.1 L402,135.1 L404.6,134.1 L407.2,133.2 L409.8,132.4 L412.5,131.6 L415.1,130.8 L417.7,130 L420.4,129.3 L423,128.7 L425.6,128 L428.2,127.4 L430.9,126.8 L433.5,126.2 L436.1,125.7 L438.8,125.2 L441.4,124.7 L444,124.2 L446.7,123.7 L449.3,123.3 L451.9,122.9 L454.5,122.5 L457.2,122.1 L459.8,121.8 L462.4,121.4 L465.1,121.1 L467.7,120.8 L470.3,120.5 L472.9,120.2 L475.6,119.9 L478.2,119.6 L480.8,119.4 L483.5,119.2 L486.1,118.9 L488.7,118.7 L491.3,118.5 L494,118.3 L496.6,118.1 L499.2,117.9 L501.9,117.7 L504.5,117.6 L507.1,117.4 L509.8,117.3 L512.4,117.1 L515,117 L517.6,116.9 L520.3,116.7 L522.9,116.6 L525.5,116.5 L528.2,116.4 L530.8,116.3 L533.4,116.2 L536,116.1 L538.7,116 L541.3,115.9 L543.9,115.8 L546.6,115.7 L549.2,115.7 L551.8,115.6 L554.4,115.5 L557.1,115.4 L559.7,115.4 L562.3,115.3 L565,115.3 L567.6,115.2 L570.2,115.1 L572.9,115.1 L575.5,115 L578.1,115 L580.7,115 L583.4,114.9 L586,114.9" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M352,72 L354.6,101.1 L357.3,103.8 L359.9,106.7 L362.5,114.4 L365.1,114.4 L367.8,103.6 L370.4,100.3 L373,93 L375.7,93.1 L378.3,92.1 L380.9,92.9 L383.6,105.8 L386.2,100 L388.8,97.5 L391.4,95.6 L394.1,106.8 L396.7,116.2 L399.3,119 L402,119 L404.6,114.9 L407.2,113.3 L409.8,109.3 L412.5,111.4 L415.1,108.8 L417.7,106.3 L420.4,108.7 L423,100.8 L425.6,99 L428.2,95.1 L430.9,98.9 L433.5,102.5 L436.1,104 L438.8,104.4 L441.4,102.1 L444,101.6 L446.7,103.5 L449.3,106.7 L451.9,107.9 L454.5,103.5 L457.2,106 L459.8,105 L462.4,103.6 L465.1,108 L467.7,107.2 L470.3,103.1 L472.9,108.7 L475.6,108.9 L478.2,108.4 L480.8,109.9 L483.5,107.7 L486.1,107.3 L488.7,110.4 L491.3,107.4 L494,105.3 L496.6,102.8 L499.2,99.6 L501.9,99.4 L504.5,99.8 L507.1,103.4 L509.8,102.1 L512.4,103.8 L515,104.8 L517.6,107.4 L520.3,109 L522.9,109.4 L525.5,105.9 L528.2,109.9 L530.8,112.1 L533.4,110.4 L536,106.5 L538.7,104.9 L541.3,108.6 L543.9,113 L546.6,111 L549.2,111.4 L551.8,112.6 L554.4,109.4 L557.1,106.5 L559.7,105.8 L562.3,105.1 L565,104.1 L567.6,101 L570.2,100.3 L572.9,99.8 L575.5,99.4 L578.1,103 L580.7,100.8 L583.4,99.5 L586,99.1" style="stroke:var(--ink);fill:none" stroke-width="1.6"/><line x1="352" y1="104" x2="586" y2="104" style="stroke:var(--muted)" stroke-dasharray="3 4"/><line x1="352" y1="40" x2="352" y2="168" style="stroke:var(--muted)"/><text x="586" y="182" class="tm" text-anchor="end">time →</text><text x="344" y="108" class="tm" text-anchor="end">0</text><text x="586" y="86" class="ts" text-anchor="end" style="fill:var(--cov)">+3σ</text><text x="586" y="134" class="ts" text-anchor="end" style="fill:var(--cov)">−3σ</text><text x="352" y="22" class="tb" text-anchor="start">On the plots</text><line x1="400" y1="200" x2="420" y2="200" style="stroke:var(--ink)" stroke-width="1.6"/><text x="426" y="205" class="ts" text-anchor="start">true error</text><rect x="500" y="193" width="18" height="14" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".16"/><text x="524" y="205" class="ts" text-anchor="start">±3σ band</text></svg>
+        <figcaption>If errors follow a normal (Gaussian) distribution, the true error lies within ±1<span class="sym">σ</span> about 68% of the time, within ±2<span class="sym">σ</span> about 95%, and within ±3<span class="sym">σ</span> about 99.7%.</figcaption>
+      </figure>
+      <h4>Why the apps show 3<span class="sym">σ</span></h4>
+      <p>3<span class="sym">σ</span> works as a practical bound: for any one number, an error beyond ±3<span class="sym">σ</span> should happen only about once in 370 tries. On the history plots the shaded band is ±3<span class="sym">σ</span>, and the line inside it is the true error, which only a simulation knows; a real filter never sees it. In the tables, an error turns red when it falls outside ±3<span class="sym">σ</span>.</p>
+      <h4>How to read it</h4>
+      <ul>
+        <li><b><span class="sym">σ</span> shrinking:</b> the measurements are teaching the filter about that quantity.</li>
+        <li><b><span class="sym">σ</span> staying at its starting value, or growing:</b> nothing measured so far depends on it. That is an unobservable direction.</li>
+        <li><b>Occasional red:</b> expected, especially with many numbers on screen. <b>Red that persists</b> means the filter is overconfident: its <span class="sym">σ</span> is too small. NEES checks this; it should average the number of states.</li>
+        <li><b>In two or three dimensions</b> the 3<span class="sym">σ</span> region is an ellipse or an ellipsoid. It holds about 98.9% of the probability in 2D and 97.1% in 3D. Its longest axis is the direction known worst.</li>
+      </ul>
+      <p style="margin-top:14px"><a href="../concepts/#sigma" target="_blank" rel="noopener">Common concepts →</a> explains σ with an interactive histogram, and goes on to covariance, the Kalman filter, observability and consistency. It opens in a new tab, so this app keeps its place.</p>
+    </section>
+  </div>
+</dialog>
+<!-- </lesson:dialogs> -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
@@ -1035,7 +1416,7 @@ const DEFAULTS = {
 };
 const U = {
   cfg: JSON.parse(JSON.stringify(DEFAULTS)),
-  playing: !reduceMotion, speedLog: 1, layout: 'both', plot: 'att', mag: 1, scen: 'level',
+  playing: false, speedLog: 1, layout: 'both', plot: 'att', mag: 1, scen: 'level',
   bank: 30, ang: 180, aview: 'chase', follow: true,
   mshow: { truth: true, est: true, gps: true, wedge: true, force: true },
   ashow: { truth: true, est: true, wedge: true, force: true, gps: true },
@@ -1044,15 +1425,15 @@ const TURN = (t, dir, angle, bank) => ({ t, cmd: { type: 'turn', dir, angle, ban
 const SCEN = {
   level: {
     script: [], plot: 'att',
-    watch: 'On plot (a), tilt 3σ drops to the accelerometer-bias floor within seconds while heading 3σ stays near 15°. Then press Climb: the pull-up is mostly vertical force, yet heading 3σ falls to about 7°, because the horizontal speed V cos γ changes by a few tenths of a m/s and GPS velocity notices. A turn does far more.',
+    watch: 'On the Attitude 3σ plot, tilt 3σ drops to the accelerometer-bias floor within seconds while heading 3σ stays near 15°. Then press Climb: the pull-up is mostly vertical force, yet heading 3σ falls to about 7°, because the horizontal speed V cos γ changes by a few tenths of a m/s and GPS velocity notices. A turn does far more.',
   },
   turn30: {
     script: [TURN(20, 1, 360, 30)], plot: 'att',
-    watch: 'As the bank comes in, a_h jumps to 5.7 m/s² (the gold strip) and heading 3σ falls tenfold in about 3 s. Switch to plot (c): ρ swings toward 1 as the dynamics tie heading error to along-track velocity error.',
+    watch: 'As the bank comes in, a_h jumps to 5.7 m/s² (the gold strip) and heading 3σ falls tenfold in about 3 s. Switch to the Correlation plot: ρ swings toward 1 as the dynamics tie heading error to along-track velocity error.',
   },
   gentle: {
     script: [TURN(20, 1, 90, 10)], plot: 'att',
-    watch: 'A 10° bank gives only 1.7 m/s² of horizontal force, so heading falls more slowly than in the 60° turn. Run Steep turn next and compare plot (a) at the same time.',
+    watch: 'A 10° bank gives only 1.7 m/s² of horizontal force, so heading falls more slowly than in the 60° turn. Run Steep turn next and compare the Attitude 3σ plot at the same time.',
   },
   steep: {
     script: [TURN(20, 1, 90, 60)], plot: 'att',
@@ -1060,7 +1441,7 @@ const SCEN = {
   },
   sturn: {
     script: [{ t: 20, cmd: { type: 'sturn', amp: 60, cycles: 2, bank: 30 } }], plot: 'ba',
-    watch: 'Each reversal swings heading through 120°, turning the body-mounted accelerometer bias relative to north and east. On plot (d) the horizontal biases (b̂₁, b̂₂) collapse, which no straight leg can do.',
+    watch: 'Each reversal swings heading through 120°, turning the body-mounted accelerometer bias relative to north and east. On the Accel bias plot the horizontal biases (b̂₁, b̂₂) collapse, which no straight leg can do.',
   },
   speed: {
     script: [{ t: 20, cmd: { type: 'speed', dv: 30 } }], plot: 'att',
@@ -1068,11 +1449,11 @@ const SCEN = {
   },
   outAfter: {
     seed: 9, script: [TURN(20, 1, 180, 30), { t: 110, gps: { on: false } }, TURN(140, -1, 90, 30)], plot: 'pos',
-    watch: 'Heading was learned in the first turn. GPS drops at 110 s and the aircraft turns 90° at 140 s: the position error on plot (e) stays within tens of metres. Compare with Outage, heading unknown.',
+    watch: 'Heading was learned in the first turn. GPS drops at 110 s and the aircraft turns 90° at 140 s: the position error on the Position plot stays within tens of metres. Compare with Outage, heading unknown.',
   },
   outNever: {
     seed: 9, script: [{ t: 60, gps: { on: false } }, TURN(90, -1, 90, 30)], plot: 'pos',
-    watch: 'Same outage and same 90° turn, but heading was never learned (error about 4.6°). The turn converts it into about 11 m/s of velocity error, δv = −ψ × Δv, and position error runs away.',
+    watch: 'Same outage and same 90° turn, but heading was never learned (error about 4.6°). The turn converts it into about 10 m/s of velocity error, δv = −ψ × Δv, and position error runs away.',
   },
 };
 
@@ -1836,11 +2217,12 @@ function updateReadouts() {
   st.textContent = on ? (S.gps.vel ? 'position + velocity' : 'position only') : 'off';
   st.classList.toggle('on', on);
   const R = regime();
+  if (S.t === 0) { R.title = 'Paused at t = 0'; R.sub = 'No GPS fixes yet: every error has its starting uncertainty. Press <b>Play</b> (Space) to start.'; R.items = []; R.cls = ''; R.pill = 'Paused at t = 0 · press Play'; }
   el('regTitle').textContent = R.title.replace(/<[^>]+>/g, '');
   el('regSub').innerHTML = R.sub;
   el('regList').innerHTML = R.items.map((it) => `<li><span class="sw" style="--sw:${it.sw}"></span><span>${it.html}</span></li>`).join('');
-  const watch = SCEN[U.scen] ? SCEN[U.scen].watch : 'Fly the aircraft with the maneuver buttons and watch which states the filter can learn.';
-  if (watch !== lastWatch) { el('regWatch').innerHTML = `<span class="lbl">Try this</span>${watch}`; lastWatch = watch; }
+  const watch = lessonWatch(SCEN[U.scen] ? SCEN[U.scen].watch : 'Fly the aircraft with the maneuver buttons and watch which states the filter can learn.');
+  if (watch !== lastWatch) { el('regWatch').innerHTML = watch; lastWatch = watch; }
   const pill = el('pill'); pill.textContent = R.pill; pill.className = 'overlay pill ' + R.cls;
 
   // attitude table: INS minus truth = −ψ in heading axes
@@ -2028,7 +2410,9 @@ document.addEventListener('fullscreenchange', () => { fsBtn.textContent = docume
 document.addEventListener('keydown', (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();
+  if (k === 'o') { openOverview(); return; }
   if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); setPlaying(!U.playing); }
   else if (k === 'r') rebuild();
   else if (k === 'n') { U.cfg.seed++; syncInputs(); rebuild(); }
@@ -2046,6 +2430,125 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
 
+/* <lesson:js> */
+/* =========================================================
+   Lesson overview, "What is σ?" and the start prompt (shared by every app)
+   The overview's text is in <dialog id="ovw">. Its "Try this" steps are li.step elements with
+   data-scen (a SCEN name) and optional data-cfg (JSON merged into U.cfg after the scenario),
+   data-plot and data-speed; .predict .q holds the question, .watch what to look for after Play.
+   The app starts paused, and the prompt over the 3D views stays until Play while t = 0.
+   ========================================================= */
+const LS = { id: 'gins', label: '', predict: '', watch: '', done: new Set(), scroll: 0, jumpNext: false, restore: null };
+const ovw = el('ovw'), sigd = el('sigd'), ovwBody = el('ovwBody'), cue = el('startCue');
+const OVW_HIDE = 'uq-overview-hide:' + LS.id;
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const STEPS = $$('#ovw li.step');
+const SECS = $$('#ovwBody > section[data-nav]');
+el('ovwNav').innerHTML = SECS.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const navLinks = $$('#ovwNav a');
+function ovwScrollTo(node, smooth) { if (node) ovwBody.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: smooth && !reduceMotion ? 'smooth' : 'auto' }); }
+navLinks.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); ovwScrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  if (!SECS.length) return;
+  const y = ovwBody.scrollTop + 60; let cur = SECS[0];
+  for (const s of SECS) if (s.offsetTop <= y) cur = s;
+  if (ovwBody.scrollTop + ovwBody.clientHeight >= ovwBody.scrollHeight - 4) cur = SECS[SECS.length - 1];
+  navLinks.forEach((a) => { const on = a.dataset.sec === cur.id; if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+}
+ovwBody.addEventListener('scroll', spy, { passive: true });
+function markSteps() {
+  const next = STEPS.findIndex((s, i) => !LS.done.has(i));
+  STEPS.forEach((s, i) => { s.classList.toggle('done', LS.done.has(i)); s.classList.toggle('next', LS.done.size > 0 && i === next); });
+  return next;
+}
+function openOverview(sec) {
+  if (sigd.open) sigd.close();
+  setPlaying(false);
+  const next = markSteps();
+  if (!ovw.open) ovw.showModal();
+  if (sec) ovwScrollTo(el(sec));
+  else if (LS.jumpNext && next >= 0) ovwScrollTo(STEPS[next]);
+  else ovwBody.scrollTop = LS.scroll;
+  LS.jumpNext = false;
+  spy(); lessonTick();
+}
+function closeOverview() { if (ovw.open) ovw.close(); }
+ovw.addEventListener('close', () => {
+  LS.scroll = ovwBody.scrollTop;
+  if (document.activeElement === el('lessonBtn')) document.activeElement.blur();   // so Space then plays
+  lessonTick();
+});
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+sigd.addEventListener('click', (e) => { if (e.target === sigd) sigd.close(); });
+$$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+el('lessonBtn').addEventListener('click', () => openOverview());
+el('ovwShow').checked = store.get(OVW_HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(OVW_HIDE, e.target.checked ? null : '1'));
+el('ovwPrint').addEventListener('click', () => window.print());
+$$('[data-sig]').forEach((b) => b.addEventListener('click', () => { if (!sigd.open) sigd.showModal(); }));
+sigd.addEventListener('close', () => { if (document.activeElement === el('sigBtn')) document.activeElement.blur(); });
+// key terms: the rail's list, shown again in the overview
+const termsSrc = document.querySelector('.analysis details.terms dl');
+if (termsSrc && el('ovwTerms')) el('ovwTerms').appendChild(termsSrc.cloneNode(true));
+// check-your-understanding questions: data-ans is the index of the right option
+$$('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right.' : 'Not quite.';
+    why.hidden = false;
+  }));
+});
+// "Try this" steps
+STEPS.forEach((s, i) => {
+  s.insertAdjacentHTML('beforeend', '<div class="step-act"><button class="btn load" type="button" title="Set up this case, paused at t = 0, and close the overview">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div>');
+  s.querySelector('.load').addEventListener('click', () => loadStep(i));
+});
+/* a step's data-cfg overrides last only for that step: the next step or scenario gets the old values back */
+function restoreCfg() { if (!LS.restore) return false; Object.assign(U.cfg, LS.restore); LS.restore = null; return true; }
+function loadStep(i) {
+  const s = STEPS[i], d = s.dataset;
+  restoreCfg();
+  applyScenario(d.scen);
+  if (d.cfg) { const o = JSON.parse(d.cfg); LS.restore = JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(o).map((k) => [k, U.cfg[k]])))); Object.assign(U.cfg, o); syncInputs(); rebuild(); }
+  if (d.plot) { U.plot = d.plot; syncInputs(); drawPlot(); }
+  if (d.speed) { U.speedLog = Math.log10(+d.speed); syncInputs(); }
+  LS.done.add(i); LS.jumpNext = true;
+  LS.label = 'Step ' + (i + 1);
+  const q = s.querySelector('.predict .q'), w = s.querySelector('.watch');
+  LS.predict = q ? q.innerHTML : '';
+  LS.watch = w ? w.innerHTML : '';
+  closeOverview(); setPlaying(false); lastWatch = ''; updateReadouts();
+  const rw = el('regWatch'); rw.classList.remove('flash'); void rw.offsetWidth; rw.classList.add('flash');
+  lessonTick();
+}
+// choosing a scenario by hand leaves the lesson path
+$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => { LS.label = LS.predict = LS.watch = ''; lastWatch = ''; if (restoreCfg()) { syncInputs(); rebuild(); } updateReadouts(); }));
+/* the line under "What is happening": the step's question until Play, then what to look for */
+function lessonWatch(fallback) {
+  if (LS.predict) return `<span class="lbl">${LS.label} · Predict</span>${LS.predict}`;
+  return `<span class="lbl">${LS.label ? LS.label + ' · ' : ''}Try this</span>${LS.watch || fallback}`;
+}
+el('cuePlay').addEventListener('click', () => setPlaying(true));
+el('cueOvw').addEventListener('click', () => openOverview());
+let cueKey = '';
+function lessonTick() {
+  if (U.playing && LS.predict) LS.predict = '';
+  const show = !U.playing && !!SIM && SIM.t === 0 && !ovw.open;
+  if (cue.hidden === show) cue.hidden = !show;
+  if (!show) return;
+  const key = LS.label + '|' + LS.predict;
+  if (key === cueKey) return;
+  cueKey = key;
+  el('cueLbl').textContent = LS.predict ? LS.label + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = LS.predict || 'The simulation is paused at <span class="sym">t</span> = 0.';
+  el('cueOvw').parentNode.hidden = !!LS.predict;
+}
+setInterval(lessonTick, 150);
+/* </lesson:js> */
 /* =========================================================
    Boot
    ========================================================= */
@@ -2106,7 +2609,9 @@ requestAnimationFrame(frame);
 // tooltips: a slider and its number box share their label's; a checkbox's label shares the checkbox's
 $$('.slider').forEach((d) => { const t = d.querySelector('label[title]'); if (t) d.querySelectorAll('input:not([title])').forEach((i) => { i.title = t.title; }); });
 $$('input[type=checkbox][title]').forEach((i) => { const l = i.closest('label'); if (l && !l.title) l.title = i.title; });
-window.__gins = { U, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, man, command: (m) => command(SIM, m), setLayout, fitM, fitA, nees: () => [neesAvg, neesAttAvg], regime: () => regime(), hist: () => ({ n: hN, t: Array.from(Ht.slice(0, hN)), headSig: Array.from(HsA[0].slice(0, hN)), rho: Array.from(Hrho.slice(0, hN)) }) };
+if (new URLSearchParams(location.search).get('overview') !== '0' && store.get(OVW_HIDE) !== '1') openOverview();
+lessonTick();
+window.__gins = { U, openOverview, closeOverview, loadStep, lesson: LS, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, man, command: (m) => command(SIM, m), setLayout, fitM, fitA, nees: () => [neesAvg, neesAttAvg], regime: () => regime(), hist: () => ({ n: hN, t: Array.from(Ht.slice(0, hN)), headSig: Array.from(HsA[0].slice(0, hN)), rho: Array.from(Hrho.slice(0, hN)) }) };
 
 })();
 </script>
