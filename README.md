@@ -21,6 +21,7 @@ The roadmap, with a full specification for every planned app, is in [`docs/PLAN.
 |---|---|---|
 | `single-vector-attitude-explorer/` | 1 | One reference vector (Sun, magnetic field or nadir) fixes two of three attitude angles. Gyro-aided MEKF, 3σ cones, error ellipsoid, observability of attitude and gyro bias under different orbits and motions |
 | `angles-only-navigation-explorer/` | 1 | A camera on a chaser spacecraft measures only bearings, so range is unobservable until a known burn. CW relative motion, ghost trajectories at 0.5–2× scale, inverse-range EKF vs a Cartesian EKF that collapses falsely, range floor set by Δv execution error |
+| `mass-properties-explorer/` | 1 | Gyro rates reveal a spacecraft's inertia only through motion. A torque-free tumble gives the shape but never the size; each torque axis from rest gives one column of I⁻¹; a wheel's momentum breaks the scale symmetry. Inertia ellipsoid with posterior draws, information per direction, and an EKF whose parameters leak false size information
 | `terrain-navigation-explorer/` | 1 | A radar altimeter over a terrain map: flat ground gives no horizontal information, a ridge only across it, a uniform slope trades position for altitude. EKF and regularized particle filter side by side; the EKF locks onto wrong valleys from a large start |
 | `gps-ins-heading-explorer/` | 1 | GPS sees an aircraft's heading only when it accelerates horizontally. 15-state GPS/INS error-state EKF, heading 3σ wedge, specific force, heading–velocity correlation, accelerometer bias vs tilt, GPS outages |
 

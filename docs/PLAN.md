@@ -19,7 +19,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 | E5 | Gyro Calibration Explorer | `gyro-calibration-explorer/` | `__gcal` | Planned |
 | E6 | Angles-Only Navigation Explorer | `angles-only-navigation-explorer/` | `__aonav` | Done |
 | E7 | Orbit Determination Explorer | `orbit-determination-explorer/` | `__od` | Planned |
-| E8 | Mass Properties Explorer | `mass-properties-explorer/` | `__mass` | Planned |
+| E8 | Mass Properties Explorer | `mass-properties-explorer/` | `__mass` | Done |
 | E9 | Terrain Navigation Explorer | `terrain-navigation-explorer/` | `__trn` | Done |
 | E10 | Filter Consistency Explorer | `filter-consistency-explorer/` | `__nees` | Planned |
 | P1 | Orbit Uncertainty Propagation | `orbit-uncertainty-propagation/` | `__oprop` | Planned |
@@ -313,35 +313,49 @@ Possible follow-ups: a range-parameterized bank of filters or a particle filter 
 
 ---
 
-### E8. Mass Properties Explorer
+### E8. Mass Properties Explorer (done)
+
+Built. Validation: `node tools/validate_mass.js` (13 checks, all pass; about a minute). Key results worth reusing:
+
+- **Torque-free motion is scale-invariant**, exactly: ω(t) for I and 2I agree to 0 °/s over 1200 s. The data-information measure (below) has rank 5 after a 600 s tumble: everything but the size.
+- **The choice of parameters decides whether the filter fools itself about the size.** With the six elements of I (or of I⁻¹) as states, the unobservable direction is the filter's own estimate p̂, which moves as the shape is learned; the filter then gains false information about the scale. After a 600 s tumble with a 10 / 4 kg·m² prior, σ along the scale direction is 68% of its prior (20-run mean) with no torque at all. With **scale and shape** parameters, c = 1/trace(I) and the normalized shape I/trace(I) (five free elements), torque-free dynamics do not depend on c, so its σ stays at 100% exactly (1.01). This is the E1 lesson (choose error coordinates whose unobservable subspace does not depend on the estimate) in a parameter problem. The app uses scale and shape by default and keeps I and I⁻¹ behind the Params toggle.
+- **Each torque axis from rest gives one column of I⁻¹.** A rest-to-rest maneuver about b̂₁ gives three strong information directions (λ = 300, 100, 80), 97–100% of each inside column 1 of I⁻¹, and three much weaker ones (λ < 0.5, from the small gyroscopic coupling). Three such maneuvers, or one pulse followed by a tumble, or a multi-axis chirp, pin all six elements to about 1% of their prior σ.
+- **A known wheel momentum breaks the scale symmetry.** Tumbling with h_w = 5 N·m·s about b̂₃, no torque: σ along the scale direction falls to 1% of its prior in 600 s, because h_w is not scaled with I.
+- **Spin about a principal axis teaches almost nothing.** ω is constant, so only the two products of inertia involving the spin axis (that it is principal) are learned (λ 2·10⁷ and 4·10⁶); the other directions stay below 3.
+- **Consistency depends on the prior width when torques act.** Average NEES (9 states) over 20 runs (tumble, then chirp at 60 s): 10.1 for scale and shape, 10.8 for I and 11.7 for I⁻¹ with the default 5 / 2 kg·m² prior. With 10 / 4 kg·m², the second-order error of the propagation during a torque is comparable to the gyro noise, and NEES rises (S 10.8, I 14.6, I⁻¹ 41.7; rest-to-rest from rest with scale and shape: 33.8, versus 10.9 at 5 / 2). The default prior is therefore 5 / 2 kg·m² (a CAD estimate good to about 5%); the I-parameters scenario uses 10 / 4 to show the false scale information clearly.
+- Spin about a principal axis: NEES drifts up slowly (10 in the first 100 s, 15 by 600 s), the E1 mechanism: the linearization point jitters along the weakly observable directions. The spin scenario needs a rate prior of 1 °/s; a tighter rate prior with the truth spinning about a principal axis the prior does not know put the truth tens of σ out and broke the filter.
+- Simplifications: exact torque (thrusters modelled as known), disturbance torque white with σ 2·10⁻⁵ N·m as process noise on ω, no fuel depletion, centre of mass not estimated.
+
+Possible follow-ups: estimate the centre of mass from thruster torques (Wilson et al.); a slowly varying inertia (fuel) with process noise on the parameters; a batch least-squares comparison; reaction-wheel speed changes as the known torque.
 
 **Teaching point.** Rate measurements can reveal a spacecraft's inertia tensor only through motion that excites it: with no known torque you can find only its shape, never its size, and each torque axis reveals one column of the inverse inertia.
 
 **Learning objectives.**
-1. Treat parameters as states (augmented-state EKF) or as unknowns in a regression.
+1. Treat parameters as states (augmented-state EKF).
 2. Show the scale invariance of torque-free motion (I and kI give the same ω(t)).
 3. Plan excitation to determine products of inertia.
+4. See that the parameterization decides whether an EKF stays honest about an unobservable direction.
 
-**Models.**
-- Rigid spacecraft, true inertia e.g. [120, 100, 80] kg·m² with products of inertia of a few kg·m². Euler's equation with known applied torques (reaction wheels or thrusters) τ(t), and optional unknown disturbance torque.
-- Gyro rate measurements at 10 Hz, σ from an ARW value; wheel momentum known.
-- Excitation library: torque-free tumble, torque pulses about each axis, multi-axis chirp.
+**Models (as built).**
+- Rigid spacecraft, mean inertia [120, 100, 80] kg·m², products 0. The truth is drawn from the prior (σ 5 kg·m² on moments, 2 kg·m² on products by default) and redrawn until physical (positive definite, triangle inequalities). Euler's equation with a known wheel momentum, I ω̇ + ω × (I ω + h_w) = τ + τ_d, integrated by RK4 at 10 Hz with the torque held over each step; the attitude quaternion is integrated for the 3D view.
+- Gyro rate measurements at 10 Hz, white noise from ARW (default 0.15 °/√h).
+- Known torques from a script or the Maneuver panel: pulse (constant torque for T s), rest-to-rest (+τ for T/2, then −τ), multi-axis chirp (0.005 → 0.05 Hz, a different phase on each axis). Maneuvers queue behind any in progress.
 
-**Why observability changes.** I ω̇ + ω × I ω = τ. With τ = 0 the equation is linear and homogeneous in I, so k I fits the same data for any k: one direction (I itself) is unobservable. A known torque fixes the scale. Starting from rest, a torque about axis j gives ω̇ = I⁻¹ τ, which constrains the j-th column of I⁻¹ only.
+**Estimator (as built).** EKF with states ω (3) and six inertia parameters p. Parameterizations: scale and shape (default; p = [c, c I₁₁, c I₂₂, c I₁₂, c I₁₃, c I₂₃], c = 1/trace(I)), elements of I, elements of I⁻¹. The prior is set in I-space and mapped to the filter's coordinates by the Jacobian. Propagation: RK4 with the filter's own inertia; Φ by central differences; Q on ω from the disturbance torque, (σ_d Δt)² I⁻¹I⁻ᵀ. Three scalar Joseph updates per gyro sample; P symmetrized every step; if the estimated inertia becomes indefinite it is projected back (not triggered in validation runs).
 
-**Estimator.** EKF with states ω (3) and the six independent inertia elements (or the six elements of I⁻¹, which makes the torque response linear; offer both and compare). Process noise on inertia for fuel depletion (optional).
+**Data-information measure.** Whiten the posterior by the prior: λ = eig(P₀^{1/2} P⁻¹ P₀^{1/2}) − 1, the information the data added relative to the prior in each direction, ordered most-learned first. λ > 3 counts as learned. It is independent of how fast the filter has converged and shows the rank directly (5 for a torque-free tumble).
 
-**Scenarios.** Torque-free tumble (scale unobservable). Spin about a principal axis (almost nothing observable). Torque pulse about b̂1. Pulses about all axes. Multi-axis chirp.
+**Scenarios (as built).** Torque-free tumble; spin about the major axis (3 °/s, exactly principal); rest-to-rest about b̂₁; pulse, then tumble; rest-to-rest about all axes; multi-axis chirp; tumble with a spinning wheel (5 N·m·s about b̂₃); tumble with I-parameters and a 10 / 4 kg·m² prior. Rest scenarios start the truth within 10⁻⁴ °/s of rest but give the filter a 0.1 °/s rate prior.
 
-**Controls.** Live: torque commands. Restart: true inertia, gyro grade, parameterization.
+**Controls.** Live: maneuver axis, torque (N·m), duration (s), Pulse / Rest-to-rest / Chirp. Restart: parameterization, prior σ of moments and products, gyro ARW, wheel momentum.
 
-**Views and plots.** Inertia ellipsoid (link to the A445 polhode app's look): true vs estimated with a 3σ envelope; the body tumbling; plots of each inertia element ±3σ, principal 3σ (log), and the angle between the largest-σ eigenvector and the vector of I's elements (near 0° in the torque-free case).
+**Views and plots (as built).** 3D: the spacecraft in inertial axes with ω, H and τ arrows; the inertia ellipsoid in body axes, true (wireframe), estimate (translucent) and 20 draws from the posterior drawn as principal rings, so a scale-only uncertainty shows as nested rings of one shape. Plots: principal σ on the six whitened directions (% of prior, log, the weakest in red); moments ±3σ error; products ±3σ error; σ along the scale direction (% of prior); rates and torque. Analysis rail: inertia table (estimate, 3σ, error), information bars per direction, principal moments true vs estimated, NEES.
 
-**"What is happening" logic.** Detect torque-free motion and report "size of I unobservable"; otherwise list which elements are still at prior.
+**"What is happening" logic (as built).** From the current torque, |ω|, whether ω is (nearly) principal, the wheel, and the data-information eigenvalues: at rest (nothing to learn); torque applied (the size becomes observable; lists elements still above half their prior σ); steady spin about a principal axis; torque-free tumble (shape yes, size no, with the scale σ); wheel sets the size; all six observable. A warning when the I or I⁻¹ filter has cut its scale σ below 90% with no torque ever applied (false information).
 
-**Validation.** *(verify)* Torque-free: one eigenvalue of the parameter covariance stays at prior and its eigenvector is parallel to the true parameter vector. Torque about b̂1 from rest: the first column of I⁻¹ converges.
+**Validation (verified; `tools/validate_mass.js`).** Energy and |H| drift 10⁻¹⁵; I vs 2I identical. Tumble: scale σ 100%, other whitened σ < 1%, weakest direction 0° from the true p, information rank 5. I-parameters: scale σ 68% (false). Spin: 3rd/2nd λ below 10⁻⁶. Rest-to-rest b̂₁: 3 directions in column 1 of I⁻¹. Pulse then tumble, three rest-to-rests, chirp: all elements ≤ 2% of prior σ. Wheel: scale σ 1%. NEES 10.9 (rest-to-rest from rest) and 10.1 (tumble then chirp), ideal 9.
 
-**Pitfalls.** Positive-definiteness of the estimated inertia (project or parameterize to keep it valid). Differentiating gyro data amplifies noise: prefer the EKF or an integral form.
+**Pitfalls.** Positive-definiteness of the estimated inertia (projection in place). Do not differentiate gyro data; the EKF integrates the model. A too-tight rate prior is as harmful as a too-tight inertia prior. The prior must be wide enough to contain the truth but, for the EKF, narrow enough that second-order terms stay below the gyro noise: otherwise use an iterated or unscented filter.
 
 **References.** E. Wilson, C. Lages and R. Mah, "On-line, gyro-based, mass-property identification for thruster-controlled spacecraft using recursive least squares," Proc. 45th IEEE Midwest Symposium on Circuits and Systems, 2002 (identifies the inverse inertia matrix and center of mass with RLS). J. L. Crassidis and J. L. Junkins, *Optimal Estimation of Dynamic Systems*, 2nd ed., CRC Press, 2012.
 

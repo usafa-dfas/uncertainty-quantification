@@ -14,8 +14,8 @@ This is the private source repo. `tools/publish.sh` (run by hand, because GitHub
 
 - Root `index.html` is the menu, grouped by module. A live app is an `<a class="card">` linking to its folder; a planned app is a `<div class="card planned">` with a `Planned` badge. Finishing an app means converting its planned card (README.md, "Adding an app").
 - Each app lives in `<app-name>/index.html`. Folder names are given in `docs/PLAN.md`.
-- Debug handles: `window.__sva` (single-vector-attitude-explorer), `window.__gins` (gps-ins-heading-explorer), `window.__aonav` (angles-only-navigation-explorer), `window.__trn` (terrain-navigation-explorer). New apps add theirs here and in PLAN.md.
-- Estimator validation scripts live in `tools/` (not published): `node tools/validate_gins.js` (E2), `node tools/validate_aonav.js` (E6) and `node tools/validate_trn.js` (E9) run each app's Physics section, extracted from its HTML, against its PLAN.md checks.
+- Debug handles: `window.__sva` (single-vector-attitude-explorer), `window.__gins` (gps-ins-heading-explorer), `window.__aonav` (angles-only-navigation-explorer), `window.__trn` (terrain-navigation-explorer), `window.__mass` (mass-properties-explorer). New apps add theirs here and in PLAN.md.
+- Estimator validation scripts live in `tools/` (not published): `node tools/validate_gins.js` (E2), `node tools/validate_aonav.js` (E6), `node tools/validate_trn.js` (E9) and `node tools/validate_mass.js` (E8) run each app's Physics section, extracted from its HTML, against its PLAN.md checks.
 
 ## Running
 
