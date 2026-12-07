@@ -22,7 +22,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 | E8 | Mass Properties Explorer | `mass-properties-explorer/` | `__mass` | Done |
 | E9 | Terrain Navigation Explorer | `terrain-navigation-explorer/` | `__trn` | Done |
 | E10 | Filter Consistency Explorer | `filter-consistency-explorer/` | `__nees` | Done |
-| P1 | Orbit Uncertainty Propagation | `orbit-uncertainty-propagation/` | `__oprop` | Planned |
+| P1 | Orbit Uncertainty Propagation | `orbit-uncertainty-propagation/` | `__oprop` | Done |
 | P2 | Collision Probability Explorer | `collision-probability-explorer/` | `__pc` | Done |
 | P3 | Entry Dispersion Explorer | `entry-dispersion-explorer/` | `__edl` | Planned |
 | C1 | Allan Variance Explorer | `allan-variance-explorer/` | `__allan` | Planned |
@@ -483,7 +483,21 @@ Possible follow-ups: an adaptive filter that raises Q while the NIS is high (rec
 
 These specs are shorter; expand each to the full template before building.
 
-### P1. Orbit Uncertainty Propagation
+### P1. Orbit Uncertainty Propagation (done)
+
+Built. Validation: `node tools/validate_oprop.js` (10 checks, all pass; about 5 s). Key results worth reusing (500 km circular, i = 51.6°, 100 m per RIC axis, seed 1; app default 1000 samples, checks with 2000):
+
+- **The integrator and Φ.** RK4 at 20 s: 5.4 m from the exact two-body solution after 10 circular orbits, 3.8 m after 3 orbits at e = 0.5, energy to 1e−8 (30 s gave 35 m). The state-transition matrix from the variational equations (two-body gradient analytic, J2 gradient by central differences) matches central differences of the full propagation to 6e−6 over 3 orbits.
+- **Agreement for small errors.** 0.1 m/s, one orbit: Monte Carlo σ within 2% of LinCov on every axis (in-track 2.5 km), 0.3–0.4% outside the 3σ ellipsoid. In-track σ after 10 orbits from 1 m/s: 170.3 km against 3 σ_v t = 170.4 km.
+- **The banana.** 1 m/s, 10 orbits: 69% of the samples outside the LinCov 3σ position ellipsoid in straight RIC axes (ideal 0.27%); 0.4% measured along the orbit (radius, arc, cross arc) and 0.3–0.4% in elements (a, λ). Monte Carlo radial σ 2.9–3.0 km against LinCov's 0.10 km (0.10 km along the orbit). The cloud's mean drops −2.0 to −2.15 km, the UT mean −2.13, the prediction −σ_I²/2r −2.13 km; the UT's own 3σ holds all but 1.5%. 0.1 m/s for 10 orbits: already 4.2–4.8% outside the straight ellipsoid, 0.3% along the orbit.
+- **Eccentric orbit** (perigee 500 km, e = 0.5, 1 m/s, 3 orbits): straight 84–85%, along a circle 78%, elements 0.4–0.6%. The tests spike at each perigee pass and fall back near apogee.
+- **J2** (1 m/s, 10 orbits): straight 64%, along the orbit 0.5%, osculating elements 1.7% (short-period terms). Nodal regression of the reference within 0.2% of −(3/2) n J2 (R/p)² cos i (−4.76 °/day).
+- **Why not 6-D tests.** The 6-D LinCov covariance has razor-thin directions (in-track position and radial velocity almost perfectly correlated), so tiny second-order effects put most samples "outside" even in elements (7% at 20 orbits); the app tests 3-D position (χ²₃) and (a, λ) (χ²₂) instead.
+
+**As built.** Physics: `accel` (two-body + optional J2), `rk4Many` (all samples and sigma points in place), `rk4Ref` (reference + Φ), `rv2el`/`el2rv`/`rv2eq` (equinoctial-type elements [a, eₓ, e_y, i, Ω, λ], well defined for circular orbits), `kepler` (exact two-body, for checking), `createSim` (initial covariance diagonal in RIC, samples by Cholesky, UT with α = 1, β = 2, κ = 0), `analyze` (RIC, curvilinear and element coordinates of every sample, LinCov in RIC and mapped to elements through a central-difference Jacobian, UT mean and covariance, the four 3σ tests by precomputed Cholesky factors, the bend σ_I²/2r). UI: 3D view (Earth, osculating reference orbit, samples as points, LinCov and UT 3σ ellipsoids at true scale; follow-cloud camera from above the orbit plane, or the whole orbit); plane view in straight RIC, along the orbit, or elements with separately scaled axes and the samples outside 3σ in red; plots of the share outside 3σ (four tests, log), RIC σ (LinCov solid, Monte Carlo dashed), the radial mean, and the Mahalanobis histogram against χ². Regimes: still Gaussian; banana (names the coordinates that still hold); eccentric orbit, Gaussian only in elements; non-Gaussian everywhere. Scenarios: one orbit small errors, ten orbits small errors, the banana, along the orbit, elements, unscented transform, eccentric orbit, J2. Lesson overview: eight Try-this steps (the last "Going further"), each checked against the numbers above.
+
+Possible follow-ups: drag with an uncertain ballistic coefficient (quadratic in-track growth, as in P2's Δ² model); Gaussian mixtures that split the banana into several ellipsoids; process noise; a collision-probability readout that compares LinCov and Monte Carlo for a close approach a week out.
+
 
 **Teaching point.** A Gaussian in Cartesian coordinates stops describing orbit uncertainty after a few orbits: velocity uncertainty turns into along-track spread that curves along the orbit (a "banana"), which a linearized covariance ellipsoid cannot represent, though the same uncertainty stays nearly Gaussian in orbital elements.
 

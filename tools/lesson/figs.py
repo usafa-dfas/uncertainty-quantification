@@ -824,3 +824,75 @@ def fig_nees_band():
 
 
 FIGS.update({'NEES_CLAIM': fig_nees_claim, 'NEES_BAND': fig_nees_band})
+
+
+# ---------------------------------------------------------------- P1 Orbit uncertainty propagation
+def fig_op_three():
+    o = []
+    rnd = random.Random(3)
+    panels = ((100, 'LinCov', 'one orbit and Φ', 'var(--lin)'), (300, 'Unscented transform', '13 sigma points', 'var(--ut)'), (500, 'Monte Carlo', 'hundreds of samples', 'var(--mc)'))
+    for cx, lab, sub, col in panels:
+        o.append(f'<rect x="{cx - 92}" y="34" width="184" height="168" rx="6" style="fill:var(--view);stroke:var(--rule)"/>')
+        # start blob (left) and end (right) along an arc
+        sx, sy, ex, ey = cx - 60, 170, cx + 38, 92
+        o.append(f'<path d="M {sx} {sy} Q {cx - 30} {98} {ex} {ey}" style="fill:none;stroke:var(--orb)" stroke-width="1.4" stroke-dasharray="4 3"/>')
+        o.append(f'<ellipse cx="{sx}" cy="{sy}" rx="10" ry="6" style="fill:none;stroke:var(--muted)" stroke-width="1.2"/>')
+        if lab == 'LinCov':
+            o.append(f'<circle cx="{sx}" cy="{sy}" r="3" style="fill:var(--orb)"/><circle cx="{ex}" cy="{ey}" r="3" style="fill:var(--orb)"/>')
+            o.append(f'<ellipse cx="{ex}" cy="{ey}" rx="42" ry="8" transform="rotate(-8 {ex} {ey})" style="fill:none;stroke:{col}" stroke-width="2"/>')
+            o.append(text(cx - 4, 70, 'P = Φ P₀ Φᵀ', 'ts', 'middle', f' style="fill:{col}"'))
+        elif lab == 'Unscented transform':
+            pts = [(0, 0), (9, 0), (-9, 0), (0, 5), (0, -5), (6, 4), (-6, -4)]
+            for dx, dy in pts:
+                o.append(f'<circle cx="{sx + dx}" cy="{sy + dy}" r="2.2" style="fill:{col}"/>')
+            arc = [(-40, 9), (-26, 4), (-13, 1), (0, 0), (13, 1), (26, 4), (40, 9)]
+            for dx, dy in arc:
+                o.append(f'<circle cx="{ex + dx}" cy="{ey + dy}" r="2.6" style="fill:{col}"/>')
+            o.append(f'<ellipse cx="{ex}" cy="{ey + 3}" rx="44" ry="12" style="fill:none;stroke:{col}" stroke-width="2" stroke-dasharray="6 4"/>')
+        else:
+            for _ in range(120):
+                g, h = rnd.gauss(0, 1), rnd.gauss(0, 1)
+                o.append(f'<circle cx="{f(sx + 4 * g)}" cy="{f(sy + 2.5 * h)}" r="1.3" style="fill:{col}" opacity=".7"/>')
+                u = 17 * g
+                o.append(f'<circle cx="{f(ex + u)}" cy="{f(ey + u * u / 70 + 1.5 * h)}" r="1.4" style="fill:{col}" opacity=".8"/>')
+        o.append(text(cx, 24, lab, 'tb', 'middle', f' style="fill:{col}"'))
+        o.append(text(cx, 220, sub, 'ts', 'middle'))
+    o.append(text(300, 244, 'same initial Gaussian (grey, left of each panel) · propagated along the orbit (dashed)', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    return svg(600, 254, ''.join(o), 'Three panels propagating the same small initial uncertainty along a curved orbit: LinCov carries one point and a covariance to a straight ellipse; the unscented transform carries 13 points that end on a curve and fits an ellipse around them; Monte Carlo carries hundreds of samples that end in a curved banana')
+
+
+def fig_op_banana():
+    o = []
+    rnd = random.Random(5)
+    # (a) along a curved orbit: the samples follow the arc; the straight ellipse cuts across
+    o.append(text(150, 22, 'Straight axes: a banana', 'tb', 'middle'))
+    cx, cy, R = 150, 340, 250
+    o.append(f'<path d="M {f(cx - R * math.sin(0.62))} {f(cy - R * math.cos(0.62))} A {R} {R} 0 0 1 {f(cx + R * math.sin(0.62))} {f(cy - R * math.cos(0.62))}" style="fill:none;stroke:var(--orb)" stroke-width="1.4" stroke-dasharray="5 4"/>')
+    for _ in range(260):
+        th = rnd.gauss(0, 0.18); dr = rnd.gauss(0, 3)
+        o.append(f'<circle cx="{f(cx + (R + dr) * math.sin(th))}" cy="{f(cy - (R + dr) * math.cos(th))}" r="1.5" style="fill:var(--mc)" opacity=".75"/>')
+    o.append(f'<ellipse cx="{cx}" cy="{cy - R}" rx="{f(3 * 0.18 * R)}" ry="9" style="fill:none;stroke:var(--lin)" stroke-width="2"/>')
+    o.append(f'<circle cx="{cx}" cy="{cy - R}" r="3.5" style="fill:var(--orb)"/>')
+    o.append(text(cx, cy - R - 16, 'reference', 'ts', 'middle', ' style="fill:var(--orb)"'))
+    o.append(text(255, 150, 'samples bend', 'ts', 'end', ' style="fill:var(--mc)"'))
+    o.append(text(255, 166, 'with the orbit', 'ts', 'end', ' style="fill:var(--mc)"'))
+    o.append(text(30, 54, 'LinCov 3σ:', 'ts', 'start', ' style="fill:var(--lin)"'))
+    o.append(text(30, 70, 'straight', 'ts', 'start', ' style="fill:var(--lin)"'))
+    o.append(text(150, 206, 'its ends drop s²/2r below the line', 'ts', 'middle'))
+    # (b) in elements: a straight sheared cloud
+    o.append(text(450, 22, 'Elements: still an ellipse', 'tb', 'middle'))
+    ox, oy = 450, 116
+    o.append(f'<line x1="{ox - 130}" y1="{oy}" x2="{ox + 130}" y2="{oy}" style="stroke:var(--rule)"/><line x1="{ox}" y1="{oy - 80}" x2="{ox}" y2="{oy + 80}" style="stroke:var(--rule)"/>')
+    for _ in range(260):
+        da = rnd.gauss(0, 1); dl = -da * 2.6 + rnd.gauss(0, 0.25)
+        o.append(f'<circle cx="{f(ox + 14 * dl)}" cy="{f(oy - 24 * da)}" r="1.5" style="fill:var(--mc)" opacity=".75"/>')
+    ang = math.degrees(math.atan2(24, 14 * 2.6))
+    o.append(f'<ellipse cx="{ox}" cy="{oy}" rx="{f(3 * math.hypot(14 * 2.6, 24))}" ry="{f(3 * 14 * 0.25 * 24 / math.hypot(14 * 2.6, 24))}" transform="rotate({f(ang)} {ox} {oy})" style="fill:none;stroke:var(--lin)" stroke-width="2"/>')
+    o.append(text(ox + 130, oy - 22, 'Δλ (where along the orbit)', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(ox + 6, oy - 70, 'Δa', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(450, 206, 'larger a, slower: falls behind in λ', 'ts', 'middle'))
+    o.append('<line x1="300" y1="34" x2="300" y2="214" style="stroke:var(--rule)"/>')
+    return svg(600, 222, ''.join(o), 'Left: samples spread along a curved orbit form a banana that follows the arc, while the straight linear-covariance ellipse is tangent to it and misses its drooping ends. Right: the same samples in semi-major axis and mean argument of latitude lie along a straight sheared line that an ellipse fits')
+
+
+FIGS.update({'OP_THREE': fig_op_three, 'OP_BANANA': fig_op_banana})

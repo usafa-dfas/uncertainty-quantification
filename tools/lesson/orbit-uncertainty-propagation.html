@@ -1,0 +1,224 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 2: propagating uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Orbit Uncertainty Propagation</div>
+      <div class="ovw-sub">How does an orbit's uncertainty grow, and when does a Gaussian stop describing it? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>Every orbit estimate comes with a covariance: an ellipsoid that says where the satellite probably is. Conjunction screening, sensor tasking and maneuver planning all propagate that ellipsoid days ahead. The usual tool is <b>linear covariance</b>: carry the estimate forward along the orbit and stretch the ellipsoid with the state-transition matrix. It is fast and exact for small errors. But orbits curve, and errors along the track grow without bound.</p>
+        <p>This app asks: <b>when does a propagated orbit uncertainty stop being an ellipsoid, and what describes it then?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>A small error in speed changes the orbit's period, so the error along the track grows steadily, about 17 km per orbit for 1 m/s in low orbit. Spread along a curved orbit, the possible positions form a <b>banana</b> that a straight ellipsoid cannot hold, even though its covariance is right. The same uncertainty stays almost perfectly Gaussian in <b>orbital elements</b> (or measured along the orbit): the failure belongs to the coordinates, not to the linear theory.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_OP_THREE}}
+          <figcaption>Three ways to propagate the same initial uncertainty. Only Monte Carlo follows every possibility through the full dynamics; the other two describe the result with a mean and a covariance.</figcaption>
+        </figure>
+        <p>A satellite starts in a 500 km circular orbit, known to 100 m in position and between 0.1 and 1 m/s in velocity on each of the radial, in-track and cross-track (RIC) axes. That initial Gaussian is propagated three ways, all with the same dynamics (two-body gravity, optionally the Earth's oblateness J2, integrated with fourth-order Runge–Kutta every 20 s):</p>
+        <ul>
+          <li><b>LinCov</b> carries one reference orbit and its state-transition matrix <span class="sym">Φ</span>, and stretches the initial covariance: <span class="sym">P</span>(<span class="sym">t</span>) = <span class="sym">Φ P</span><sub class="n">0</sub><span class="sym">Φ</span><sup>T</sup>. Its mean is always the reference.</li>
+          <li>The <b>unscented transform</b> (UT) propagates 13 carefully chosen sigma points through the full dynamics and fits a mean and covariance to where they land.</li>
+          <li><b>Monte Carlo</b> propagates 500 to 2000 random samples. It is the reference standard: each sample is one possible true orbit. <button class="linkbtn" type="button" data-sig>What is σ?</button></li>
+        </ul>
+        <p>The test of each Gaussian description is simple: a Gaussian puts 0.27% of its samples outside its 3<span class="sym">σ</span> ellipsoid. The app counts how many Monte Carlo samples fall outside, with the deviations measured three ways: in straight RIC axes, along the orbit (radius and arc length), and in orbital elements.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: the banana</h3>
+        <figure class="fig">{{FIG_OP_BANANA}}
+          <figcaption>The same Monte Carlo samples measured two ways. The red ellipse is the linear covariance in each coordinate system.</figcaption>
+        </figure>
+        <p>A satellite going slightly faster than the reference is on a slightly larger orbit, with a longer period: it falls behind. One going slower drops lower and pulls ahead. So an initial velocity error turns into in-track spread that grows linearly with time, about 3<span class="sym">σ</span><sub class="n">v</sub> per second. After ten orbits with 1 m/s, the in-track 3σ is about 500 km.</p>
+        <p>The samples spread <i>along the orbit</i>, which is curved. A sample 300 km ahead lies about 7 km below the straight in-track axis of the reference (<span class="sym">s</span>²/2<span class="sym">r</span>). LinCov's ellipsoid is straight, and its radial σ is only about 100 m, so the drooping ends of the banana fall far outside it. The covariance did not fail. The linear map from the possible orbits to straight Cartesian coordinates did.</p>
+        <p>Measure the same samples as radius and arc length along the orbit, or as orbital elements (semi-major axis <span class="sym">a</span> and mean argument of latitude <span class="sym">λ</span>), and the banana straightens: each sample is simply a slightly different <span class="sym">a</span>, drifting in <span class="sym">λ</span> at its own constant rate. The LinCov covariance, mapped into those coordinates, fits it almost exactly.</p>
+        <h4>What changes it</h4>
+        <p><b>Velocity uncertainty</b> drives the in-track growth: ten times the σ<sub class="n">v</sub> gives a banana in a tenth of the time. <b>Time</b>: even 0.1 m/s bends visibly after ten orbits. <b>Eccentricity</b>: on an elliptical orbit, samples with different periods reach perigee at different times, and the fast, tightly curved perigee pass stretches and bends the cloud; measuring along a circle no longer straightens it, but the elements still do. <b>J2</b> turns the orbit plane and makes the osculating elements wobble twice per orbit, which a linear model does not follow perfectly.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. Linear covariance</span>
+          <div class="deq"><i>P</i>(<i>t</i>) = <i>Φ</i>(<i>t</i>) <i>P</i><sub>0</sub> <i>Φ</i>(<i>t</i>)<sup>T</sup>, &emsp; <i>Φ̇</i> = <i>A</i>(<i>t</i>) <i>Φ</i>, &emsp; <i>A</i> = [ 0 &nbsp;<i>I</i> ; <i>G</i>(<i>r</i>) &nbsp;0 ]</div>
+          <dl class="where">
+            <dt>Φ(t)</dt><dd>the state-transition matrix: how a small change in the initial position and velocity changes them at time <span class="sym">t</span></dd>
+            <dt>G</dt><dd>the gravity gradient ∂<span class="sym">a</span>/∂<span class="sym">r</span> along the reference orbit; for two-body gravity <span class="sym">G</span> = (<span class="sym">μ</span>/<span class="sym">r</span>³)(3<span class="sym">r̂r̂</span><sup>T</sup> − <span class="sym">I</span>)</dd>
+            <dt>P₀</dt><dd>the initial 6×6 covariance of position and velocity</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. Why the in-track error grows</span>
+          <div class="deq"><i>δa</i> = 2 <i>δv</i> / <i>n</i>, &emsp; <i>δṅ</i> = −(3/2)(<i>n</i>/<i>a</i>) <i>δa</i> &emsp;⇒&emsp; <i>δs</i>(<i>t</i>) ≈ −3 <i>δv</i> <i>t</i></div>
+          <dl class="where">
+            <dt>δv</dt><dd>an error in the in-track speed, km/s</dd>
+            <dt>n, a</dt><dd>the mean motion (rad/s) and semi-major axis (km) of a circular orbit</dd>
+            <dt>δs</dt><dd>the resulting in-track position error, growing linearly: the samples with larger <span class="sym">a</span> fall behind</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">3. The bend</span>
+          <div class="deq"><i>δr</i><sub>straight</sub> ≈ −<i>s</i>² / 2<i>r</i></div>
+          <p style="margin-top:10px">A point <span class="sym">s</span> along a circle of radius <span class="sym">r</span> lies <span class="sym">s</span>²/2<span class="sym">r</span> below its tangent. When σ<sub class="n">I</sub>²/2<span class="sym">r</span> exceeds the radial σ, a straight ellipsoid can no longer hold the cloud, and the cloud's mean drops inside the orbit by about that much. The UT, which propagates points through the full dynamics, captures that mean shift; LinCov cannot.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. The test</span>
+          <div class="deq"><i>d</i>² = <i>δx</i><sup>T</sup> <i>C</i><sup>−1</sup> <i>δx</i> ~ <i>χ</i>²<sub><i>k</i></sub>, &emsp; outside 3σ: <i>d</i>² &gt; 14.16 (<i>k</i> = 3) or 11.83 (<i>k</i> = 2)</div>
+          <dl class="where">
+            <dt>δx, C</dt><dd>a sample's deviation and the predicted covariance, in the same coordinates (position in RIC or along the orbit, <span class="sym">k</span> = 3; or Δ<span class="sym">a</span> and Δ<span class="sym">λ</span>, <span class="sym">k</span> = 2)</dd>
+            <dt>χ²ₖ</dt><dd>if the samples are Gaussian with covariance <span class="sym">C</span>, 99.73% of them fall below these thresholds</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets the orbit, the initial uncertainty and the duration, and restarts. <b>Orbit</b> and <b>Initial uncertainty</b> restart the run.</span></li>
+          <li><b>3D orbit</b><span>The Earth, the <span class="sw" style="--sw:var(--orb)"></span>reference orbit, the <span class="sw" style="--sw:var(--mc)"></span>Monte Carlo samples, and the 3σ ellipsoids of <span class="sw" style="--sw:var(--lin)"></span>LinCov and the <span class="sw" style="--sw:var(--ut)"></span>UT, at true scale. <b>Follow cloud</b> keeps the cloud in view from above the orbit plane (<kbd>F</kbd>); <b>Whole orbit</b> shows the Earth (<kbd>0</kbd>).</span></li>
+          <li><b>Plane view</b><span>The cloud in <b>Straight</b> RIC axes, <b>Along orbit</b>, or <b>Elements</b> (<kbd>C</kbd> cycles), with the LinCov 3σ ellipse, the UT ellipse and mean (straight only), and the samples outside the 3σ test in red. The axes are scaled separately, so a bend of a few kilometres over hundreds is visible.</span></li>
+          <li><b>History plot</b><span><b>Outside 3σ</b>: the share of samples outside, tested four ways, against a Gaussian's 0.27%. <b>RIC σ</b>: LinCov against Monte Carlo on each axis. <b>Radial mean</b>: where the cloud's centre is. <b>Mahalanobis now</b>: every sample's <span class="sym">d</span>² in the plane view's coordinates against the <span class="sym">χ</span>² curve. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Says whether the cloud is still Gaussian, a banana that only some coordinates describe, or non-Gaussian in all of them, and why.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 10× to 30 000× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+        <p style="margin-top:10px">A full tour of the controls every app shares: <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a> (opens in a new tab).</p>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="small1">
+            <h4>One orbit, small errors</h4>
+            <p>100 m and 0.1 m/s per axis, one 95-minute orbit, 1000 samples.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">After one orbit, will the cloud still be an ellipse, and how long will it be?</span></p>
+            <div class="watch">Still an ellipse, about 2.5 km (1σ) along the track and 100 m across: LinCov, the UT and Monte Carlo agree on every σ, and about 0.4% of the samples lie outside 3σ, within the scatter of 0.27%.</div>
+          </li>
+          <li class="step" data-scen="small10">
+            <h4>Ten orbits</h4>
+            <p>The same small errors for ten orbits (about 16 hours).</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The in-track σ will grow tenfold. Will the share outside the straight 3σ ellipsoid stay near 0.27%?</span></p>
+            <div class="watch">No: the in-track σ reaches 25 km, and the ends of the cloud start to droop below the straight axis. About 4% of the samples are outside the straight 3σ ellipsoid; measured along the orbit, still about 0.3%.</div>
+          </li>
+          <li class="step" data-scen="banana">
+            <h4>The banana</h4>
+            <p>Velocity uncertainty of 1 m/s per axis, ten orbits.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">LinCov says the radial σ stays about 100 m. What will the Monte Carlo radial σ be after ten orbits?</span></p>
+            <div class="watch">About 3 km, thirty times LinCov's. The cloud is a banana spread ±500 km along the track (3σ) that follows the orbit and droops about 2 km at ±1σ. About 69% of the samples lie outside the straight LinCov 3σ ellipsoid.</div>
+          </li>
+          <li class="step" data-scen="curvi">
+            <h4>Measure along the orbit</h4>
+            <p>The same banana, with the plane view measuring radius and arc length along the orbit.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will the same LinCov ellipse hold the cloud now?</span></p>
+            <div class="watch">Yes: the banana straightens into the LinCov ellipse, and only about 0.4% of the samples lie outside, close to a Gaussian's 0.27%. The radial spread along the orbit is about 100 m, as LinCov predicted. The covariance was right; the straight axes were not.</div>
+          </li>
+          <li class="step" data-scen="elem">
+            <h4>In orbital elements</h4>
+            <p>The same banana as semi-major axis Δ<span class="sym">a</span> against a·Δ<span class="sym">λ</span>.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">What shape will the cloud have in elements, and why?</span></p>
+            <div class="watch">A thin straight line through the origin: each sample has a slightly different <i>a</i> and drifts in <i>λ</i> at a constant rate set by it, so Δ<i>λ</i> is almost exactly proportional to Δ<i>a</i>. The LinCov covariance mapped into elements fits it: about 0.4% outside.</div>
+          </li>
+          <li class="step" data-scen="ut">
+            <h4>The unscented transform</h4>
+            <p>The banana again, with the Radial mean plot.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Where is the centre of the banana: on the reference orbit, above it, or below it?</span></p>
+            <div class="watch">Below: the cloud's mean drops about 2 km inside the orbit by ten orbits, as σ<sub>I</sub>²/2<i>r</i> predicts. The UT mean follows it (about 2.1 km); LinCov's mean stays on the reference. In the plane view the UT's ellipse is large enough to hold the banana (about 1.5% outside), but it does so by also covering the empty space inside the curve.</div>
+          </li>
+          <li class="step" data-scen="ecc">
+            <h4>An eccentric orbit</h4>
+            <p>Perigee at 500 km, eccentricity 0.5 (a 4.5-hour orbit), 1 m/s, three orbits. The plane view measures along the orbit.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will measuring along the orbit still straighten the cloud here?</span></p>
+            <div class="watch">No: on the Outside 3σ plot both the straight and along-the-orbit tests jump at every perigee pass, to about 80% by the third. Only the elements test stays below 1% (switch the plane view to <b>Elements</b>).</div>
+          </li>
+          <li class="step" data-scen="j2">
+            <h4>An oblate Earth <span class="tag">Going further</span></h4>
+            <p>The banana with J2 switched on.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will J2 change the banana much, and will the elements still describe it?</span></p>
+            <div class="watch">The banana hardly changes, but the elements test drifts up to about 2%: J2 makes the osculating elements wobble twice per orbit, which a linear model does not follow. Measuring along the orbit still holds (about 0.5%).</div>
+          </li>
+        </ol>
+        <p>On your own: find the velocity σ at which a straight 3σ ellipsoid fails within one day for a 500 km orbit. Try a 2000 km orbit with the same errors. Does the banana form faster or slower, and why?</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="1">
+          <p class="qq">A satellite's in-track speed is uncertain by 1 m/s. Roughly how does its in-track position uncertainty grow?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Like √t, as a random walk.</button>
+            <button class="btn opt" type="button">Linearly in time, about 3 m per second of flight, because the speed error changes the period.</button>
+            <button class="btn opt" type="button">It stays near 1 m/s × 1 orbit, then repeats.</button>
+            <button class="btn opt" type="button">It does not grow: gravity pulls the satellite back.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>A speed error changes the semi-major axis (δ<i>a</i> = 2δ<i>v</i>/<i>n</i>) and so the mean motion. The phase error grows at a constant rate: δ<i>s</i> ≈ −3 δ<i>v</i> <i>t</i>, about 17 km per orbit in low orbit.</p>
+        </div>
+        <div class="quiz" data-ans="2">
+          <p class="qq">After ten orbits, 69% of Monte Carlo samples lie outside the LinCov 3σ ellipsoid in RIC axes. What is the best conclusion?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The state-transition matrix was computed wrongly.</button>
+            <button class="btn opt" type="button">The initial covariance was too small.</button>
+            <button class="btn opt" type="button">The uncertainty is no longer Gaussian in Cartesian coordinates, though it may be in others, such as orbital elements.</button>
+            <button class="btn opt" type="button">More Monte Carlo samples are needed.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The same LinCov covariance, measured along the orbit or mapped into elements, still holds all but about 0.4% of the samples. The failure is the curvature of the orbit in straight coordinates, not the covariance.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">What does the unscented transform get right that linear covariance does not?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The shift of the mean inside the orbit, because its sigma points follow the full dynamics.</button>
+            <button class="btn opt" type="button">The banana shape itself.</button>
+            <button class="btn opt" type="button">Nothing: for orbits they are identical.</button>
+            <button class="btn opt" type="button">It needs no covariance at all.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The sigma points land on the curve, so their weighted mean drops inside the orbit like the Monte Carlo mean (about 2 km after ten orbits in the app). But the UT still reports a mean and a covariance, a Gaussian, so it cannot draw a banana.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, Monte Carlo, consistency) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Propagate an orbit covariance with the state-transition matrix and explain why in-track uncertainty grows linearly.</li>
+            <li>Explain the banana: why a correct covariance fails in Cartesian coordinates while the same uncertainty stays Gaussian in elements or along the orbit.</li>
+            <li>Compare linear covariance, the unscented transform and Monte Carlo by cost and fidelity.</li>
+            <li>Test whether a cloud of samples is Gaussian with the Mahalanobis distance and χ².</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“If LinCov's ellipsoid misses the samples, its covariance is wrong.”</b> The covariance is right; the coordinates are curved (steps 3 to 5).</li>
+            <li><b>“Orbit errors grow like a random walk.”</b> Without process noise they grow linearly along the track and stay bounded radially (steps 1 to 3).</li>
+            <li><b>“The UT fixes nonlinearity.”</b> It fixes the mean, not the shape (step 6).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why do operators often express orbit covariance in RIC axes, if a banana can break it?</summary>
+            <p>For the hours or days between tracking passes the cloud usually stays short enough to be straight. Long predictions (conjunction screening a week out, sparse tracking) are where it fails, which is why some screening uses elements-based or curvilinear covariances and Monte Carlo collision probability.</p></details>
+          <details><summary>What would happen to the banana with atmospheric drag uncertainty?</summary>
+            <p>A drag error changes <i>a</i> continuously, so the in-track error grows quadratically, not linearly. The banana forms faster and is not tied to an initial velocity error; the Collision Probability Explorer's along-track σ ∝ Δ² comes from this.</p></details>
+          <details><summary>Why does the elements test hold so well for two-body motion?</summary>
+            <p>In two-body motion <i>a</i>, <i>e</i>, <i>i</i>, Ω and ω are constant and λ grows at <i>n</i>(<i>a</i>): the dynamics are almost linear in elements. The only nonlinearity is <i>n</i> ∝ <i>a</i><sup>−3/2</sup>, tiny for δ<i>a</i>/<i>a</i> ≈ 10<sup>−4</sup>.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Two-body gravity with optional J2 (no drag, third bodies or radiation pressure); no process noise; fixed-step RK4 at 20 s (about 5 m of error after ten orbits, common to every sample); initial covariance diagonal in RIC; osculating, not mean, elements.</p>
+          <h4>References</h4>
+          <p class="refs">J. L. Junkins, M. R. Akella and K. T. Alfriend, “Non-Gaussian error propagation in orbital mechanics,” <i>Journal of the Astronautical Sciences</i>, 44(4), 1996.<br>S. J. Julier and J. K. Uhlmann, “Unscented filtering and nonlinear estimation,” <i>Proceedings of the IEEE</i>, 92(3), 2004.<br>D. A. Vallado, <i>Fundamentals of Astrodynamics and Applications</i>, 4th ed., Microcosm Press, 2013.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>
