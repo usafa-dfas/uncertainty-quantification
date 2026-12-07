@@ -171,13 +171,13 @@ footer { color: var(--muted); font-size: 14px; }
         <p>Linear covariance, the unscented transform and Monte Carlo side by side. Watch the along-track spread curve into a banana that a Cartesian ellipsoid cannot capture.</p>
         <span class="eqn">P(t) = Φ P₀ Φᵀ &nbsp;vs &nbsp;Monte Carlo</span>
       </div>
-      <div class="card planned">
-        <span class="badge">Planned</span>
+      <a class="card" href="collision-probability-explorer/">
         <span class="topic">Space traffic management</span>
         <h3>Collision Probability Explorer</h3>
-        <p>Probability of collision in the encounter plane. Larger uncertainty can lower the computed risk, the dilution region that makes a low P<sub>c</sub> ambiguous.</p>
-        <span class="eqn">P<sub>c</sub> = ∬<sub>A</sub> N(x; μ, P) dA</span>
-      </div>
+        <p>Decide whether to dodge a piece of debris. P<sub>c</sub> depends on the uncertainty as much as on the miss: a poorly tracked object on a collision course looks safe (dilution). Test your decision rule on ten thousand conjunctions.</p>
+        <span class="eqn">P<sub>c</sub> = ∬<sub>|x| &lt; R</sub> N(x; m̂, C) dA</span>
+        <span class="go">Open →</span>
+      </a>
       <div class="card planned">
         <span class="badge">Planned</span>
         <span class="topic">Entry, descent and landing</span>

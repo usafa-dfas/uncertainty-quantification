@@ -1,0 +1,241 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 2: propagating uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Collision Probability Explorer</div>
+      <div class="ovw-sub">When should a satellite dodge a piece of debris, and when can a small probability of collision be trusted? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>More than 25 000 tracked objects share low Earth orbit with working satellites. Every day, screening finds close approaches (<b>conjunctions</b>) predicted for the coming week, and the operators of each satellite must decide whether to spend fuel, interrupt the mission and accept new risks to move out of the way. They cannot see the future positions exactly: the debris was tracked by radar some time ago, and its predicted position at the time of closest approach (TCA) is uncertain by tens of metres to kilometres. What they can compute is the <b>probability of collision</b>, P<sub>c</sub>, and the common rule is to maneuver when it exceeds about 10⁻⁴.</p>
+        <p>This app asks: <b>what does P<sub>c</sub> actually tell you, and when can a small P<sub>c</sub> be trusted?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>P<sub>c</sub> depends on the uncertainty as much as on the predicted miss. When the uncertainty is much larger than the miss, P<sub>c</sub> is small because the probability is spread thin, not because the objects will pass far apart: a poorly tracked object on a true collision course looks safe almost every time. A low P<sub>c</sub> is evidence of safety only when the uncertainty is small enough that a collision could have produced a high one.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_PC_SETUP}}
+          <figcaption>Two objects pass at several km/s. Error along the relative velocity only shifts the moment they pass, so the question is two-dimensional: where does the debris cross the encounter plane?</figcaption>
+        </figure>
+        <p>A <b>primary</b> satellite, whose orbit its operator knows to a few metres, will pass a piece of <b>debris</b> in seven days. Both move at 7.5 km/s; the <b>crossing angle</b> between their velocities sets the relative velocity. The encounter lasts a fraction of a second, so the paths are straight lines near TCA and only the <b>miss vector</b> in the <b>encounter plane</b> (perpendicular to the relative velocity) matters. A collision means the debris passes within the <b>hard-body radius</b> <span class="sym">R</span>, the two objects' sizes combined (20 m here).</p>
+        <p>The debris is <b>tracked</b> by passes every few hours to days. Each pass gives a new estimate of the miss <span class="sym">m̂</span> and its covariance. Between passes, the predicted position at TCA grows more uncertain the further ahead it is, mostly along the track, because small errors in the orbit's period and in drag accumulate. Each estimate carries a 3<span class="sym">σ</span> ellipse in the encounter plane. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app knows the true miss; it stays hidden until TCA unless you choose to show it.</p>
+        <p>At a <b>decision deadline</b> (12 h before TCA, say, the last moment a maneuver can be planned and uploaded) a <b>policy</b> decides: maneuver if P<sub>c</sub> is above the threshold, or accept the risk. A maneuver raises the miss by 1 km.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: dilution</h3>
+        <figure class="fig">{{FIG_PC_DILUTION}}
+          <figcaption>The same estimated miss <span class="sym">d</span> and hard body, with three sizes of uncertainty. P<sub>c</sub> is the probability inside the small circle.</figcaption>
+        </figure>
+        <p>P<sub>c</sub> is the probability, under the Gaussian centred on the estimate, that the true miss falls inside the hard-body circle. Hold the estimated miss fixed and change only the uncertainty. If <span class="sym">σ</span> is much smaller than the miss, the Gaussian sits far from the circle and P<sub>c</sub> is essentially zero: a confident, clear miss. As <span class="sym">σ</span> grows, the Gaussian reaches the circle and P<sub>c</sub> rises. Past <span class="sym">σ</span> = <span class="sym">d</span> / √2 it falls again, because the same probability is spread over a larger area and less of it lands in the small circle. That falling branch is the <b>dilution region</b>.</p>
+        <p>In the dilution region a low P<sub>c</sub> is ambiguous: better tracking would raise it, perhaps above the threshold. Worse, a large <span class="sym">σ</span> caps P<sub>c</sub>: even an estimate exactly on the hard body gives only about <span class="sym">R</span>² / (2 <span class="sym">σ</span><sub>1</sub> <span class="sym">σ</span><sub>2</sub>). With <span class="sym">σ</span> of 5 km by 700 m and a 20 m hard body, that is 5 × 10⁻⁵, below the usual threshold, whatever the truth. A policy that waits for P<sub>c</sub> to exceed 10⁻⁴ will then never maneuver, even for a real collision. This is called <b>false confidence</b>.</p>
+        <h4>What changes P<sub>c</sub></h4>
+        <p><b>Tracking</b> shrinks <span class="sym">σ</span>; the uncertainty at TCA from a pass Δ days before grows roughly like Δ² along track. <b>Geometry</b> decides which errors count: in a head-on encounter the long along-track axis points along the relative velocity and drops out of the plane, while a crossing encounter projects it into the plane. <b>Covariance realism</b>: a <span class="sym">σ</span> that is too small makes P<sub>c</sub> too confident in both directions, and real collisions slip below the threshold.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. The encounter-plane covariance</span>
+          <div class="deq"><i>C</i> = <i>B</i> (<i>P</i><sub>1</sub> + <i>P</i><sub>2</sub>) <i>B</i><sup>T</sup></div>
+          <dl class="where">
+            <dt>P<sub>1</sub>, P<sub>2</sub></dt><dd>the 3×3 position covariances of the primary and the debris at TCA (independent, so they add)</dd>
+            <dt>B</dt><dd>2×3 matrix whose rows are unit vectors spanning the encounter plane, perpendicular to the relative velocity</dd>
+            <dt>C</dt><dd>2×2 covariance of the miss vector in the plane; its square roots of eigenvalues are the principal <span class="sym">σ</span></dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. The probability of collision</span>
+          <div class="deq"><i>P</i><sub>c</sub> = ∬<sub>|<i>x</i>| &lt; <i>R</i></sub> (2π)<sup>−1</sup> |<i>C</i>|<sup>−1/2</sup> exp(−½ (<i>x</i> − <i>m̂</i>)<sup>T</sup> <i>C</i><sup>−1</sup> (<i>x</i> − <i>m̂</i>)) d<i>A</i></div>
+          <dl class="where">
+            <dt>x</dt><dd>a possible true miss in the plane, m</dd>
+            <dt>m̂</dt><dd>the estimated miss vector, m</dd>
+            <dt>R</dt><dd>the hard-body radius, m; the integral is over the disk of radius <span class="sym">R</span> around the primary</dd>
+          </dl>
+          <p style="margin-top:10px">The app integrates across the disk along its narrower <span class="sym">σ</span> with Gauss–Legendre quadrature, using the exact normal probability along each chord; it agrees with 2 million Monte Carlo samples.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. Dilution, for a small hard body and equal σ</span>
+          <div class="deq"><i>P</i><sub>c</sub> ≈ (<i>R</i>² / 2<i>σ</i>²) exp(−<i>d</i>² / 2<i>σ</i>²), &emsp; largest at <i>σ</i> = <i>d</i> / √2, where <i>P</i><sub>c</sub> = <i>R</i>² / (e <i>d</i>²)</div>
+          <dl class="where">
+            <dt>d</dt><dd>the estimated miss distance, |<span class="sym">m̂</span>|</dd>
+            <dt>σ</dt><dd>the standard deviation of the miss in every direction</dd>
+          </dl>
+          <p style="margin-top:10px">Setting d<span class="sym">P</span><sub>c</sub>/d<span class="sym">σ</span> = 0 gives the peak. In general the dividing line is a <b>Mahalanobis distance</b> <span class="sym">d</span><sub>M</sub> = √(<span class="sym">m̂</span><sup>T</sup> <span class="sym">C</span><sup>−1</sup> <span class="sym">m̂</span>) of √2: below it, shrinking <span class="sym">C</span> raises P<sub>c</sub>.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. How the uncertainty grows</span>
+          <div class="deq"><i>σ</i><sub>I</sub>(Δ) = √(<i>σ</i><sub>I0</sub>² + (<i>g</i> Δ²)²), &emsp; <i>σ</i><sub>R</sub>(Δ) = √(<i>σ</i><sub>R0</sub>² + (0.1 <i>g</i> Δ²)²)</div>
+          <dl class="where">
+            <dt>Δ</dt><dd>time from the last tracking pass to TCA, days</dd>
+            <dt>σ<sub>I0</sub>, σ<sub>R0</sub></dt><dd>along-track and radial <span class="sym">σ</span> just after a pass</dd>
+            <dt>g</dt><dd>growth rate, m/day²: 60 for well-tracked debris, 200 fair, 800 poor</dd>
+          </dl>
+          <p style="margin-top:10px">An error in the orbital period (from drag or the last fit) shifts the along-track position in proportion to time, and an error in drag shifts it in proportion to time squared. The model keeps the quadratic part.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a conjunction and restarts seven days before TCA. <b>Decision</b> and <b>Tracking</b> are live: the threshold, the deadline, the policy, the pass interval and the covariance realism change without a restart. <b>Conjunction</b> settings (true miss, crossing angle, hard body, debris tracking quality) restart the run.</span></li>
+          <li><b>3D geometry</b><span>The <span class="sw" style="--sw:var(--pri)"></span>primary at the origin with its radial, along-track and cross-track axes, the <span class="sw" style="--sw:var(--sec)"></span>debris's estimated position at TCA and its path, the <span class="sw" style="--sw:var(--cov)"></span>3<span class="sym">σ</span> ellipsoid of the combined uncertainty and the encounter plane. The view follows the ellipsoid as it shrinks, until you move the camera.</span></li>
+          <li><b>Encounter plane</b><span>Looking along the relative velocity: the <span class="sw" style="--sw:var(--hb)"></span>hard body at the origin, the estimated miss with its 1, 2 and 3<span class="sym">σ</span> ellipses, and 600 Monte Carlo samples (those inside the hard body highlighted). <b>Truth</b> shows the true miss. <b>Hard body</b> zooms in on the circle.</span></li>
+          <li><b>History plot</b><span><b>Pc (log)</b>: P<sub>c</sub>, its maximum over any scaling of <span class="sym">σ</span> (dashed), the threshold, the deadline and the passes. <b>Miss ±3σ</b>: the estimate in each direction inside its band. <b>Uncertainty (log)</b>: the principal <span class="sym">σ</span> against the miss and <span class="sym">R</span>. <b>Dilution</b>: P<sub>c</sub> if <span class="sym">σ</span> were <span class="sym">k</span> times larger or smaller. <b>Campaign</b>: the last 10 000-conjunction run. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads P<sub>c</sub>, the uncertainty and the Mahalanobis distance: too uncertain to tell, dilution, above the threshold, or robust. It also gives the time to the deadline and what the policy would decide now.</span></li>
+          <li><b>Collision risk now</b><span>P<sub>c</sub>, the maximum over <span class="sym">σ</span>, P<sub>c</sub> for a direct hit (the most this uncertainty can show), the miss and its error once the truth is shown, and NEES (2 for an honest covariance).</span></li>
+          <li><b>Ten thousand conjunctions</b><span><b>Same true miss</b> repeats this conjunction with fresh tracking errors and applies the policy (<kbd>C</kbd>). <b>Misses spread out</b> draws true misses evenly over the region, to test whether P<sub>c</sub> is calibrated: real collisions should match the sum of P<sub>c</sub>.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 100× to 200 000× real time. <kbd>M</kbd> maneuvers now, <kbd>P</kbd> switches the policy. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+        <p style="margin-top:10px">A full tour of the controls every app shares: <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a> (opens in a new tab).</p>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused seven days before TCA. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="clear">
+            <h4>A clear miss</h4>
+            <p>The debris will miss by 2 km. It is fairly well tracked, with a pass every 12 hours.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">As tracking shrinks the uncertainty over the week, will P<sub>c</sub> rise, fall, or first one and then the other?</span></p>
+            <div class="watch">First up, then down. While <i>σ</i> is still kilometres, P<sub>c</sub> creeps up (to about 2 × 10⁻⁵ five days out); once <i>σ</i> is much smaller than the 2 km miss it collapses towards zero, and the card reads “Robust”. The policy accepts, and the debris misses.</div>
+          </li>
+          <li class="step" data-scen="close">
+            <h4>Close and well tracked</h4>
+            <p>A true miss of 80 m, horizontal, with well-tracked debris. The hard body is 20 m.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The debris will not hit. Will the policy maneuver anyway?</span></p>
+            <div class="watch">Yes. As the ellipse shrinks around a miss that really is close, P<sub>c</sub> climbs from about 3 × 10⁻⁴ to 1.5 × 10⁻² at the deadline (about 1 in 70), and the policy maneuvers. Show the <b>Truth</b>: the debris would have missed by 80 m. That is not a wasted maneuver: given what was known, 1 in 70 is far too high a risk.</div>
+          </li>
+          <li class="step" data-scen="dilution">
+            <h4>A collision that looks safe</h4>
+            <p>The true miss is 5 m: a collision. But the debris is poorly tracked and was last seen 3 days before TCA. The truth is shown.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will P<sub>c</sub> rise above the 10⁻⁴ threshold before the deadline?</span></p>
+            <div class="watch">No. P<sub>c</sub> ends near 5 × 10⁻⁵ even though the true miss (the cross) is inside the hard body. The ellipse is about 5 km by 700 m, so even a perfect hit could give only 5 × 10⁻⁵ (<b>P<sub>c</sub> for a direct hit</b>). The card reads “Too uncertain to tell”; the policy accepts, and the objects collide.</div>
+          </li>
+          <li class="step" data-scen="dilution" data-cfg='{"policy":"max"}' data-plot="dil">
+            <h4>Decide on the worst case</h4>
+            <p>The same conjunction, but the policy maneuvers if the <b>maximum</b> P<sub>c</sub> over any scaling of the covariance exceeds the threshold. The plot shows the Dilution curve.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Before the deadline, is the current point (k = 1) on the Dilution plot left or right of the peak? Will this policy maneuver?</span></p>
+            <div class="watch">Right of the peak (from the last pass, 3 days out, until the deadline): this estimate sits half a <i>σ</i> from the hard body, deep in the dilution region, where a smaller <i>σ</i> would raise P<sub>c</sub>. Its peak is about 1.7 × 10⁻⁴, above the threshold, so this policy maneuvers and the collision is avoided. Next step: is that luck?</div>
+          </li>
+          <li class="step" data-scen="falsec">
+            <h4>False confidence, ten thousand times</h4>
+            <p>The same collision course, repeated 10 000 times, each with its own tracking errors. The campaign runs as soon as you load it; the Campaign plot shows P<sub>c</sub> at the deadline.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Every one of these is a real collision. What fraction will the P<sub>c</sub> policy catch?</span></p>
+            <div class="watch">None: every P<sub>c</sub> is below 10⁻⁴, because none can exceed 5 × 10⁻⁵ with this uncertainty. Now switch to <b>Max P<sub>c</sub></b> (<kbd>P</kbd>) and run again (<kbd>C</kbd>): it catches fewer than one in five. No formula can recover information the tracking never gathered.</div>
+          </li>
+          <li class="step" data-scen="onemore">
+            <h4>Decide now, or track once more?</h4>
+            <p>A true miss of 200 m, radial; fair tracking every 12 h. The deadline is 36 h before TCA.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will the policy maneuver at the 36 h deadline?</span></p>
+            <div class="watch">Yes: at the deadline P<sub>c</sub> is about 1.2 × 10⁻³, and the policy maneuvers. Run 10 000 of these (<kbd>C</kbd>): about 23% maneuver, every one of them for a 200 m miss.</div>
+          </li>
+          <li class="step" data-scen="onemore" data-cfg='{"deadlineH":24}'>
+            <h4>One more pass</h4>
+            <p>The same conjunction and the same tracking errors, but the decision waits 12 hours more, for the pass 24 h before TCA.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">With one more pass, will P<sub>c</sub> at the deadline go up or down, and by how much?</span></p>
+            <div class="watch">Down, by nearly three orders of magnitude, to about 2 × 10⁻⁶: the pass shrinks <i>σ</i> well below the 200 m miss. The policy accepts and the debris misses. Over 10 000 runs (<kbd>C</kbd>) only about 2% maneuver now. Waiting has value, if the deadline allows it.</div>
+          </li>
+          <li class="step" data-scen="headon">
+            <h4>Head-on</h4>
+            <p>A head-on pass (crossing angle 180°), a 150 m miss, fair tracking only every 48 h. The plot shows the Uncertainty.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">With passes two days apart, will the uncertainty in the encounter plane be tens of metres or kilometres?</span></p>
+            <div class="watch">Tens of metres: about 36 × 30 m at the deadline, and P<sub>c</sub> is about 10⁻⁷. The long along-track axis points along the relative velocity, so it only changes when they pass. Restart with a <b>crossing angle</b> of 90°: the same tracking leaves 160 × 36 m in the plane, and the policy maneuvers.</div>
+          </li>
+          <li class="step" data-scen="overconf">
+            <h4>An overconfident covariance <span class="tag">Going further</span></h4>
+            <p>A collision course with fair tracking, but the operator's covariance is half the real <span class="sym">σ</span>. The truth is shown, with the Miss ±3σ plot.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How will you be able to tell, during the run, that the covariance is too small?</span></p>
+            <div class="watch">The true miss runs outside the ±3<i>σ</i> band, and NEES climbs towards 8 instead of 2. This run is caught, but over 10 000 (<kbd>C</kbd>) about 14% of these collisions are waved off; with an honest covariance (<b>σ realism</b> 1), 0.2%.</div>
+          </li>
+          <li class="step" data-scen="close">
+            <h4>Is P<sub>c</sub> calibrated? <span class="tag">Going further</span></h4>
+            <p>The settings of step 2. Press <b>Misses spread out</b> in the right-hand rail: 10 000 conjunctions whose true misses are spread evenly over the region the uncertainty covers.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How should the number of real collisions compare with the sum of P<sub>c</sub> over all 10 000?</span></p>
+            <div class="watch">About equal, within the scatter of a count: 94 real collisions against ΣP<sub>c</sub> ≈ 81 (±9). The policy avoids all 94, at the cost of about 1 200 maneuvers that were not needed. Calibrated probabilities do not make the decision free.</div>
+          </li>
+        </ol>
+        <p>On your own: change the threshold to 10⁻⁵ or 10⁻³ and rerun the campaigns. How do avoided collisions and unneeded maneuvers trade? Try a larger hard body (a big satellite) or the <b>Poor</b> tracking grade with passes every 24 h.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="0">
+          <p class="qq">Two conjunctions both have P<sub>c</sub> = 10⁻⁵. In A, <i>σ</i> is 20 m and the estimated miss is 150 m. In B, <i>σ</i> is 5 km and the estimated miss is 2 km. Which low P<sub>c</sub> is better evidence of a safe pass?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">A: its uncertainty is small, so a collision would have shown a large P<sub>c</sub>.</button>
+            <button class="btn opt" type="button">B: its estimated miss is larger.</button>
+            <button class="btn opt" type="button">Neither: equal P<sub>c</sub> means equal evidence.</button>
+            <button class="btn opt" type="button">B: larger uncertainty makes P<sub>c</sub> more conservative.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>In B the uncertainty is so large that even a direct hit would give a small P<sub>c</sub>: its value is low because of dilution, and says little about the miss. In A the miss is 7.5 <i>σ</i> away, and a collision course would have produced a large P<sub>c</sub>.</p>
+        </div>
+        <div class="quiz" data-ans="2">
+          <p class="qq">A new tracking pass shrinks <i>σ</i> while the estimated miss stays the same. What happens to P<sub>c</sub>?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">It always falls: more knowledge means less risk.</button>
+            <button class="btn opt" type="button">It always rises: the ellipse moves closer to the hard body.</button>
+            <button class="btn opt" type="button">It rises if the miss is less than about 1.4 <i>σ</i> (the dilution region), and falls otherwise.</button>
+            <button class="btn opt" type="button">It does not change, because the miss did not.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>P<sub>c</sub> peaks at a Mahalanobis distance of √2. Below it, concentrating the same probability puts more of it inside the hard body; above it, the Gaussian pulls away from the circle.</p>
+        </div>
+        <div class="quiz" data-ans="1">
+          <p class="qq">An operator's covariances are consistently half the size of the real errors. Over many conjunctions, what goes wrong?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">It maneuvers more often than needed, wasting fuel.</button>
+            <button class="btn opt" type="button">It waves off more real collisions: their estimates land a few “σ” away, where P<sub>c</sub> looks tiny.</button>
+            <button class="btn opt" type="button">Nothing, because the estimates themselves are unbiased.</button>
+            <button class="btn opt" type="button">Every P<sub>c</sub> doubles.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The estimates scatter by the real <i>σ</i>, but P<sub>c</sub> is computed with half of it, so a real collision's estimate looks 2 “σ” further out than it is. In the app, 14% of collisions on one course were waved off, against 0.2% with an honest covariance; NEES near 8 instead of 2 gives it away.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES, Monte Carlo) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Project two objects' position covariances into the encounter plane and compute P<sub>c</sub> as the probability inside the hard-body circle.</li>
+            <li>Explain dilution: why P<sub>c</sub> falls as the uncertainty grows past the miss, and identify the dilution region by the Mahalanobis distance.</li>
+            <li>Recognize when a low P<sub>c</sub> cannot be trusted (P<sub>c</sub> for a direct hit below the threshold) and argue for more tracking or a different policy.</li>
+            <li>Evaluate a decision policy over many conjunctions: collisions avoided, maneuvers spent, and calibration of P<sub>c</sub> against outcomes.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“A low P<sub>c</sub> means a safe pass.”</b> Not when the uncertainty is large (steps 3 and 5).</li>
+            <li><b>“More tracking always lowers P<sub>c</sub>.”</b> In the dilution region it raises it first (steps 1 and 4).</li>
+            <li><b>“A maneuver for a debris that would have missed was a mistake.”</b> The decision is judged on what was known at the deadline (step 2).</li>
+            <li><b>“Along-track error is always the worst.”</b> In a head-on encounter it hardly matters (step 8).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why do operators use a fixed threshold like 10⁻⁴ instead of minimizing expected cost?</summary>
+            <p>The costs are hard to compare: a maneuver costs fuel, mission time and new conjunction risk; a collision costs the satellite and creates thousands of debris fragments that threaten everyone. A threshold is a simple, auditable proxy. Some operators now combine P<sub>c</sub> with the consequences (the mass of debris a collision would create).</p></details>
+          <details><summary>If the max-P<sub>c</sub> policy guards against dilution, why not always use it?</summary>
+            <p>It maneuvers for almost every estimate within about √(R² / (e · threshold)), roughly 1 km here, of the hard body. In the app, with poor tracking last updated a day before TCA, it maneuvers for 56% of a set of 500 m misses, which the P<sub>c</sub> policy accepts 97% of the time. And with tracking three days old it still catches fewer than one in five real collisions. Better data beats a better formula.</p></details>
+          <details><summary>What should an operator do when the card reads “Too uncertain to tell”?</summary>
+            <p>Ask for more tracking (more sensors, a tasking request), wait for the next pass if the deadline allows, or treat the conjunction as unresolved and use criteria beyond P<sub>c</sub>, such as the miss distance and its σ, or a plan for a late maneuver.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Short-encounter approximation (straight-line relative motion, a single plane); Gaussian errors; each object's covariance diagonal in its own radial, along-track and cross-track axes, with along-track growth modelled as <span class="sym">g</span>Δ² and radial as a tenth of it; the primary's orbit known to a few metres. Each pass's estimate is drawn statistically, consistent with the previous one, instead of being filtered from radar measurements. One maneuver, which raises the miss by 1 km and is known exactly.</p>
+          <h4>References</h4>
+          <p class="refs">S. Alfano, “A numerical implementation of spherical object collision probability,” <i>Journal of the Astronautical Sciences</i>, 53(1), 2005.<br>M. S. Balch, R. Martin and S. Ferson, “Satellite conjunction analysis and the false confidence theorem,” <i>Proceedings of the Royal Society A</i>, 475, 2019.<br>NASA, <i>Spacecraft Conjunction Assessment and Collision Avoidance Best Practices Handbook</i>, NASA/SP-20230002470, 2023.<br>F. K. Chan, <i>Spacecraft Collision Probability</i>, Aerospace Press, 2008.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

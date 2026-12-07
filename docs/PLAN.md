@@ -23,7 +23,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 | E9 | Terrain Navigation Explorer | `terrain-navigation-explorer/` | `__trn` | Done |
 | E10 | Filter Consistency Explorer | `filter-consistency-explorer/` | `__nees` | Planned |
 | P1 | Orbit Uncertainty Propagation | `orbit-uncertainty-propagation/` | `__oprop` | Planned |
-| P2 | Collision Probability Explorer | `collision-probability-explorer/` | `__pc` | Planned |
+| P2 | Collision Probability Explorer | `collision-probability-explorer/` | `__pc` | Done |
 | P3 | Entry Dispersion Explorer | `entry-dispersion-explorer/` | `__edl` | Planned |
 | C1 | Allan Variance Explorer | `allan-variance-explorer/` | `__allan` | Planned |
 
@@ -479,7 +479,23 @@ These specs are shorter; expand each to the full template before building.
 
 **References.** J. L. Junkins, M. R. Akella and K. T. Alfriend, "Non-Gaussian error propagation in orbital mechanics," Journal of the Astronautical Sciences, 1996. S. J. Julier and J. K. Uhlmann, "Unscented filtering and nonlinear estimation," Proceedings of the IEEE, 2004.
 
-### P2. Collision Probability Explorer
+### P2. Collision Probability Explorer (done)
+
+Built. Validation: `node tools/validate_pc.js` (13 checks, all pass; about 20 s). Key results worth reusing:
+
+- **The integral.** P_c over the hard-body disk: the marginal along the narrower principal axis, integrated across the disk in panels of 16-point Gauss–Legendre (±9σ, clipped to ±R), times the exact normal probability along each chord. Relative error about 1.5 × 10⁻⁵ against 1 − exp(−R²/2σ²) and against the Rice-distribution integral (down to P_c = 3 × 10⁻¹⁴), set by the Numerical Recipes erfc; within 2σ of 2 million Monte Carlo samples for anisotropic, correlated and tiny covariances. The maximum over covariance scale (golden section on log k, started at k = d_M/√2) lands at σ = d/√2 isotropically and at d_M = √2 in general.
+- **Dilution and false confidence.** Poor tracking last updated 3 days before TCA (σ 5.1 km × 720 m in the plane): P_c for a direct hit is 5.4 × 10⁻⁵, so on a true 5 m collision course 100% of 20 000 draws are below the 10⁻⁴ threshold. The max-P_c policy catches 18%; one more pass (1 day out) lets the P_c policy catch 97%. Good tracking 12 h out: 0% waved off.
+- **The cost of guarding against dilution.** With poor tracking 1 day out, the max-P_c policy catches 100% of collisions but maneuvers for 56% of true 500 m misses, against 2.6% for the P_c policy.
+- **Covariance realism.** Fair tracking, decision 24 h out, true 5 m miss: 0.3% of collisions waved off with an honest covariance, 13.9% when the σ used is half the real one (NEES ≈ 7.6 in the single run), 0% when it is double, which costs maneuvers for 0.9% of 300 m misses instead of 0%.
+- **Calibration.** 200 000 conjunctions with true misses uniform over ±4σ around the hard body: 150 collisions against ΣP_c = 152.1, also per P_c bin. (With a uniform prior ΣP_c does not depend on the covariance scale, so only the collisions' P_c distribution, not the total, reveals an overconfident σ.)
+- **Value of one more pass.** A 200 m radial miss, fair tracking every 12 h: deciding 36 h, 24 h, 12 h before TCA maneuvers for 23%, 1.7%, 0.2% of draws. One conjunction (150 m, passes every 8 h): P_c rises from 2 × 10⁻⁵ to 3 × 10⁻³ one day out (σ 160 m), then falls.
+- **Geometry.** Head-on, the along-track axis lies along v_rel and drops out: in-plane σ 36 × 30 m at the deadline with passes 2 days apart, against 160 × 36 m at 90° crossing.
+- **Consistency.** Miss-estimate NEES 2.05 over 300 conjunctions at every pass.
+
+**As built.** Short-encounter model, both objects at 7.5 km/s, crossing angle φ. Each object's covariance at TCA is diagonal in its own radial / along / cross axes; the debris's grows from its last pass Δ days before TCA as σ_I = √(σ_I0² + (gΔ²)²), σ_R = √(σ_R0² + (0.1 gΔ²)²) (grades good / fair / poor: σ 10/30/10, 30/100/30, 80/250/80 m and g = 60, 200, 800 m/day²); the primary's along-track σ grows 5 m per day. C = B(P₁ + P₂)Bᵀ with B spanning the plane ⟂ v_rel (x radial, y horizontal). Tracking is statistical rather than filtered: the first estimate is drawn from the 7-day covariance around the truth; each pass draws a new one in information form, C_k⁻¹ m̂_k = C_{k−1}⁻¹ m̂_{k−1} + ΔJ m + w, w ~ N(0, ΔJ), so m̂ − m ~ N(0, C_k) with nested covariances. Realism factor scales the σ the operator uses (not the errors). Decision at a deadline (policy P_c or max P_c over scale, threshold, automatic or by hand); a maneuver raises the miss 1 km radially. Campaigns: 10 000 conjunctions in slices (same true miss, or true misses uniform over a square of half-width max(4σ_major, 10R)). Views: 3D geometry (primary, RIC axes, debris path, 3σ ellipsoid of P₁ + P₂, encounter plane; the camera follows the shrinking ellipsoid until moved) and the encounter plane (hard body, 1/2/3σ ellipses, 600 Monte Carlo samples, truth). Plots: P_c (log, with max over σ, threshold, deadline, passes), miss ±3σ, uncertainty (log), dilution curve P_c(k), campaign histogram. Regimes from the covariance: too uncertain to tell (P_c for a direct hit below the threshold), dilution (d_M < √2), above the threshold, below but within 3σ, robust. Scenarios: clear miss, close and well tracked, looks safe (seed 9: d_M 0.48, P_c 4.8 × 10⁻⁵, max 1.7 × 10⁻⁴, collision), one more pass (seed 6: 1.2 × 10⁻³ at 36 h, 1.7 × 10⁻⁶ at 24 h), head-on, false confidence (campaign), overconfident σ. Lesson overview: ten Try-this steps (the last two "Going further"), each checked through `loadStep` against the numbers above.
+
+Possible follow-ups: covariances from a real orbit determination (P1's propagator) instead of the Δ² model; long encounters where the straight-line assumption fails; a cost-weighted decision (maneuver cost against collision consequence) and a plot of the trade curve as the threshold varies; the Monte Carlo P_c with nonlinear relative motion.
+
 
 **Teaching point.** Probability of collision depends on the covariance as much as on the miss distance, and more uncertainty can make the computed probability smaller (dilution), so a low P_c is not by itself evidence of safety.
 

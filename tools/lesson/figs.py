@@ -659,3 +659,106 @@ def fig_e5_columns():
 
 
 FIGS.update({'E5_ERRORS': fig_e5_errors, 'E5_COLUMNS': fig_e5_columns})
+
+
+# ---------------------------------------------------------------- P2 Collision probability
+def _hb(cx, cy, r):
+    return f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}" style="fill:var(--hb);stroke:var(--hb)" fill-opacity=".3" stroke-width="2"/>'
+
+
+def fig_pc_setup():
+    o = []
+    # (a) the velocities from a common point; v_rel joins their tips; the encounter plane is perpendicular to it
+    o.append(text(150, 22, 'The two velocities, seen from above', 'tb', 'middle'))
+    ox, oy, L, a = 64, 176, 124, math.radians(50)
+    t1 = (ox + L, oy)
+    t2 = (ox + L * math.cos(a), oy - L * math.sin(a))
+    o.append(arrow(ox, oy, t1[0], t1[1], 'var(--pri)', 2.4))
+    o.append(arrow(ox, oy, t2[0], t2[1], 'var(--sec)', 2.4))
+    o.append(arrow(t1[0], t1[1], t2[0], t2[1], 'var(--accent)', 2.2, dash='6 4'))
+    o.append(f'<circle cx="{ox}" cy="{oy}" r="3.5" style="fill:var(--ink)"/>')
+    o.append(text(t1[0], oy + 20, 'v₁ primary', 'ts', 'end', ' style="fill:var(--pri)"'))
+    o.append(text(t2[0] - 8, t2[1] - 4, 'v₂ debris', 'ts', 'end', ' style="fill:var(--sec)"'))
+    mx, my = (t1[0] + t2[0]) / 2, (t1[1] + t2[1]) / 2
+    o.append(text(t1[0] + 6, oy - 20, 'v_rel = v₂ − v₁', 'ts', 'start', ' style="fill:var(--accent)"'))
+    vx, vy = t2[0] - t1[0], t2[1] - t1[1]
+    n = math.hypot(vx, vy); ux, uy = -vy / n, vx / n
+    if ux < 0:
+        ux, uy = -ux, -uy
+    h = 52
+    o.append(f'<line x1="{f(mx - h * ux)}" y1="{f(my - h * uy)}" x2="{f(mx + h * ux)}" y2="{f(my + h * uy)}" style="stroke:var(--muted)" stroke-width="2.2"/>')
+    ex, ey = mx + h * ux, my + h * uy
+    o.append(text(ex + 6, ey - 2, 'encounter', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(ex + 6, ey + 13, 'plane, edge-on', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(150, 236, 'Error along v_rel only changes when they pass,', 'ts', 'middle'))
+    o.append(text(150, 254, 'not how close: only the plane matters.', 'ts', 'middle'))
+    # (b) the encounter plane, face-on
+    o.append(text(450, 22, 'Looking along v_rel: the encounter plane', 'tb', 'middle'))
+    cx, cy = 418, 150
+    o.append(f'<line x1="{cx}" y1="44" x2="{cx}" y2="222" style="stroke:var(--rule)"/><line x1="326" y1="{cy}" x2="590" y2="{cy}" style="stroke:var(--rule)"/>')
+    o.append(text(cx - 5, 54, 'radial', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(588, cy + 16, 'across v_rel', 'ts', 'end', ' style="fill:var(--muted)"'))
+    mx, my, rot = cx + 70, cy - 36, -18
+    o.append(f'<ellipse cx="{mx}" cy="{my}" rx="90" ry="33" transform="rotate({rot} {mx} {my})" style="fill:var(--cov)" fill-opacity=".07"/>')
+    for k, op, w in ((3, .45, 1.3), (2, .65, 1.3), (1, 1, 1.8)):
+        o.append(f'<ellipse cx="{mx}" cy="{my}" rx="{f(30 * k)}" ry="{f(11 * k)}" transform="rotate({rot} {mx} {my})" style="fill:none;stroke:var(--cov)" stroke-width="{w}" opacity="{op}"/>')
+    o.append(_hb(cx, cy, 12))
+    o.append(f'<circle cx="{mx}" cy="{my}" r="5" style="fill:var(--sec)"/>')
+    o.append(f'<line x1="{mx}" y1="{my - 7}" x2="{mx - 4}" y2="{my - 40}" style="stroke:var(--sec)" stroke-width="1"/>')
+    o.append(text(mx - 4, my - 45, 'estimated miss m̂', 'ts', 'middle', ' style="fill:var(--sec)"'))
+    o.append(text(cx + 14, cy + 34, 'hard body, radius R', 'ts', 'start', ' style="fill:var(--hb)"'))
+    o.append(text(590, 52, '1, 2, 3σ', 'ts', 'end', ' style="fill:var(--cov)"'))
+    o.append(text(450, 236, 'Pc = the probability that the true miss', 'ts', 'middle'))
+    o.append(text(450, 254, 'lies inside the hard-body circle.', 'ts', 'middle'))
+    o.append('<line x1="300" y1="34" x2="300" y2="256" style="stroke:var(--rule)"/>')
+    return svg(600, 264, ''.join(o), 'Left: the primary and debris velocities drawn from one point, with the relative velocity joining their tips; the encounter plane is perpendicular to it. Right: in the encounter plane, the hard-body circle sits at the primary and the estimated miss lies off to one side inside its 1, 2 and 3 sigma ellipses')
+
+
+def fig_pc_dilution():
+    o = []
+    panels = ((100, 0.35, 'σ small', 'a clear miss: Pc ≈ 0'), (300, 0.71, 'σ ≈ d / √2', 'Pc at its largest'), (500, 2.4, 'σ large', 'Pc small again'))
+    cy, d, R = 82, 44, 7
+    for cx, s, lab, sub in panels:
+        o.append(f'<clipPath id="pcd{cx}"><rect x="{cx - 92}" y="30" width="184" height="104"/></clipPath>')
+        o.append(f'<rect x="{cx - 92}" y="30" width="184" height="104" rx="6" style="fill:var(--view);stroke:var(--rule)"/>')
+        g = [f'<g clip-path="url(#pcd{cx})">']
+        mx = cx - d / 2 + d
+        hx = cx - d / 2
+        g.append(f'<circle cx="{f(mx)}" cy="{cy}" r="{f(3 * s * d)}" style="fill:var(--cov)" fill-opacity=".08"/>')
+        for k, op in ((1, 1), (2, .6), (3, .4)):
+            g.append(f'<circle cx="{f(mx)}" cy="{cy}" r="{f(k * s * d)}" style="fill:none;stroke:var(--cov)" stroke-width="1.3" opacity="{op}"/>')
+        g.append('</g>')
+        o.extend(g)
+        o.append(_hb(hx, cy, R))
+        o.append(f'<circle cx="{f(mx)}" cy="{cy}" r="4" style="fill:var(--sec)"/>')
+        o.append(text(cx, 22, lab, 'tb', 'middle'))
+        o.append(text(cx, 152, sub, 'ts', 'middle'))
+    o.append(f'<line x1="{f(100 - d / 2)}" y1="{cy + 30}" x2="{f(100 + d / 2)}" y2="{cy + 30}" style="stroke:var(--muted)" stroke-width="1.2"/>')
+    o.append(text(100, cy + 45, 'miss d', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    # Pc against σ/d (small hard body, equal σ): (R²/2σ²) exp(−d²/2σ²), normalized to its peak at σ = d/√2
+    x0, x1, y0, y1 = 70, 570, 186, 300
+    lo, hi = math.log10(0.15), math.log10(8)
+    X = lambda s: x0 + (math.log10(s) - lo) / (hi - lo) * (x1 - x0)
+    Y = lambda v: y1 - v * (y1 - y0)
+    peak = 2 * math.exp(-1)
+    pts = []
+    for i in range(161):
+        s = 10 ** (lo + (hi - lo) * i / 160)
+        pts.append(f'{f(X(s))},{f(Y((1 / s ** 2) * math.exp(-1 / (2 * s * s)) / peak))}')
+    xp = X(1 / math.sqrt(2))
+    o.append(f'<rect x="{f(xp)}" y="{y0}" width="{f(x1 - xp)}" height="{y1 - y0}" style="fill:var(--cov)" fill-opacity=".07"/>')
+    o.append(f'<line x1="{x0}" y1="{y1}" x2="{x1}" y2="{y1}" style="stroke:var(--muted)"/><line x1="{x0}" y1="{y0}" x2="{x0}" y2="{y1}" style="stroke:var(--muted)"/>')
+    o.append(f'<polyline points="{" ".join(pts)}" style="fill:none;stroke:var(--ink)" stroke-width="2.2"/>')
+    o.append(f'<line x1="{f(xp)}" y1="{y0}" x2="{f(xp)}" y2="{y1}" style="stroke:var(--sec)" stroke-dasharray="4 3"/>')
+    for s, lab in ((0.35, ''), (0.71, ''), (2.4, '')):
+        v = (1 / s ** 2) * math.exp(-1 / (2 * s * s)) / peak
+        o.append(f'<circle cx="{f(X(s))}" cy="{f(Y(v))}" r="4.5" style="fill:var(--cov)"/>')
+    o.append(text(x0 - 8, y0 + 8, 'Pc', 'ts', 'end'))
+    o.append(text(x1, y1 + 16, 'σ (log scale) →', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(x0 + 8, y0 + 14, 'robust: less σ, less Pc', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(xp + 8, y1 - 8, 'dilution: less σ, more Pc', 'ts', 'start', ' style="fill:var(--cov)"'))
+    o.append(text(xp, y0 - 8, 'σ = d / √2', 'ts', 'middle', ' style="fill:var(--sec)"'))
+    return svg(600, 318, ''.join(o), 'Top: the same estimated miss next to the hard body with a small, a medium and a large uncertainty circle. Bottom: Pc against sigma on a log scale rises to a peak at sigma equal to the miss over root two and falls again; the region to the right of the peak is the dilution region')
+
+
+FIGS.update({'PC_SETUP': fig_pc_setup, 'PC_DILUTION': fig_pc_dilution})
