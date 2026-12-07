@@ -540,7 +540,7 @@ dialog.sigd[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
       <div class="hist-head">
         <span class="title">History</span>
         <div class="seg" role="group" aria-label="Plot" id="plotSeg">
-          <button class="btn" type="button" data-plot="sig" title="σ left on the six principal directions of the inertia covariance, as % of the prior (log). The weakest direction is red">Principal σ (log)</button>
+          <button class="btn" type="button" data-plot="sig" title="σ left on the six principal directions of the inertia covariance, as % of the prior (log). Colored from red (1, the weakest) to purple (6, the strongest)">Principal σ (log)</button>
           <button class="btn" type="button" data-plot="diag" title="Errors in the moments of inertia I11, I22, I33 with the filter ±3σ, kg·m²">Moments</button>
           <button class="btn" type="button" data-plot="prod" title="Errors in the products of inertia I12, I13, I23 with the filter ±3σ, kg·m²">Products</button>
           <button class="btn" type="button" data-plot="scale" title="σ along the true parameter direction (the overall size of I), % of prior. Without a torque or a wheel it should stay at 100%">Scale</button>
@@ -1421,7 +1421,7 @@ function drawPlot() {
   let hi = -1; if (hover) { const tv = PL.x0 + (PL.hoverX - l) / sx; hi = clamp(lowerBound(tv), 0, hN - 1); }
   const lines = hi >= 0 ? [`t = ${hms(Ht[hi])}`] : [];
   if (U.plot === 'sig' || U.plot === 'scale') {
-    const ser = U.plot === 'sig' ? [0, 1, 2, 3, 4, 5].map((k) => ({ a: Hsig[k], c: k === 0 ? COL.cov : k < 3 ? COL.c3 : k < 5 ? COL.c2 : COL.c1, lab: k === 0 ? 'weakest' : k === 5 ? 'strongest' : '' }))
+    const ser = U.plot === 'sig' ? [0, 1, 2, 3, 4, 5].map((k) => ({ a: Hsig[k], c: SIGC[k], lab: k === 0 ? 'weakest' : k === 5 ? 'strongest' : '' }))
       : [{ a: Hscale, c: COL.cov, lab: 'σ along the true I direction / prior' }];
     let mn = Infinity; for (const s of ser) for (let i = i0; i <= i1; i++) if (s.a[i] > 0) mn = Math.min(mn, s.a[i]);
     if (!isFinite(mn)) mn = 0.01;
@@ -1435,8 +1435,16 @@ function drawPlot() {
     ctx.strokeStyle = COL.muted; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(l, Y(1)); ctx.lineTo(l + pw, Y(1)); ctx.stroke(); ctx.setLineDash([]);
     for (const s of ser) seriesLine(ctx, s.a, i0, i1, X, Y, s.c, 1.8, pw);
     ctx.restore();
-    if (pw > 560) { ctx.font = FONT_UI; ctx.textAlign = 'right'; ctx.fillStyle = COL.muted; ctx.fillText(U.plot === 'sig' ? 'red: the weakest direction · dashed: prior' : 'dashed: prior (100%): the size has not been learned', l + pw - 8, t - 11); }
-    if (hi >= 0) ser.forEach((s, k) => lines.push({ c: s.c, s: `${U.plot === 'sig' ? 'dir ' + (k + 1) : 'scale'} ${fg(100 * s.a[hi], 3)}%` }));
+    if (U.plot === 'sig') {   // legend: one swatch per direction, weakest (1) to strongest (6)
+      ctx.font = FONT_UI; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      let lx = l + pw - 8;
+      const put = (str, c) => { ctx.fillStyle = c; ctx.fillText(str, lx, t - 11); lx -= ctx.measureText(str).width + 6; };
+      if (pw > 640) put('· dashed: prior', COL.muted);
+      put('strongest', COL.muted);
+      for (let k = 5; k >= 0; k--) { put(String(k + 1), COL.ink); ctx.fillStyle = SIGC[k]; ctx.fillRect(lx - 12, t - 12.5, 12, 3); lx -= 18; }
+      put('weakest', COL.muted);
+    } else if (pw > 560) { ctx.font = FONT_UI; ctx.textAlign = 'right'; ctx.fillStyle = COL.muted; ctx.fillText('dashed: prior (100%): the size has not been learned', l + pw - 8, t - 11); }
+    if (hi >= 0) ser.forEach((s, k) => lines.push({ c: s.c, s: `${U.plot === 'sig' ? 'direction ' + (k + 1) + (k === 0 ? ' (weakest)' : k === 5 ? ' (strongest)' : '') : 'scale'} ${fg(100 * s.a[hi], 3)}%` }));
   } else {
     const spec = U.plot === 'rate'
       ? { n: 2, S: [null, null], panels: [{ ser: [0, 1, 2].map((k) => ({ a: Hw[k], c: COL['c' + (k + 1)], lab: 'ω' + '₁₂₃'[k] })), unit: '°/s' }, { ser: [0, 1, 2].map((k) => ({ a: Htq[k], c: COL['c' + (k + 1)], lab: 'τ' + '₁₂₃'[k] })), unit: 'N·m' }], title: 'body rates, °/s, and commanded torque, N·m' }
@@ -1587,9 +1595,13 @@ function updateReadouts() {
 /* =========================================================
    Theme
    ========================================================= */
+/* the six principal directions of the Principal σ plot, weakest (red) to strongest (purple): six distinct hues */
+let SIGC = [];
 function readColors() {
   const names = ['paper', 'panel', 'sunken', 'view', 'ink', 'muted', 'rule', 'accent', 'cov', 'good', 'c1', 'c2', 'c3', 'est', 'samp', 'torque', 'mom', 'rate', 'hull', 'hull-edge'];
-  const o = {}; names.forEach((n) => { o[n] = css('--' + n); }); o.dark = css('--scheme') === 'dark'; return o;
+  const o = {}; names.forEach((n) => { o[n] = css('--' + n); }); o.dark = css('--scheme') === 'dark';
+  SIGC = [o.cov, o.c3, o.torque, o.c1, o.c2, o.est];
+  return o;
 }
 function applyTheme() {
   COL = readColors(); el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
@@ -1746,6 +1758,8 @@ if (termsSrc && el('ovwTerms')) el('ovwTerms').appendChild(termsSrc.cloneNode(tr
 // check-your-understanding questions: data-ans is the index of the right option
 $$('#ovw .quiz').forEach((q) => {
   const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  // one span per option, so inline math (<i>, <sub>) stays in the text column of the option's grid
+  opts.forEach((o) => { if (!o.querySelector(':scope > .ot')) { const sp = document.createElement('span'); sp.className = 'ot'; while (o.firstChild) sp.appendChild(o.firstChild); o.appendChild(sp); } });
   opts.forEach((o, i) => o.addEventListener('click', () => {
     opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
     why.querySelector('.verdict').textContent = i === ans ? 'Right.' : 'Not quite.';

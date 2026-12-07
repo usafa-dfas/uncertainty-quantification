@@ -2497,6 +2497,8 @@ if (termsSrc && el('ovwTerms')) el('ovwTerms').appendChild(termsSrc.cloneNode(tr
 // check-your-understanding questions: data-ans is the index of the right option
 $$('#ovw .quiz').forEach((q) => {
   const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  // one span per option, so inline math (<i>, <sub>) stays in the text column of the option's grid
+  opts.forEach((o) => { if (!o.querySelector(':scope > .ot')) { const sp = document.createElement('span'); sp.className = 'ot'; while (o.firstChild) sp.appendChild(o.firstChild); o.appendChild(sp); } });
   opts.forEach((o, i) => o.addEventListener('click', () => {
     opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
     why.querySelector('.verdict').textContent = i === ans ? 'Right.' : 'Not quite.';

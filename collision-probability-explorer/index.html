@@ -1757,12 +1757,12 @@ function drawPlot() {
     const yR = Y(S.cfg.R);
     ctx.strokeStyle = COL.hb; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(l, yR); ctx.lineTo(l + pw, yR); ctx.stroke(); ctx.setLineDash([]);
     ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, plotBot - t); ctx.clip();
-    stepLine(ctx, Hs1, X, Y, COL.cov, 2); stepLine(ctx, Hs2, X, Y, COL.cov, 1.2);
+    stepLine(ctx, Hs1, X, Y, COL.cov, 2); ctx.setLineDash([6, 4]); stepLine(ctx, Hs2, X, Y, COL.c3, 1.8); ctx.setLineDash([]);
     stepLine(ctx, Hd, X, Y, COL.sec, 2);
     if (showT) { const tm = new Float32Array(hN); for (let i = 0; i < hN; i++) tm[i] = Math.hypot(Htx[i], Hty[i]); stepLine(ctx, tm, X, Y, COL.ink, 1.4); }
     ctx.restore();
-    legendRow(ctx, l + pw - 8, t - 12, [['σ major', COL.cov, false], ['σ minor', COL.cov, false], ['estimated miss', COL.sec, false], ...(showT ? [['true miss', COL.ink, false]] : []), ['hard body R', COL.hb, true]], 'metres (log)');
-    if (hi >= 0) { lines.push({ c: COL.cov, s: `σ ${fx(Hs1[hi], 0)} × ${fx(Hs2[hi], 0)} m` }, { c: COL.sec, s: `estimated miss ${fx(Hd[hi], 0)} m` }); if (showT) lines.push({ c: COL.ink, s: `true miss ${fx(Math.hypot(Htx[hi], Hty[hi]), 0)} m` }); hoverBox(ctx, X(Ht[hi]), t, plotBot - t, lines); }
+    legendRow(ctx, l + pw - 8, t - 12, [['σ major', COL.cov, false], ['σ minor', COL.c3, true], ['estimated miss', COL.sec, false], ...(showT ? [['true miss', COL.ink, false]] : []), ['hard body R', COL.hb, true]], 'metres (log)');
+    if (hi >= 0) { lines.push({ c: COL.cov, s: `σ major ${fx(Hs1[hi], 0)} m` }, { c: COL.c3, s: `σ minor ${fx(Hs2[hi], 0)} m` }, { c: COL.sec, s: `estimated miss ${fx(Hd[hi], 0)} m` }); if (showT) lines.push({ c: COL.ink, s: `true miss ${fx(Math.hypot(Htx[hi], Hty[hi]), 0)} m` }); hoverBox(ctx, X(Ht[hi]), t, plotBot - t, lines); }
   } else {   // miss components ±3σ
     const gap = 6, pH = (plotBot - t - gap) / 2;
     const sets = [{ e: Hmx, s: Hsx, tr: Htx, n: 'radial' }, { e: Hmy, s: Hsy, tr: Hty, n: 'horizontal (across v_rel)' }];
@@ -1847,7 +1847,7 @@ function drawDilution(ctx, l, t, pw, ph, mono, ui) {
   ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted;
   ctx.beginPath(); for (let e = -2; e <= 2; e++) { const x = Math.round(X(Math.pow(10, e))) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); } ctx.stroke();
   ctx.textAlign = 'center'; for (let e = -2; e <= 2; e++) ctx.fillText(e === 0 ? '1' : e < 0 ? fx(Math.pow(10, e), -e) : String(Math.pow(10, e)), X(Math.pow(10, e)), t + ph + 12);
-  ctx.textAlign = 'left'; ctx.fillText('k, scale on σ', 6, t + ph + 12);
+  ctx.textAlign = 'left'; ctx.fillText('k', 6, t + ph + 12);
   const stepE = e1 - e0 > 8 ? 2 : 1;
   ctx.textAlign = 'right'; ctx.beginPath(); for (let e = e1; e >= e0; e -= stepE) { const y = Math.round(Y(Math.pow(10, e))) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); } ctx.stroke();
   for (let e = e1; e >= e0; e -= stepE) ctx.fillText(LOG_LBL(e), l - 6, Y(Math.pow(10, e)));
@@ -1861,7 +1861,7 @@ function drawDilution(ctx, l, t, pw, ph, mono, ui) {
   // threshold
   const yth = Y(S.cfg.threshold);
   ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(l, yth); ctx.lineTo(l + pw, yth); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
-  ctx.fillStyle = COL.accent; ctx.textAlign = 'left'; ctx.fillText('threshold', l + 6, yth - 9);
+  ctx.fillStyle = COL.accent; ctx.textAlign = 'left'; ctx.fillText('threshold', l + 6, yth - 9 < t + 8 ? yth + 10 : yth - 9);
   // curve
   ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
   ctx.strokeStyle = COL.ink; ctx.lineWidth = 2.2; ctx.beginPath();
@@ -2217,6 +2217,8 @@ if (termsSrc && el('ovwTerms')) el('ovwTerms').appendChild(termsSrc.cloneNode(tr
 // check-your-understanding questions: data-ans is the index of the right option
 $$('#ovw .quiz').forEach((q) => {
   const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  // one span per option, so inline math (<i>, <sub>) stays in the text column of the option's grid
+  opts.forEach((o) => { if (!o.querySelector(':scope > .ot')) { const sp = document.createElement('span'); sp.className = 'ot'; while (o.firstChild) sp.appendChild(o.firstChild); o.appendChild(sp); } });
   opts.forEach((o, i) => o.addEventListener('click', () => {
     opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
     why.querySelector('.verdict').textContent = i === ans ? 'Right.' : 'Not quite.';
