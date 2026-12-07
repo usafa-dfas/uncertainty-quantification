@@ -1,0 +1,213 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Gyro Calibration Explorer</div>
+      <div class="ovw-sub">How do you calibrate a gyro that is already in orbit, and which maneuvers does it take? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>A spacecraft's gyros measure how fast it is rotating, and its attitude control relies on them between star tracker fixes and during fast maneuvers. No gyro is perfect. Besides random noise, it has a <b>bias</b> (it reports a small rate when nothing is turning), <b>scale-factor errors</b> (it reports slightly more or less rotation than happened) and <b>misalignments</b> (its axes are not exactly the spacecraft's, so a turn about one axis leaks into another). Ground calibration does not survive launch vibration and years of temperature cycling, so operators recalibrate on orbit, against a star tracker.</p>
+        <p>This app asks: <b>which gyro errors can a star tracker reveal, and what maneuvers does it take to reveal them?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>Holding still, only the bias can be calibrated: scale factors and misalignments multiply the rotation rate, which is zero. A rotation about one body axis reveals the errors that multiply that axis's rate, one column of the error matrix, and nothing else. A calibration is therefore an experiment you design: rotate about every axis, as far and as fast as you can.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_E5_ERRORS}}
+          <figcaption>The two kinds of error that only rotation reveals. Real errors are a few hundred parts per million (ppm) or microradians (µrad); the figure exaggerates them.</figcaption>
+        </figure>
+        <p>The app simulates a spacecraft that follows a queue of maneuvers you build: holds, and rest-to-rest slews of 45°, 90° or 180° about one body axis at a chosen peak rate. Its gyro has a bias of about 1 °/h and scale-factor and misalignment errors of about 500 ppm (1σ), plus white noise. A <b>star tracker</b> (a camera that recognizes star patterns) reports the full attitude four times a second, to 5″ across its boresight and 30″ about it.</p>
+        <p>A <b>Kalman filter</b> estimates 15 numbers: three attitude errors, three biases and all nine elements of the error matrix <span class="sym">E</span>. It integrates the corrected gyro rate between tracker fixes and compares each fix with where it expected to be; the difference tells it what the gyro got wrong. Each element carries a 3<span class="sym">σ</span>, a bound its true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the gyro's true errors and shows the real error beside each 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: one rotation axis, one column</h3>
+        <figure class="fig">{{FIG_E5_COLUMNS}}
+          <figcaption>The error matrix <span class="sym">E</span> (rows: gyro output axes; columns: body axes the rotation is about) and the bias <span class="sym">β</span>, after three experiments.</figcaption>
+        </figure>
+        <p>The gyro reports (<span class="sym">I</span> + <span class="sym">E</span>) <span class="sym">ω</span> + <span class="sym">β</span>. While the spacecraft holds still, <span class="sym">ω</span> = 0: the error matrix multiplies zero and leaves no trace, and only the bias makes the attitude drift. The tracker sees that drift, so the bias is learned within a minute, but <span class="sym">E</span> is <b>unobservable</b>, however long you wait.</p>
+        <p>Rotate about body axis <span class="sym">b̂</span><sub class="n">1</sub> and <span class="sym">E ω</span> becomes <span class="sym">ω</span><sub class="n">1</sub> times the first column of <span class="sym">E</span>: the scale factor <span class="sym">s</span><sub class="n">1</sub> and the two misalignments <span class="sym">m</span><sub class="n">21</sub> and <span class="sym">m</span><sub class="n">31</sub>. Over a 90° slew, 500 ppm of scale-factor error turns into about 160″ of attitude error, far above the tracker's noise, so those three elements are learned. The other six still multiply zero. To calibrate everything, rotate about all three axes; holds between slews let the bias settle so it is not confused with the rest.</p>
+        <h4>What limits a calibration</h4>
+        <p>Surprisingly, not the tracker. The gyro's own white noise integrates into a random attitude wander (angle random walk) during the slew, and that wander is what a scale-factor error must stand out against. A bigger slew makes the signal larger; a faster one gives the wander less time. A noisier tracker barely changes the result.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. The gyro error model</span>
+          <div class="deq"><i>ω̃</i> = (<i>I</i> + <i>E</i>) <i>ω</i> + <i>β</i> + <i>η</i>, &emsp; <i>E</i> = [ <i>s</i><sub>1</sub> <i>m</i><sub>12</sub> <i>m</i><sub>13</sub> ; <i>m</i><sub>21</sub> <i>s</i><sub>2</sub> <i>m</i><sub>23</sub> ; <i>m</i><sub>31</sub> <i>m</i><sub>32</sub> <i>s</i><sub>3</sub> ]</div>
+          <dl class="where">
+            <dt>ω, ω̃</dt><dd>the true body rate and what the gyro reports</dd>
+            <dt>s<sub>i</sub></dt><dd>scale-factor error of gyro axis <span class="sym">i</span> (diagonal)</dd>
+            <dt>m<sub>ij</sub></dt><dd>misalignment: how much rotation about body axis <span class="sym">j</span> appears on gyro axis <span class="sym">i</span> (row = output, column = input)</dd>
+            <dt>β, η</dt><dd>the bias and the white noise (angle random walk)</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. How the errors become attitude error</span>
+          <div class="deq"><i>δθ̇</i> = −<i>Â</i><sup>T</sup> (<i>δβ</i> + <i>δE ω̂</i> + <i>η</i>)</div>
+          <dl class="where">
+            <dt>δθ</dt><dd>the attitude error (a small rotation, in inertial axes)</dd>
+            <dt>δβ, δE</dt><dd>the errors in the filter's bias and error-matrix estimates</dd>
+            <dt>Â</dt><dd>the estimated attitude matrix, which turns body-axis rates into inertial axes</dd>
+          </dl>
+          <p style="margin-top:10px">With <span class="sym">ω</span> = 0 only <span class="sym">δβ</span> drives the error. Rotating about <span class="sym">b̂</span><sub class="n">j</sub> alone gives <span class="sym">δE ω</span> = <span class="sym">ω</span><sub class="n">j</sub> × (column <span class="sym">j</span> of <span class="sym">δE</span>): that column, and only that column, becomes visible.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. What the star tracker gives</span>
+          <div class="deq"><i>z</i> = <i>δθ</i> + <i>v</i>, &emsp; <i>v</i>: 5″ across the boresight, 30″ about it</div>
+          <p style="margin-top:10px">The tracker measures the full attitude error directly. Rotation about its boresight is harder to see in a star image, so that axis is known about six times less well.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. The floor for one slew</span>
+          <div class="deq"><i>σ</i><sub>E</sub> ≈ <i>N</i> √<i>T</i> / <i>θ</i>, &emsp; <i>T</i> = 2<i>θ</i> / <i>ω</i><sub>peak</sub></div>
+          <dl class="where">
+            <dt>N</dt><dd>the gyro's angle random walk coefficient (rad/√s)</dd>
+            <dt>θ, T</dt><dd>the slew angle (rad) and its duration; a rest-to-rest slew at peak rate <span class="sym">ω</span><sub class="n">peak</sub> takes 2<span class="sym">θ</span>/<span class="sym">ω</span><sub class="n">peak</sub></dd>
+          </dl>
+          <p style="margin-top:10px">The noise wanders by <span class="sym">N</span>√<span class="sym">T</span> during the slew, and a scale-factor error <span class="sym">s</span> builds an error <span class="sym">s θ</span>. Doubling the angle or the rate improves the result by about √2. For the tactical gyro, one 90° slew at 1 °/s gives about 25 ppm (1σ).</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a sequence and restarts. The <b>Maneuver queue</b> is live: choose an axis, direction, angle and peak rate, then <b>+ Slew</b> (or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>); <b>+ Hold</b> (<kbd>H</kbd>). Remove a maneuver with ✕ until it starts. <b>Gyro, tracker and filter</b> restart the run.</span></li>
+          <li><b>Spacecraft view</b><span>The spacecraft and its body axes, the <span class="sw" style="--sw:var(--trk)"></span>tracker boresight with the 3<span class="sym">σ</span> pointing uncertainty of each axis (magnified a thousand times), the paths the axis tips have swept, and the <span class="sw" style="--sw:var(--accent)"></span>current rotation axis.</span></li>
+          <li><b>Error matrix</b><span>One cell for each element of <span class="sym">E</span> and of the bias, colored from red (still at its prior) to green (calibrated), with its 3<span class="sym">σ</span> and the percent of its prior left. During a slew, the column being revealed is outlined. Hover a cell for its true error.</span></li>
+          <li><b>History plot</b><span><b>E σ / prior</b> (log): every element, colored by its column. <b>Scale factors</b>, <b>Misalignments</b>, <b>Bias</b>, <b>Attitude</b>: true errors inside their ±3<span class="sym">σ</span> bands. <b>Rates</b>: the body rates. The strip at the bottom shows the queue, colored by axis; maneuvers still to come are faded. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads the covariance and the maneuver in progress: which column is being revealed, or which cells are still at their prior and which rotation would reveal them.</span></li>
+          <li><b>Scorecard</b><span>Sequence length, total slew angle and the worst 3<span class="sym">σ</span> left, to compare designs. NEES averages 15 for an honest filter.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 500× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+        <p style="margin-top:10px">A full tour of the controls every app shares: <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a> (opens in a new tab).</p>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="hold">
+            <h4>Holding still teaches only the bias</h4>
+            <p>Fifteen minutes of inertial hold, with the star tracker reporting four times a second.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Which of the gyro's errors (bias, scale factors, misalignments) will the filter learn?</span></p>
+            <div class="watch">The bias row of the matrix turns green within a minute; all nine cells of <i>E</i> stay red at 100% of their prior, however long you wait. With the spacecraft still, <i>E ω</i> = 0. Queue a slew (press <kbd>1</kbd>) and watch column 1 change.</div>
+          </li>
+          <li class="step" data-scen="slew1">
+            <h4>One slew, one column</h4>
+            <p>A one-minute hold, then a +90° slew about <span class="sym">b̂</span><sub class="n">1</sub> at a peak rate of 1 °/s.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Which cells of the error matrix will turn green during the slew?</span></p>
+            <div class="watch">Only column 1: <i>s</i><sub>1</sub>, <i>m</i><sub>21</sub> and <i>m</i><sub>31</sub> fall to about 5% of their prior, while the column header lights up during the slew. The other six cells stay red. On the <b>E σ / prior</b> plot, only the three column-1 lines fall.</div>
+          </li>
+          <li class="step" data-scen="each">
+            <h4>One slew per axis</h4>
+            <p>A +90° slew about each body axis in turn, with holds between.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">At the end, how much of each element's prior uncertainty will be left: about half, a tenth, or a twentieth?</span></p>
+            <div class="watch">About a twentieth: every cell ends near 5% of its prior, one column per slew. The scorecard's worst 3σ is about 80 ppm, from a prior of 1500.</div>
+          </li>
+          <li class="step" data-scen="slew1" data-cfg='{"script":[{"kind":"hold","T":60},{"kind":"slew","axis":0,"sign":1,"ang":180,"rate":2},{"kind":"hold","T":60}]}'>
+            <h4>Bigger and faster</h4>
+            <p>The slew of step 2 again, but 180° at a peak rate of 2 °/s. It takes the same time as the 90° slew at 1 °/s.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Compared with step 2, will column 1 end up better calibrated, worse, or the same?</span></p>
+            <div class="watch">Better: about 3% of the prior instead of 5%. The attitude error a scale-factor error builds grows with the angle, while the gyro's random wander grows only with the square root of the time. A 45° slew at 0.5 °/s would leave about 11%.</div>
+          </li>
+          <li class="step" data-scen="hubble">
+            <h4>Out and back on each axis</h4>
+            <p>A slew of +90° then −90° about each axis in turn.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Where does the spacecraft end up, and how will the worst 3σ compare with step 3?</span></p>
+            <div class="watch">It ends at its starting attitude, which matters when the instruments must keep away from the Sun. Each column is swept twice, so the worst 3σ falls to about 47 ppm, against 80 in step 3, for twice the turning.</div>
+          </li>
+          <li class="step" data-scen="biasOnly">
+            <h4>Ignoring E <span class="tag">Going further</span></h4>
+            <p>One slew per axis, but with a filter that estimates only the attitude and the bias, as if <i>E</i> were zero.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">In the first hold the filter is fine. What happens to its claims during the slews?</span></p>
+          </li>
+          <li class="step" data-scen="slew1" data-cfg='{"trackerGrade":"coarse"}'>
+            <h4>A worse tracker <span class="tag">Going further</span></h4>
+            <p>The slew of step 2 with a star tracker six times noisier (30″ across, 180″ about the boresight).</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will column 1 end up six times worse than in step 2?</span></p>
+            <div class="watch">No: the scale factor <i>s</i><sub>1</sub> ends near 6% instead of 5%, because the gyro's own noise sets the limit. Only <i>m</i><sub>31</sub> suffers much (about 15%): it shows up as rotation about the boresight, <i>b̂</i><sub>3</sub>, which this tracker sees poorly.</div>
+          </li>
+        </ol>
+        <p>On your own: load <b>Design your own</b> and build a sequence that beats the out-and-back worst 3σ in less time. Try the <b>MEMS</b> gyro, whose larger errors are easier to see and whose noise is larger too.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="2">
+          <p class="qq">A spacecraft holds still for a day with a perfect star tracker. What can be calibrated?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Everything, given a whole day of data.</button>
+            <button class="btn opt" type="button">The scale factors, but not the misalignments.</button>
+            <button class="btn opt" type="button">Only the bias: the other errors multiply a rate that is zero.</button>
+            <button class="btn opt" type="button">Nothing: the gyro reads zero.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The gyro reports (<i>I</i> + <i>E</i>) <i>ω</i> + <i>β</i>. With <i>ω</i> = 0, <i>E</i> leaves no trace, but the bias still makes the attitude drift, and the tracker sees that.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">A slew about <i>b̂</i><sub>2</sub> reveals which elements of <i>E</i>?</p>
+          <div class="opts">
+            <button class="btn opt" type="button"><i>m</i><sub>12</sub>, <i>s</i><sub>2</sub> and <i>m</i><sub>32</sub>: column 2.</button>
+            <button class="btn opt" type="button"><i>m</i><sub>21</sub>, <i>s</i><sub>2</sub> and <i>m</i><sub>23</sub>: row 2.</button>
+            <button class="btn opt" type="button">Only <i>s</i><sub>2</sub>.</button>
+            <button class="btn opt" type="button">All nine.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b><i>E ω</i> with <i>ω</i> along <i>b̂</i><sub>2</sub> is <i>ω</i><sub>2</sub> times column 2: the errors that turn a rotation about <i>b̂</i><sub>2</sub> into output on each gyro axis.</p>
+        </div>
+        <div class="quiz" data-ans="3">
+          <p class="qq">To calibrate the scale factors better with one slew per axis, which change helps most?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">A star tracker six times more precise.</button>
+            <button class="btn opt" type="button">Longer holds between the slews.</button>
+            <button class="btn opt" type="button">Slower slews, so the filter has more time.</button>
+            <button class="btn opt" type="button">Bigger, faster slews.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The limit is the gyro's own random walk during the slew: <i>σ</i> ≈ <i>N</i> √<i>T</i> / <i>θ</i>. A larger angle <i>θ</i> enlarges the signal and a faster slew shortens <i>T</i>; slowing down does the opposite.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Write the gyro error model <span class="sym">ω̃</span> = (<span class="sym">I</span> + <span class="sym">E</span>) <span class="sym">ω</span> + <span class="sym">β</span> + <span class="sym">η</span>, with scale factors on the diagonal and misalignments off it.</li>
+            <li>Predict which elements of <span class="sym">E</span> a slew about a given axis reveals.</li>
+            <li>Trade calibration time and slew angle against final uncertainty, and identify what limits it.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“More data always helps.”</b> Fifteen minutes of hold teach nothing about <span class="sym">E</span> (step 1).</li>
+            <li><b>“A slew about b̂₁ calibrates gyro axis 1.”</b> It calibrates column 1, the input axis, including misalignments seen on the other two gyro axes (step 2).</li>
+            <li><b>“A better star tracker means a better calibration.”</b> The gyro's own noise limits it (step 7).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Real calibrations often slew in both directions about each axis. Why, if this model learns the same from +180° as from ±90°?</summary>
+            <p>Real gyros can have asymmetric scale factors (different for positive and negative rates) and rate-dependent errors, which only both directions reveal. Returning to the start attitude also keeps the Sun out of sensitive instruments and the arrays on the Sun. This app's linear model has none of these effects, so out-and-back mainly buys more angle.</p></details>
+          <details><summary>Why do most missions estimate the bias continuously but calibrate scale factors and misalignments only occasionally?</summary>
+            <p>The bias is observable all the time and drifts, so it needs tracking. Scale factors and misalignments drift slowly and are observable only during maneuvers; estimating them continuously would let them wander, unobservable, during long holds. A planned calibration sequence every few months, and a fixed correction in between, is simpler and safer.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Errors constant except a slow bias random walk; no asymmetric or nonlinear scale factors; no g-sensitivity or temperature effects; the star tracker's frame defines the body frame exactly; tracker noise white; gyro sampled at 4 Hz.</p>
+          <h4>References</h4>
+          <p class="refs">M. E. Pittelkau, “Kalman filtering for spacecraft system alignment calibration,” <i>Journal of Guidance, Control, and Dynamics</i>, 24(6), 2001.<br>F. L. Markley and J. L. Crassidis, <i>Fundamentals of Spacecraft Attitude Determination and Control</i>, Springer, 2014.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

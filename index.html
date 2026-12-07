@@ -112,13 +112,13 @@ footer { color: var(--muted); font-size: 14px; }
         <p>On the pad, heading comes slowly from Earth's rotation. In powered ascent, thrust makes attitude observable except roll about the thrust axis, the single-vector problem again.</p>
         <span class="eqn">δψ ≈ ε<sub>E</sub> / (Ω cos L)</span>
       </div>
-      <div class="card planned">
-        <span class="badge">Planned</span>
+      <a class="card" href="gyro-calibration-explorer/">
         <span class="topic">Sensor calibration</span>
         <h3>Gyro Calibration Explorer</h3>
-        <p>Design the calibration maneuvers. Inertial hold reveals only gyro bias; slews about chosen axes expose scale factors and misalignments one column at a time.</p>
-        <span class="eqn">ω̃ = (I + S + M) ω + β + η</span>
-      </div>
+        <p>Design the calibration maneuvers. Inertial hold reveals only the gyro bias; a slew about each axis exposes the scale factors and misalignments one column of the error matrix at a time, limited by the gyro's own noise.</p>
+        <span class="eqn">ω̃ = (I + E) ω + β + η</span>
+        <span class="go">Open →</span>
+      </a>
       <a class="card" href="angles-only-navigation-explorer/">
         <span class="topic">Rendezvous and proximity operations</span>
         <h3>Angles-Only Navigation Explorer</h3>

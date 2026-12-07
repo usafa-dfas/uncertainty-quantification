@@ -1,0 +1,2167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gyro Calibration Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: instrument console. Control rail | spacecraft view and error-matrix map over the history strip | analysis rail */
+:root {
+  --scheme: light;
+  --paper: #eaedf0; --panel: #f9fafb; --sunken: #e1e5ea; --view: #f3f5f7;
+  --ink: #141a21; --muted: #586370; --rule: #cfd5dc;
+  --accent: #c97a00; --on-accent: #1a1305;
+  --cov: #cc2b26; --good: #1b8655;
+  --c1: #7340c2; --c2: #2257c2; --c3: #a0522d;
+  --trk: #08808f;
+  --hull: #c5ccd4; --hull-edge: #39424d; --solar: #2c3a57;
+  --f-ui: "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif;
+  --f-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+  --f-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --scheme: dark;
+    --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+    --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+    --accent: #ffb01f; --on-accent: #1a1305;
+    --cov: #ff5d51; --good: #45c58c;
+    --c1: #ac8dff; --c2: #5b96ff; --c3: #e8925a;
+    --trk: #35c3cc;
+    --hull: #4a5561; --hull-edge: #d5dbe2; --solar: #4f6596;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --scheme: dark;
+  --paper: #0b0e12; --panel: #13181e; --sunken: #1b2129; --view: #080b0e;
+  --ink: #e6e9ed; --muted: #8e98a5; --rule: #283039;
+  --accent: #ffb01f; --on-accent: #1a1305;
+  --cov: #ff5d51; --good: #45c58c;
+  --c1: #ac8dff; --c2: #5b96ff; --c3: #e8925a;
+  --trk: #35c3cc;
+  --hull: #4a5561; --hull-edge: #d5dbe2; --solar: #4f6596;
+  color-scheme: dark;
+}
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  height: 100%; margin: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--f-ui); font-size: 15px; line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 300px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "ctl stage ana";
+  gap: 10px 12px;
+  padding-inline: 16px;
+  padding-block: 10px 14px;
+}
+
+/* ---------- header ---------- */
+.top { grid-area: top; display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 28px; }
+.brand { display: grid; gap: 3px; }
+.eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -.005em; text-wrap: balance; }
+.lede { margin: 0; flex: 1 1 380px; max-width: 80ch; color: var(--muted); font-size: 14.5px; }
+.top-actions { display: flex; gap: 6px; margin-left: auto; position: relative; }
+
+/* ---------- rails ---------- */
+.rail { min-height: 0; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; scrollbar-width: thin; }
+.controls { grid-area: ctl; }
+.analysis { grid-area: ana; }
+.group { padding: 14px 16px 16px; border-bottom: 1px solid var(--rule); display: grid; gap: 10px; }
+.group:last-child { border-bottom: 0; }
+h2 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+h2 .unit { font-family: var(--f-num); font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 400; }
+h2 .live { font-size: 10.5px; letter-spacing: .08em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--rule); font-weight: 700; }
+h2 .live.on { color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, var(--rule)); }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+.sym { font-family: var(--f-math); font-style: italic; font-size: 1.12em; letter-spacing: 0; }
+.sym sub, sub.n { font-family: var(--f-math); font-style: normal; font-size: .72em; }
+.up { font-family: var(--f-math); font-style: normal; }
+.nc { text-transform: none; }
+
+/* sliders */
+.slider { display: grid; grid-template-columns: 52px minmax(0, 1fr) 66px; gap: 8px; align-items: center; }
+.slider label { white-space: nowrap; font-size: 14px; }
+.slider label.tag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); line-height: 1.1; white-space: normal; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--c, var(--ink)); }
+input[type=number] { width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 5px; background: var(--view); font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* buttons */
+.btn { font-size: 13.5px; font-weight: 500; line-height: 1.15; padding: 5px 10px; border-radius: 6px; cursor: pointer; background: var(--panel); border: 1px solid var(--rule); color: var(--ink); }
+a.btn { text-decoration: none; display: inline-block; }
+.btn:hover { border-color: var(--muted); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn svg { width: 14px; height: 14px; vertical-align: -2px; fill: currentColor; }
+.btn.play { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; min-width: 86px; }
+.btn.play:hover { filter: brightness(1.06); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.scen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.scen-grid .btn { text-align: left; display: grid; gap: 2px; padding: 6px 9px; }
+.scen-grid .btn small { font-size: 12px; opacity: .78; font-weight: 400; line-height: 1.2; }
+
+.seg { display: inline-flex; flex-wrap: nowrap; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.seg.full { display: flex; } .seg.full .btn { flex: 1; text-align: center; }
+
+.sensor { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 7px; background: var(--view); border-left: 4px solid var(--c); }
+.sensor .check { font-weight: 600; }
+.sensor .slider { grid-column: 1 / -1; grid-template-columns: 36px minmax(0, 1fr) 60px; }
+.sensor .state { justify-self: end; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sensor .state.on { color: var(--c); }
+.s-sun { --c: var(--sun); } .s-mag { --c: var(--mag); } .s-nad { --c: var(--nad); }
+
+.checks { display: grid; gap: 7px; }
+.check { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 14.5px; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--c, var(--ink)); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row .lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); min-width: 52px; }
+.slew-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.slew-grid .btn { text-align: center; }
+.slew-grid .b1 { color: var(--c1); font-weight: 600; } .slew-grid .b2 { color: var(--c2); font-weight: 600; } .slew-grid .b3 { color: var(--c3); font-weight: 600; }
+
+/* ---------- stage ---------- */
+.stage { grid-area: stage; min-height: 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto 250px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--rule); min-height: 0; }
+.views[data-layout="orbit"], .views[data-layout="att"] { grid-template-columns: minmax(0, 1fr); }
+.views[data-layout="orbit"] #vpA, .views[data-layout="att"] #vpO { display: none; }
+.viewport { position: relative; min-height: 0; background: var(--view); overflow: hidden; container-type: inline-size; }
+@container (max-width: 600px) { .vtitle { display: none; } .legend { top: 52px; } .cap { display: none; } }
+.viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vlabel { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; font-size: 15px; font-weight: 600; color: var(--c, var(--ink)); text-shadow: 0 0 3px var(--view), 0 0 3px var(--view), 0 0 6px var(--view); }
+.vlabel .sym { font-size: 18px; }
+.vlabel[hidden] { display: none !important; }
+
+.overlay { position: absolute; display: flex; gap: 6px; }
+.vtitle { left: 10px; top: 9px; font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.legend { left: 10px; top: 30px; flex-direction: column; align-items: flex-start; }
+.chip { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px; font-weight: 500; padding: 4px 10px 4px 7px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+.chip .sw { width: 13px; height: 13px; border-radius: 3px; border: 2px solid var(--sw); background: var(--sw); }
+.chip[aria-pressed="false"] { color: var(--muted); }
+.chip[aria-pressed="false"] .sw { background: transparent; }
+.viewbar { right: 10px; top: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+.viewbar .btn { background: color-mix(in srgb, var(--panel) 90%, transparent); }
+.viewbar .btn[aria-pressed="true"] { background: var(--ink); }
+.pill { left: 10px; bottom: 10px; max-width: min(70%, 540px); padding: 6px 11px; border-radius: 6px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 90%, transparent); font-size: 14px; font-weight: 600; line-height: 1.25; display: block; }
+.pill.bad { border-color: color-mix(in srgb, var(--cov) 60%, var(--rule)); }
+.pill.good { border-color: color-mix(in srgb, var(--good) 60%, var(--rule)); }
+.cap { right: 10px; bottom: 10px; font-size: 12.5px; color: var(--muted); text-align: right; max-width: 40%; display: block; }
+.views[data-layout="both"] .cap.wide { display: none; }
+.glfail { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+
+.transport { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--panel); }
+.transport .speed { display: flex; align-items: center; gap: 8px; min-width: 200px; flex: 0 1 280px; }
+.transport .speed label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.transport .speed input[type=range] { flex: 1 1 60px; min-width: 60px; width: auto; }
+.transport .speedN { width: 54px; flex: none; padding: 3px 5px; }
+.transport .speedX { margin-left: -6px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.transport output, .tclock { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tclock { margin-left: auto; font-size: 14px; }
+.tclock .sym { font-size: 16px; }
+.tclock .ecl { color: var(--muted); margin-left: 8px; font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.transport .seg .btn { padding: 4px 9px; }
+
+.history { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.hist-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 7px 12px 2px; }
+.hist-head .title { font-size: 12px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.hist-head .spacer { flex: 1; }
+.hist-head .hint2 { font-size: 12px; color: var(--muted); }
+.hist-head .seg .btn { padding: 3px 9px; font-size: 13px; }
+.plotwrap { position: relative; min-height: 0; }
+#plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+/* ---------- analysis ---------- */
+.regime-card { display: grid; gap: 6px; }
+.regime-card .rt { font-size: 19px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.regime-card .rs { font-size: 14px; color: var(--muted); }
+.regime-card .rs b { color: var(--ink); font-weight: 600; }
+ul.vruns { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 8px; }
+ul.vruns li { display: grid; grid-template-columns: 12px 1fr; gap: 8px; font-size: 14px; line-height: 1.38; }
+ul.vruns li > .sw { display: block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin: 5px 0 0; }
+.vwatch { margin: 2px 0 0; font-size: 14px; padding: 6px 9px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 5px 5px 0; }
+.vwatch .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+details.terms { margin-top: 2px; }
+details.terms > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+details.terms > summary:hover { color: var(--ink); }
+details.terms dl { display: grid; gap: 6px; margin: 8px 0 0; font-size: 13.5px; }
+details.terms dt { font-weight: 700; }
+details.terms dd { margin: -4px 0 0; color: var(--muted); }
+
+table.tab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.tab th { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: right; padding: 0 0 6px; line-height: 1.15; }
+table.tab th:first-child, table.tab td:first-child { text-align: left; }
+table.tab td { font-family: var(--f-num); font-size: 13px; text-align: right; padding: 4px 0; border-top: 1px solid var(--rule); white-space: nowrap; }
+table.tab td:first-child { font-family: var(--f-ui); font-weight: 600; font-size: 14px; }
+table.tab td.dir { font-family: var(--f-ui); font-size: 12.5px; color: var(--muted); text-align: left; padding-left: 10px; white-space: normal; }
+table.tab tr.r1 td:first-child { color: var(--c1); } table.tab tr.r2 td:first-child { color: var(--c2); } table.tab tr.r3 td:first-child { color: var(--c3); }
+table.tab td.hot { color: var(--cov); font-weight: 500; }
+table.tab td.ok { color: var(--good); }
+
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 26px minmax(0, 1fr) 46px; gap: 8px; align-items: center; font-size: 13px; }
+.bar .track { height: 9px; border-radius: 5px; background: var(--sunken); overflow: hidden; }
+.bar .fill { height: 100%; width: 0; background: var(--ink); border-radius: 5px; transition: width .2s; }
+.bar.weak .fill { background: var(--cov); }
+.bar .v { font-family: var(--f-num); font-size: 12px; text-align: right; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.kv dt { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.kv dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+
+.eqs { display: grid; gap: 8px; font-family: var(--f-math); font-size: 15px; line-height: 1.45; }
+.eqs .lab { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.eqs .txt { font-family: var(--f-ui); font-size: 13.5px; color: var(--muted); }
+.eqs i { font-style: italic; }
+.eqs sub, .eqs sup { font-size: .7em; }
+
+details.keys { position: relative; }
+details.keys > summary { list-style: none; }
+details.keys > summary::-webkit-details-marker { display: none; }
+details.keys .pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 280px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); }
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 14px; }
+.pop dt { font-family: var(--f-num); font-size: 12px; }
+.pop dd { margin: 0; color: var(--muted); }
+kbd { font-family: var(--f-num); font-size: 12px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--view); }
+
+/* <lesson:css> */
+/* ---------- lesson overview, "What is σ?" and the start prompt (shared by every app) ---------- */
+.btn.lesson { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: var(--accent); font-weight: 700; }
+.btn.lesson:hover { background: color-mix(in srgb, var(--accent) 28%, var(--panel)); border-color: var(--accent); }
+.linkbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; font-weight: 600; }
+.hist-head .sigbtn { padding: 3px 9px; font-size: 13px; border-color: color-mix(in srgb, var(--cov) 45%, var(--rule)); }
+.views { position: relative; }
+.startcue { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: max-content; max-width: min(440px, calc(100% - 32px)); display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 18px 16px; border-radius: 10px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 18px 50px -18px rgba(0,0,0,.45); }
+.startcue[hidden] { display: none; }
+.startcue .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.startcue .q { font-size: 15.5px; line-height: 1.4; text-wrap: pretty; }
+.startcue .btn.play { font-size: 16px; padding: 8px 20px; }
+.startcue .sub { font-size: 12.5px; color: var(--muted); }
+.vwatch.flash { animation: vflash 1.6s ease-out; }
+@keyframes vflash { 0%, 30% { background: color-mix(in srgb, var(--accent) 30%, var(--view)); } 100% { background: var(--view); } }
+
+dialog.ovw, dialog.sigd { padding: 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 80px -20px rgba(0,0,0,.55); max-width: none; max-height: none; }
+dialog.ovw::backdrop, dialog.sigd::backdrop { background: rgba(6, 9, 13, .58); }
+dialog.ovw { width: min(960px, calc(100vw - 32px)); height: min(920px, calc(100dvh - 32px)); }
+dialog.ovw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.ovw-head { display: flex; align-items: flex-start; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+.ovw-head > div { flex: 1; display: grid; gap: 3px; }
+.ovw-title { font-size: 26px; font-weight: 700; line-height: 1.05; }
+.ovw-sub { font-size: 14.5px; color: var(--muted); }
+.ovw-x { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.ovw-main { display: grid; grid-template-columns: 178px minmax(0, 1fr); min-height: 0; }
+.ovw-nav { border-right: 1px solid var(--rule); padding: 12px 8px; overflow: auto; display: grid; align-content: start; gap: 1px; }
+.ovw-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.ovw-nav a:hover { color: var(--ink); }
+.ovw-nav a.on { color: var(--ink); background: var(--sunken); font-weight: 600; }
+.ovw-body { position: relative; overflow: auto; padding: 0 30px 40px; font-size: 16px; line-height: 1.55; scrollbar-width: thin; }
+.ovw-body > section { max-width: 78ch; padding-top: 22px; }
+.ovw-body > section + section { border-top: 1px solid var(--rule); margin-top: 22px; }
+.ovw-body h3 { margin: 0 0 10px; font-size: 21px; line-height: 1.2; }
+.ovw-body h4 { margin: 16px 0 6px; font-size: 16.5px; }
+.ovw-body p { margin: 0 0 11px; }
+.ovw-body ul, .ovw-body ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ovw-body b { font-weight: 600; }
+.ovw-body .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--sw); margin-right: 4px; vertical-align: 0; }
+.big { margin: 14px 0 6px; padding: 12px 16px; border-left: 4px solid var(--accent); background: var(--view); border-radius: 0 8px 8px 0; font-size: 16.5px; }
+.big .lbl, .eqb .lab { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.fig { margin: 14px 0 16px; }
+.fig svg { width: 100%; height: auto; display: block; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; }
+.fig svg text { font-family: var(--f-ui); }
+.fig svg .t { font-size: 15px; fill: var(--ink); }
+.fig svg .tb { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.fig svg .ts { font-size: 13.5px; fill: var(--ink); }
+.fig svg .tm { font-size: 13.5px; fill: var(--muted); }
+.fig svg .sy { font-family: var(--f-math); font-style: italic; font-size: 17px; }
+.fig figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+.eqb { margin: 16px 0 14px; }
+.deq { font-family: var(--f-math); font-size: 21px; text-align: center; padding: 10px 12px; background: var(--view); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; white-space: nowrap; }
+.deq i { font-style: italic; } .deq sub, .deq sup { font-size: .68em; }
+dl.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 10px 0 0; font-size: 15px; }
+dl.where dt { font-family: var(--f-math); font-style: italic; font-size: 17px; text-align: right; }
+dl.where dd { margin: 0; color: var(--muted); }
+ul.screen { list-style: none; padding: 0; }
+ul.screen li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); }
+ul.screen li > b:first-child { font-weight: 700; }
+ol.steps { list-style: none; padding: 0; counter-reset: st; display: grid; gap: 12px; }
+li.step { counter-increment: st; position: relative; border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px 12px 54px; background: var(--panel); }
+li.step::before { content: counter(st); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--sunken); color: var(--ink); }
+li.step.done::before { content: "✓"; background: var(--good); color: var(--panel); }
+li.step.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+li.step h4 { margin: 2px 0 4px; }
+li.step h4 .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-left: 8px; }
+li.step p { margin: 0 0 8px; }
+li.step .predict { padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--view); border-radius: 0 6px 6px 0; }
+li.step .predict .lbl { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 6px; }
+li.step .watch { display: none; }
+li.step .step-act { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+li.step .step-act .note { font-size: 13px; }
+.quiz { border: 1px solid var(--rule); border-radius: 9px; padding: 12px 14px; margin: 0 0 12px; }
+.quiz .qq { font-weight: 600; margin: 0 0 8px; }
+.quiz .opts { display: grid; gap: 6px; counter-reset: op; }
+.quiz .opt { counter-increment: op; text-align: left; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; font-size: 15px; padding: 7px 10px; line-height: 1.35; }
+.quiz .opt::before { content: counter(op, upper-alpha) "."; font-weight: 700; color: var(--muted); }
+.quiz .opt:disabled { opacity: 1; cursor: default; }
+.quiz .opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--panel)); }
+.quiz .opt.wrong { border-color: var(--cov); background: color-mix(in srgb, var(--cov) 12%, var(--panel)); }
+.quiz .why { margin: 10px 0 0; font-size: 15px; }
+.quiz .why .verdict { margin-right: 6px; }
+#ovwTerms dl { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 15px; }
+#ovwTerms dt { font-weight: 700; } #ovwTerms dd { margin: 0; color: var(--muted); }
+details.inst > summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+details.inst[open] > summary { margin-bottom: 8px; }
+.refs { font-size: 14.5px; color: var(--muted); }
+.ovw-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; border-top: 1px solid var(--rule); }
+.ovw-foot .spacer { flex: 1; }
+.ovw-foot .check { font-size: 14px; }
+
+dialog.sigd { width: min(660px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+dialog.sigd[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.sigd .ovw-body { padding: 0 22px 22px; }
+.sigd .ovw-body > section { padding-top: 14px; }
+.sigd .ovw-title { font-size: 22px; }
+
+@media (max-width: 760px) {
+  dialog.ovw, dialog.sigd { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .ovw-head { padding: 12px 14px 10px; }
+  .ovw-title { font-size: 22px; }
+  .ovw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ovw-nav { display: flex; border-right: 0; border-bottom: 1px solid var(--rule); padding: 6px 8px; gap: 2px; scrollbar-width: none; }
+  .ovw-body { padding: 0 16px 32px; font-size: 15.5px; }
+  ul.screen li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  li.step { padding-left: 14px; padding-top: 48px; }
+  #ovwTerms dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } #ovwTerms dd { margin-bottom: 8px; }
+  .ovw-foot { padding: 8px 14px; }
+  .startcue .q { font-size: 14.5px; }
+}
+@media print {
+  html, body { height: auto !important; background: #fff; }
+  .app, dialog.sigd, .ovw-nav, .ovw-foot, .ovw-x, .step-act, dialog::backdrop { display: none !important; }
+  dialog.ovw[open] { position: static; display: block; width: auto; height: auto; border: 0; box-shadow: none; overflow: visible; }
+  .ovw-main { display: block; }
+  .ovw-body { overflow: visible; padding: 0; }
+  .ovw-body > section { max-width: none; break-inside: auto; }
+  .fig, .eqb, li.step, .quiz { break-inside: avoid; }
+  .ovw-body h3, .ovw-body h4, .eqb .lab { break-after: avoid; }
+}
+/* </lesson:css> */
+/* ---------- responsive ---------- */
+@media (max-width: 1279px) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "top top" "ctl stage" "ctl ana"; align-items: start; }
+  .rail { overflow: visible; }
+  .stage { grid-template-rows: min(62vh, 620px) auto 260px; }
+  .analysis { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "ctl" "ana"; padding-inline: 10px; }
+  h1 { font-size: 26px; }
+  .stage { grid-template-rows: auto auto 250px; }
+  .views { grid-template-columns: minmax(0, 1fr); grid-template-rows: 360px 380px; }
+  .views[data-layout="orbit"], .views[data-layout="att"] { grid-template-rows: min(64vh, 520px); }
+  .cap, .hist-head .hint2 { display: none !important; }
+  .viewbar { max-width: 62%; }
+  .legend .chip { font-size: 12.5px; padding: 3px 8px 3px 6px; }
+  .pill { max-width: calc(100% - 20px); font-size: 13px; }
+  .tclock { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
+/* ---------- this app: error-matrix map, maneuver queue, scorecard ---------- */
+.viewport.mat { display: grid; place-items: center; padding: 46px 14px 16px; overflow: auto; }
+.emat { display: grid; grid-template-columns: 74px repeat(3, minmax(0, 1fr)); gap: 6px; width: min(100%, 560px); }
+.emat .hd { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: grid; place-items: center; text-align: center; line-height: 1.15; padding: 2px 0; }
+.emat .hd.col { border-radius: 6px; padding: 4px 0; }
+.emat .hd.col.on { color: var(--on-accent); background: var(--accent); }
+.emat .hd .sym { text-transform: none; font-size: 15px; }
+.emat .rh { justify-items: end; text-align: right; padding-right: 4px; }
+.cell { --p: 0; position: relative; border-radius: 7px; padding: 7px 8px 6px; min-height: 64px; display: grid; align-content: space-between; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  background: color-mix(in srgb, color-mix(in srgb, var(--good) calc(var(--p) * 100%), var(--cov)) 26%, var(--panel)); }
+.cell.rev { box-shadow: 0 0 0 2px var(--accent); }
+.cell .nm { font-family: var(--f-math); font-style: italic; font-size: 16px; line-height: 1; }
+.cell .nm sub { font-style: normal; font-size: .7em; }
+.cell .v { font-family: var(--f-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.cell .v .u { font-size: 10.5px; color: var(--muted); margin-left: 2px; }
+.cell .pr { font-size: 11.5px; color: var(--muted); }
+.cell .bar { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.cell .bar i { display: block; height: 100%; width: calc(var(--r) * 100%); background: color-mix(in srgb, var(--good) calc(var(--p) * 100%), var(--cov)); }
+.cell.bias { min-height: 54px; }
+.emat .gap { grid-column: 1 / -1; height: 2px; }
+.emat-key { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--muted); width: min(100%, 560px); flex-wrap: wrap; }
+.emat-key .grad { width: 120px; height: 9px; border-radius: 5px; background: linear-gradient(90deg, color-mix(in srgb, var(--cov) 60%, var(--panel)), color-mix(in srgb, var(--good) 60%, var(--panel))); }
+.matwrap { display: grid; justify-items: center; width: 100%; }
+@container (max-width: 420px) { .emat { grid-template-columns: 44px repeat(3, minmax(0, 1fr)); gap: 4px; } .cell { padding: 5px; min-height: 56px; } .cell .pr { display: none; } .emat .hd { font-size: 10.5px; } }
+.qbuild { display: grid; gap: 8px; }
+.qbuild .row .seg .btn { padding: 4px 9px; }
+.qlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow: auto; }
+.qlist li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13.5px; padding: 4px 6px 4px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--view); }
+.qlist li .sw { width: 10px; height: 10px; border-radius: 2px; background: var(--sw); }
+.qlist li.done { opacity: .5; }
+.qlist li.act { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.qlist li .t { font-family: var(--f-num); font-size: 11.5px; color: var(--muted); }
+.qlist li button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 13px; padding: 0 4px; }
+.qlist li button:hover { color: var(--cov); }
+.qlist .empty { font-size: 13px; color: var(--muted); border-style: dashed; background: none; grid-template-columns: 1fr; }
+.qbtns { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.qbtns .btn.add { font-weight: 700; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.score { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; align-items: baseline; }
+.score dt { color: var(--muted); font-size: 14px; }
+.score dd { margin: 0; text-align: right; font-family: var(--f-num); font-size: 13px; }
+.score dd .u { color: var(--muted); font-size: 11.5px; margin-left: 4px; }
+.score dd.good { color: var(--good); } .score dd.bad { color: var(--cov); }
+.views[data-layout="sc"], .views[data-layout="mat"] { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1700px) { .hist-head .hint2 { display: none; } }
+.views[data-layout="sc"] #vpE, .views[data-layout="mat"] #vpS { display: none; }
+@media (max-width: 760px) {
+  .views { grid-template-rows: 360px auto; }
+  .views[data-layout="sc"], .views[data-layout="mat"] { grid-template-rows: min(64vh, 520px); }
+  .viewport.mat { padding-top: 40px; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">Uncertainty quantification · sensor calibration</div>
+      <h1>Gyro Calibration Explorer</h1>
+    </div>
+    <p class="lede">A star tracker can calibrate a gyro's bias while the spacecraft holds still, but its scale-factor and misalignment errors show up only when the spacecraft turns: a rotation about one body axis reveals one column of the error matrix. Calibration maneuvers are an experiment you design.</p>
+    <div class="top-actions">
+      <button class="btn lesson" id="lessonBtn" type="button" title="What this lesson teaches, how to use the app, and step-by-step things to try (O)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg> Lesson overview</button>
+      <a class="btn" href="../" title="Back to the menu of all apps">All lessons</a>
+      <details class="keys" id="keys">
+        <summary class="btn" title="Keyboard shortcuts for this app">Shortcuts</summary>
+        <div class="pop">
+          <dl>
+            <dt><kbd>O</kbd></dt><dd>Lesson overview</dd>
+            <dt><kbd>Space</kbd></dt><dd>Play or pause</dd>
+            <dt><kbd>R</kbd></dt><dd>Restart from <span class="sym">t</span> = 0</dd>
+            <dt><kbd>N</kbd></dt><dd>New random draw</dd>
+            <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Queue a slew about <span class="sym">b̂</span><sub class="n">1</sub>, <span class="sym">b̂</span><sub class="n">2</sub>, <span class="sym">b̂</span><sub class="n">3</sub> (direction, angle and rate as set)</dd>
+            <dt><kbd>H</kbd></dt><dd>Queue a hold</dd>
+            <dt><kbd>T</kbd></dt><dd>Star tracker on or off</dd>
+            <dt><kbd>F</kbd></dt><dd>Fit the spacecraft view</dd>
+            <dt><kbd>0</kbd></dt><dd>Isometric view</dd>
+            <dt><kbd>V</kbd></dt><dd>Both panels, spacecraft, or error matrix</dd>
+            <dt>Mouse</dt><dd>Drag rotate, right-drag or Shift-drag pan, scroll zoom</dd>
+          </dl>
+        </div>
+      </details>
+      <button class="btn" id="themeBtn" type="button" title="Switch between light and dark colors">Dark</button>
+      <button class="btn" id="fsBtn" type="button" title="Fill the screen with the app (Esc to leave)">Full screen</button>
+    </div>
+  </header>
+
+  <!-- ================= controls ================= -->
+  <aside class="rail controls" aria-label="Controls">
+    <section class="group">
+      <h2>Scenarios</h2>
+      <div class="scen-grid" id="scenGrid">
+        <button class="btn" type="button" data-scen="hold" title="Fifteen minutes holding still with the star tracker on: only the gyro bias can be calibrated">Inertial hold<small>Bias only</small></button>
+        <button class="btn" type="button" data-scen="slew1" title="A one-minute hold, then one +90° slew about b̂1 at 1 °/s peak: reveals column 1 of E (s₁, m₂₁, m₃₁)">One slew about b̂₁<small>One column of E</small></button>
+        <button class="btn" type="button" data-scen="each" title="A +90° slew about each body axis in turn, with holds between: reveals every column of E">One slew per axis<small>All nine elements</small></button>
+        <button class="btn" type="button" data-scen="hubble" title="A slew out and back (+90°, then −90°) about each axis in turn, like the on-orbit gyro calibrations of the Hubble Space Telescope">Out and back, each axis<small>A classic sequence</small></button>
+        <button class="btn" type="button" data-scen="design" title="An empty queue after a one-minute hold: build your own sequence with the Maneuver queue and compare designs on the scorecard">Design your own<small>Use the scorecard</small></button>
+        <button class="btn" type="button" data-scen="biasOnly" title="One slew per axis with a filter that estimates only the bias: it cannot explain what the scale factors and misalignments do during the slews">Bias-only filter<small>E not modelled</small></button>
+      </div>
+    </section>
+
+    <section class="group">
+      <h2>Maneuver queue <span class="live on" title="Changes apply immediately, without a restart">Live</span></h2>
+      <div class="qbuild">
+        <div class="row"><span class="lbl">Axis</span>
+          <div class="seg" role="group" aria-label="Slew axis" id="axSeg">
+            <button class="btn" type="button" data-ax="0" title="Next slew about body axis b̂1"><span class="sym">b̂</span><sub class="n">1</sub></button>
+            <button class="btn" type="button" data-ax="1" title="Next slew about body axis b̂2"><span class="sym">b̂</span><sub class="n">2</sub></button>
+            <button class="btn" type="button" data-ax="2" title="Next slew about body axis b̂3 (the tracker boresight)"><span class="sym">b̂</span><sub class="n">3</sub></button>
+          </div>
+          <div class="seg" role="group" aria-label="Slew direction" id="sgnSeg">
+            <button class="btn" type="button" data-sgn="1" title="Positive rotation (right-hand rule)">+</button>
+            <button class="btn" type="button" data-sgn="-1" title="Negative rotation">−</button>
+          </div>
+        </div>
+        <div class="row"><span class="lbl">Angle</span>
+          <div class="seg" role="group" aria-label="Slew angle" id="angSeg">
+            <button class="btn" type="button" data-ang="45" title="Slew 45°">45°</button>
+            <button class="btn" type="button" data-ang="90" title="Slew 90°">90°</button>
+            <button class="btn" type="button" data-ang="180" title="Slew 180°">180°</button>
+          </div>
+        </div>
+        <div class="slider"><label class="tag" for="rateR" title="Peak rate of the next slew, °/s. A rest-to-rest slew of angle θ at peak rate ω takes 2θ/ω">Peak rate, °/s</label><input type="range" id="rateR" min="0.25" max="3" step="0.05" aria-label="Peak slew rate slider"><input type="number" id="rateN" min="0.05" max="10" step="any" aria-label="Peak slew rate, degrees per second"></div>
+        <div class="slider"><label class="tag" for="holdR" title="Length of the next hold, s">Hold, s</label><input type="range" id="holdR" min="10" max="600" step="10" aria-label="Hold length slider"><input type="number" id="holdN" min="1" max="3600" step="any" aria-label="Hold length, seconds"></div>
+        <div class="qbtns">
+          <button class="btn add" type="button" id="addSlew" title="Add the slew set above to the end of the queue (1, 2, 3 for each axis)">+ Slew</button>
+          <button class="btn add" type="button" id="addHold" title="Add a hold of the length set above to the end of the queue (H)">+ Hold</button>
+          <button class="btn" type="button" id="clearQ" title="Remove every maneuver that has not started yet">Clear</button>
+        </div>
+        <ol class="qlist" id="qlist" aria-label="Maneuver queue"></ol>
+      </div>
+      <label class="check" style="--c:var(--trk)"><input type="checkbox" id="onTrk" title="Use the star tracker measurements (T). Without them nothing can be calibrated"> Star tracker on</label>
+      <p class="note">Slews are rest to rest, about a body axis, and queue one after another. A maneuver can be removed until it starts.</p>
+    </section>
+
+    <section class="group">
+      <h2>Gyro, tracker and filter <span class="live" title="Changing these restarts the run">Restarts</span></h2>
+      <div class="row"><span class="lbl">Gyro</span>
+        <div class="seg" role="group" aria-label="Gyro grade" id="gradeSeg">
+          <button class="btn" type="button" data-grade="mems" title="MEMS: bias 10 °/h, scale factor 3000 ppm, misalignment 3000 µrad, ARW 0.15 °/√h (1σ)">MEMS</button>
+          <button class="btn" type="button" data-grade="tactical" title="Tactical: bias 1 °/h, scale factor 500 ppm, misalignment 500 µrad, ARW 0.01 °/√h (1σ)">Tactical</button>
+          <button class="btn" type="button" data-grade="navigation" title="Navigation: bias 0.05 °/h, scale factor 50 ppm, misalignment 50 µrad, ARW 0.002 °/√h (1σ)">Navigation</button>
+        </div>
+      </div>
+      <div class="row"><span class="lbl">Tracker</span>
+        <div class="seg" role="group" aria-label="Star tracker grade" id="tgSeg">
+          <button class="btn" type="button" data-tg="precise" title="Precise tracker: 5″ across the boresight, 30″ about it (1σ)">Precise</button>
+          <button class="btn" type="button" data-tg="coarse" title="Coarse tracker: 30″ across the boresight, 180″ about it (1σ)">Coarse</button>
+        </div>
+        <div class="seg" role="group" aria-label="Star tracker rate" id="hzSeg">
+          <button class="btn" type="button" data-hz="1" title="One attitude fix per second">1 Hz</button>
+          <button class="btn" type="button" data-hz="4" title="Four attitude fixes per second">4 Hz</button>
+        </div>
+      </div>
+      <div class="row"><span class="lbl">Filter</span>
+        <div class="seg" role="group" aria-label="Filter states" id="estSeg">
+          <button class="btn" type="button" data-est="E" title="Estimate attitude, bias and all nine elements of E: 15 states">Bias + E</button>
+          <button class="btn" type="button" data-est="bias" title="Estimate attitude and bias only, as if E were zero: 6 states">Bias only</button>
+        </div>
+      </div>
+      <p class="note">The true errors are drawn from the grade's σ, and the filter starts with exactly that uncertainty. Attitude starts uncertain by 0.1° per axis.</p>
+      <div class="row"><button class="btn" type="button" id="seedBtn" title="Restart with a new random draw of the truth and the sensor noise (N)">New random draw</button><span class="note" id="seedOut"></span></div>
+    </section>
+  </aside>
+
+  <!-- ================= stage ================= -->
+  <main class="stage">
+    <div class="views" id="views" data-layout="both">
+      <div class="startcue" id="startCue" hidden>
+        <span class="lbl" id="cueLbl">Ready</span>
+        <div class="q" id="cueQ"></div>
+        <button class="btn play" type="button" id="cuePlay" title="Run the simulation (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Press Play to start</button>
+        <span class="sub">or press Space<span> · <button class="linkbtn" type="button" id="cueOvw" title="Open the lesson overview (O)">Lesson overview</button></span></span>
+      </div>
+      <div class="viewport" id="vpS">
+        <canvas id="glS" aria-label="3D view of the spacecraft, its body axes, the star tracker boresight and the attitude uncertainty"></canvas>
+        <div class="labels" id="labelsS"></div>
+        <div class="overlay vtitle">Spacecraft · inertial axes</div>
+        <div class="overlay legend" role="group" aria-label="Show or hide in the spacecraft view">
+          <button class="chip" type="button" data-sshow="body" style="--sw:var(--hull)" aria-pressed="true" title="Show or hide the spacecraft and its body axes b̂1, b̂2, b̂3"><span class="sw"></span>Spacecraft and axes</button>
+          <button class="chip" type="button" data-sshow="cones" style="--sw:var(--trk)" aria-pressed="true" title="Show or hide the tracker boresight and the 3σ pointing uncertainty of each body axis, magnified"><span class="sw"></span>Tracker, 3σ cones</button>
+          <button class="chip" type="button" data-sshow="traces" style="--sw:var(--c2)" aria-pressed="true" title="Show or hide the paths the body-axis tips have traced in inertial space: which axes have been swept by rotation"><span class="sw"></span>Axis traces</button>
+          <button class="chip" type="button" data-sshow="axis" style="--sw:var(--accent)" aria-pressed="true" title="Show or hide the current rotation axis during a slew"><span class="sw"></span>Rotation axis</button>
+        </div>
+        <div class="overlay viewbar">
+          <div class="seg" role="group" aria-label="Spacecraft view direction">
+            <button class="btn" type="button" data-sview="iso" title="Isometric (0)">Iso</button>
+            <button class="btn" type="button" data-sview="bore" title="Look straight down the tracker boresight, b̂3">Down boresight</button>
+          </div>
+          <div class="seg" role="group" aria-label="Uncertainty magnification" id="magSeg">
+            <button class="btn" type="button" data-mag="1000" title="Cones magnified 1000 times">×1000</button>
+            <button class="btn" type="button" data-mag="5000" title="Cones magnified 5000 times">×5000</button>
+          </div>
+          <button class="btn" type="button" id="fitS" title="Reframe the spacecraft view (F)">Fit</button>
+        </div>
+        <div class="overlay cap wide" id="capS">Attitude uncertainty is arcseconds: the cones are magnified.</div>
+        <div class="overlay pill" id="pill">—</div>
+      </div>
+      <div class="viewport mat" id="vpE">
+        <div class="overlay vtitle">Gyro error matrix <span class="sym nc">E</span> · <span class="nc">σ</span> left as % of prior</div>
+        <div class="matwrap">
+          <div class="emat" id="emat" role="table" aria-label="Uncertainty left in each element of the gyro error matrix and in the bias"></div>
+          <div class="emat-key"><span>unknown</span><span class="grad"></span><span>calibrated</span><span style="margin-left:auto">row: gyro output axis · column: body input axis</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="btn play" type="button" id="playBtn"></button>
+      <button class="btn" type="button" id="resetBtn" title="Restart from t = 0 (R)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7l1.4.5A4 4 0 1 0 8 4v2L4.8 3.3 8 .5z"/></svg> Restart</button>
+      <div class="speed">
+        <label for="speedR">Speed</label>
+        <input type="range" id="speedR" min="0" max="2.7" step="0.01" aria-label="Simulation speed" title="Simulation speed, log scale: 1× is real time, up to 500×">
+        <input type="number" id="speedN" class="speedN" min="0.1" max="500" step="any" aria-label="Simulation speed, multiples of real time" title="Simulation speed in multiples of real time (0.1 to 500). Type a value and press Enter"><span class="speedX">×</span>
+      </div>
+      <div class="seg" role="group" aria-label="Panels shown" id="layoutSeg">
+        <button class="btn" type="button" data-layout="both" title="Show the spacecraft and the error matrix side by side (V cycles the layouts)">Both</button>
+        <button class="btn" type="button" data-layout="sc" title="Show only the spacecraft view">Spacecraft</button>
+        <button class="btn" type="button" data-layout="mat" title="Show only the error matrix">Matrix</button>
+      </div>
+      <div class="tclock"><span class="sym">t</span> = <span id="tOut">0</span><span class="ecl" id="stateOut"></span></div>
+    </div>
+
+    <div class="history">
+      <div class="hist-head">
+        <span class="title">History</span>
+        <div class="seg" role="group" aria-label="Plot" id="plotSeg">
+          <button class="btn" type="button" data-plot="rel" title="σ of each element of E as a percent of its prior (log). Colored by column, the rotation axis that reveals it; solid: scale factors, dashed: misalignments">E σ / prior (log)</button>
+          <button class="btn" type="button" data-plot="sf" title="Scale-factor errors s₁, s₂, s₃ with the filter ±3σ, ppm">Scale factors</button>
+          <button class="btn" type="button" data-plot="mis" title="Misalignment errors, grouped by the column of E (the rotation axis that reveals them), with the filter ±3σ, µrad">Misalignments</button>
+          <button class="btn" type="button" data-plot="bias" title="Gyro bias errors with the filter ±3σ, °/h">Bias</button>
+          <button class="btn" type="button" data-plot="att" title="Attitude error about each body axis with the filter ±3σ, arcsec">Attitude</button>
+          <button class="btn" type="button" data-plot="rate" title="True body rates, °/s, with the maneuver queue">Rates</button>
+        </div>
+        <button class="btn sigbtn" type="button" id="sigBtn" data-sig title="What σ and 3σ mean, and how to read the ±3σ bands and red errors">What is <span class="sym">σ</span>?</button>
+        <span class="spacer"></span>
+        <span class="hint2">Drag to pan · Scroll to zoom time · Double-click to reset</span>
+        <button class="btn" type="button" id="liveBtn" aria-pressed="true" title="Scroll the history plot with the run, showing the most recent stretch. Drag or zoom the plot to leave live mode">Live</button>
+        <button class="btn" type="button" id="allBtn" title="Show the whole run and the queued maneuvers on the history plot">Show all</button>
+      </div>
+      <div class="plotwrap"><canvas id="plot" aria-label="Calibration uncertainty and errors versus time, with the maneuver queue" title="Hover to read values. Drag to pan, scroll to zoom in time, double-click to return to live"></canvas></div>
+    </div>
+  </main>
+
+  <!-- ================= analysis ================= -->
+  <aside class="rail analysis" aria-label="Analysis">
+    <section class="group regime-card">
+      <h2>What is happening</h2>
+      <div class="rt" id="regTitle">—</div>
+      <div class="rs" id="regSub"></div>
+      <ul class="vruns" id="regList"></ul>
+      <p class="vwatch" id="regWatch"></p>
+      <details class="terms">
+        <summary title="Short definitions of the terms used in this app">New to this? Key terms</summary>
+        <dl>
+          <dt><span class="sym">σ</span>, 3<span class="sym">σ</span></dt><dd>Standard deviation: the typical size of an error. The true error should lie within ±3<span class="sym">σ</span> about 99.7% of the time.</dd>
+          <dt>Truth and error</dt><dd>The simulation knows the gyro's true errors; the error shown is estimate minus truth. A real filter never sees it.</dd>
+          <dt>Gyro bias <span class="sym">β</span></dt><dd>A rate the gyro reports even when the spacecraft is still, °/h.</dd>
+          <dt>Scale-factor error <span class="sym">s</span></dt><dd>A fractional error in how much rate the gyro reports, in ppm (parts per million): 500 ppm makes a 90° turn read as 90.045°.</dd>
+          <dt>Misalignment <span class="sym">m</span></dt><dd>Part of the rotation about one axis that leaks into another gyro axis, because the gyro's axes are not exactly the body's, in µrad.</dd>
+          <dt>Error matrix <span class="sym">E</span></dt><dd>Scale factors on the diagonal, misalignments off it. Row = gyro output axis, column = body input axis: <span class="sym">m</span><sub class="n">21</sub> is how much rotation about <span class="sym">b̂</span><sub class="n">1</sub> shows up on gyro axis 2.</dd>
+          <dt>Star tracker</dt><dd>A camera that matches star patterns and reports the full attitude, here 5″ across its boresight and 30″ about it (1σ).</dd>
+          <dt>Observable</dt><dd>A quantity is observable if different values of it produce different measurements. While the spacecraft holds still, <span class="sym">E ω</span> = 0, so <span class="sym">E</span> is not.</dd>
+          <dt>Kalman filter (EKF)</dt><dd>Predicts the attitude with the corrected gyro rate, then corrects with each tracker fix; it estimates 15 numbers here: attitude, bias and <span class="sym">E</span>.</dd>
+          <dt>ARW</dt><dd>Angle random walk: the gyro's white noise, which integrates to a random attitude error growing like √<span class="sym">t</span>. It sets the floor on how well one slew can calibrate.</dd>
+          <dt>NEES</dt><dd><span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span>: averages 15 for an honest 15-state filter (6 for bias only). Much larger means overconfident.</dd>
+        </dl>
+        <p class="note" style="margin-top:8px">More, with interactive examples: <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>.</p>
+      </details>
+    </section>
+
+    <section class="group">
+      <h2>Calibration scorecard</h2>
+      <dl class="score" id="score"></dl>
+      <p class="note">Compare sequences: a good design reaches small 3σ in little time and little turning.</p>
+    </section>
+
+    <section class="group">
+      <h2>Gyro bias <span class="unit">°/h</span></h2>
+      <table class="tab" id="tabB">
+        <thead><tr><th title="Gyro axis">Axis</th><th title="Filter 3σ uncertainty, °/h"><span class="nc">3σ</span></th><th title="Estimate minus truth, °/h. The filter never sees this. Red when outside ±3σ">Error</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="group">
+      <h2>Attitude knowledge <span class="unit">arcsec</span></h2>
+      <table class="tab" id="tabA">
+        <thead><tr><th title="Body axis; b̂3 is the tracker boresight">Body axis</th><th title="Filter 3σ uncertainty about this axis, arcsec"><span class="nc">3σ</span></th><th title="Estimate minus truth, arcsec. The filter never sees this. Red when outside ±3σ">Error</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">Rotation about the boresight, <span class="sym">b̂</span><sub class="n">3</sub>, is known about six times less well than across it.</p>
+    </section>
+
+    <section class="group">
+      <h2>The math</h2>
+      <div class="eqs">
+        <div><span class="lab">Gyro</span><br><i>ω̃</i> = (<i>I</i> + <i>E</i>) <i>ω</i> + <i>β</i> + <i>η</i>,&ensp; <i>E</i> = [ <i>s</i><sub>1</sub> <i>m</i><sub>12</sub> <i>m</i><sub>13</sub> ; <i>m</i><sub>21</sub> <i>s</i><sub>2</sub> <i>m</i><sub>23</sub> ; <i>m</i><sub>31</sub> <i>m</i><sub>32</sub> <i>s</i><sub>3</sub> ]</div>
+        <div><span class="lab">Attitude error</span><br><i>δθ̇</i> = −<i>Â</i><sup>T</sup> (<i>δβ</i> + <i>δE ω̂</i> + <i>η</i>)</div>
+        <div class="txt">In a hold <span class="sym">ω</span> = 0 and only the bias drives the error. A rotation about <span class="sym">b̂</span><sub class="n">j</sub> makes <span class="sym">δE ω</span> = <span class="sym">ω</span><sub class="n">j</sub> × (column <span class="sym">j</span> of <span class="sym">δE</span>), so it reveals that column and no other.</div>
+        <div><span class="lab">Single-slew floor</span><br><i>σ</i><sub>E</sub> ≈ <i>N</i> √<i>T</i> / <i>θ</i>,&ensp; <i>T</i> = 2<i>θ</i> / <i>ω</i><sub>peak</sub></div>
+        <div class="txt">The gyro's own random walk (ARW <span class="sym">N</span>) over a slew of angle <span class="sym">θ</span> and duration <span class="sym">T</span> limits what one slew can teach; the tracker hardly matters. Bigger and faster slews help.</div>
+        <div><span class="lab">Filter</span><br><i>x</i> = [<i>δθ</i>; <i>δβ</i>; <i>δe</i>], 15 states;&ensp; tracker: <i>z</i> = <i>δθ</i> + <i>Â</i><sup>T</sup><i>v</i></div>
+        <div class="txt">Attitude error in inertial axes, exact Φ for a rate held over each 0.25 s step, Joseph-form update with the tracker's anisotropic noise rotated into inertial axes.</div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<!-- <lesson:dialogs> -->
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Gyro Calibration Explorer</div>
+      <div class="ovw-sub">How do you calibrate a gyro that is already in orbit, and which maneuvers does it take? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>A spacecraft's gyros measure how fast it is rotating, and its attitude control relies on them between star tracker fixes and during fast maneuvers. No gyro is perfect. Besides random noise, it has a <b>bias</b> (it reports a small rate when nothing is turning), <b>scale-factor errors</b> (it reports slightly more or less rotation than happened) and <b>misalignments</b> (its axes are not exactly the spacecraft's, so a turn about one axis leaks into another). Ground calibration does not survive launch vibration and years of temperature cycling, so operators recalibrate on orbit, against a star tracker.</p>
+        <p>This app asks: <b>which gyro errors can a star tracker reveal, and what maneuvers does it take to reveal them?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>Holding still, only the bias can be calibrated: scale factors and misalignments multiply the rotation rate, which is zero. A rotation about one body axis reveals the errors that multiply that axis's rate, one column of the error matrix, and nothing else. A calibration is therefore an experiment you design: rotate about every axis, as far and as fast as you can.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig"><svg viewBox="0 0 600 226" role="img" aria-label="Left: a scale-factor error makes a 90 degree turn read slightly more. Right: a misalignment tilts gyro axis 2 toward body axis 1, so rotation about axis 1 leaks into gyro axis 2"><text x="150" y="22" class="tb" text-anchor="middle">Scale-factor error</text><line x1="120" y1="150" x2="232" y2="150" style="stroke:var(--muted)" stroke-width="1.2"/><line x1="120" y1="150" x2="120" y2="50" style="stroke:var(--ink)" stroke-width="1.6"/><polygon points="120,42 123.6,50 116.4,50" style="fill:var(--ink)"/><path d="M186,150 A66,66 0 0 0 120,84" style="stroke:var(--ink);fill:none" stroke-width="2.2"/><text x="130" y="136" class="ts" text-anchor="start">true 90°</text><line x1="120" y1="150" x2="97.3" y2="58.8" style="stroke:var(--c1)" stroke-width="1.6" stroke-dasharray="5 4"/><polygon points="95.3,51 100.8,57.9 93.8,59.7" style="fill:var(--c1)"/><path d="M204,150 A84,84 0 0 0 99.7,68.5" style="stroke:var(--c1);fill:none" stroke-width="1.8" stroke-dasharray="5 4"/><text x="70" y="62" class="ts" text-anchor="end" style="fill:var(--c1)">gyro reads</text><text x="70" y="78" class="ts" text-anchor="end" style="fill:var(--c1)">90° × (1 + s)</text><text x="150" y="196" class="ts" text-anchor="middle">A turn reads a little long or short:</text><text x="150" y="214" class="ts" text-anchor="middle" style="fill:var(--muted)">500 ppm makes 90° read as 90.045°</text><text x="450" y="22" class="tb" text-anchor="middle">Misalignment</text><line x1="420" y1="150" x2="541" y2="150" style="stroke:var(--ink)" stroke-width="2"/><polygon points="550,150 541,154.1 541,145.9" style="fill:var(--ink)"/><text x="556" y="155" class="tb" text-anchor="start" style="font-family:var(--f-math);font-style:italic">b̂₁</text><line x1="420" y1="150" x2="420" y2="47" style="stroke:var(--ink)" stroke-width="2"/><polygon points="420,38 424.1,47 415.9,47" style="fill:var(--ink)"/><text x="428" y="42" class="tb" text-anchor="start" style="font-family:var(--f-math);font-style:italic">b̂₂</text><line x1="420" y1="150" x2="445.2" y2="49.1" style="stroke:var(--c2)" stroke-width="1.8" stroke-dasharray="5 4"/><polygon points="447.1,41.3 448.7,50 441.7,48.2" style="fill:var(--c2)"/><text x="455.1" y="47.3" class="ts" text-anchor="start" style="fill:var(--c2)">gyro axis 2</text><path d="M420,90 A60,60 0 0 1 434.5,91.8" style="stroke:var(--c2);fill:none" stroke-width="1.4"/><text x="440" y="76" class="ts" text-anchor="start" style="fill:var(--c2);font-family:var(--f-math);font-style:italic">m₂₁</text><ellipse cx="516" cy="150" rx="7" ry="20" style="fill:none;stroke:var(--accent)" stroke-width="1.8"/><polygon points="516,128 523,134 513,136" style="fill:var(--accent)"/><text x="516" y="120" class="ts" text-anchor="middle" style="fill:var(--accent)">rotation about b̂₁</text><text x="450" y="196" class="ts" text-anchor="middle">Part of a turn about b̂₁ shows up on gyro axis 2:</text><text x="450" y="214" class="ts" text-anchor="middle" style="fill:var(--muted)">the element m₂₁ of E (angle exaggerated)</text><line x1="300" y1="34" x2="300" y2="220" style="stroke:var(--rule)"/></svg>
+          <figcaption>The two kinds of error that only rotation reveals. Real errors are a few hundred parts per million (ppm) or microradians (µrad); the figure exaggerates them.</figcaption>
+        </figure>
+        <p>The app simulates a spacecraft that follows a queue of maneuvers you build: holds, and rest-to-rest slews of 45°, 90° or 180° about one body axis at a chosen peak rate. Its gyro has a bias of about 1 °/h and scale-factor and misalignment errors of about 500 ppm (1σ), plus white noise. A <b>star tracker</b> (a camera that recognizes star patterns) reports the full attitude four times a second, to 5″ across its boresight and 30″ about it.</p>
+        <p>A <b>Kalman filter</b> estimates 15 numbers: three attitude errors, three biases and all nine elements of the error matrix <span class="sym">E</span>. It integrates the corrected gyro rate between tracker fixes and compares each fix with where it expected to be; the difference tells it what the gyro got wrong. Each element carries a 3<span class="sym">σ</span>, a bound its true error should rarely exceed. <button class="linkbtn" type="button" data-sig>What is σ?</button> Because this is a simulation, the app also knows the gyro's true errors and shows the real error beside each 3<span class="sym">σ</span>.</p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: one rotation axis, one column</h3>
+        <figure class="fig"><svg viewBox="0 0 600 246" role="img" aria-label="Three copies of the gyro error matrix and bias: holding still teaches only the bias; a slew about body axis 1 teaches column 1 of E; a slew about each axis teaches all nine elements"><text x="100" y="22" class="tb" text-anchor="middle">Holding still</text><text x="54" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₁</text><text x="94" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₂</text><text x="134" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₃</text><rect x="34" y="48" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="52" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₁</text><rect x="74" y="48" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="92" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₁₂</text><rect x="114" y="48" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="132" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₁₃</text><rect x="34" y="90" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="52" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₂₁</text><rect x="74" y="90" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="92" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₂</text><rect x="114" y="90" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="132" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₂₃</text><rect x="34" y="132" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="52" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₃₁</text><rect x="74" y="132" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="92" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₃₂</text><rect x="114" y="132" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="132" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₃</text><rect x="34" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="52" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₁</text><rect x="74" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="92" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₂</text><rect x="114" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="132" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₃</text><text x="296" y="22" class="tb" text-anchor="middle">One slew about b̂₁</text><text x="250" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₁</text><text x="290" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₂</text><text x="330" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₃</text><rect x="230" y="48" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="248" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₁</text><rect x="270" y="48" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="288" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₁₂</text><rect x="310" y="48" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="328" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₁₃</text><rect x="230" y="90" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="248" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₂₁</text><rect x="270" y="90" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="288" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₂</text><rect x="310" y="90" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="328" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₂₃</text><rect x="230" y="132" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="248" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₃₁</text><rect x="270" y="132" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="288" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₃₂</text><rect x="310" y="132" width="36" height="36" rx="5" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".28"/><text x="328" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₃</text><rect x="230" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="248" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₁</text><rect x="270" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="288" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₂</text><rect x="310" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="328" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₃</text><rect x="227" y="45" width="42" height="128" rx="7" style="fill:none;stroke:var(--accent)" stroke-width="2"/><text x="492" y="22" class="tb" text-anchor="middle">One slew per axis</text><text x="446" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₁</text><text x="486" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₂</text><text x="526" y="42" class="ts" text-anchor="middle" style="fill:var(--muted);font-family:var(--f-math);font-style:italic">b̂₃</text><rect x="426" y="48" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="444" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₁</text><rect x="466" y="48" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="484" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₁₂</text><rect x="506" y="48" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="524" y="71" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₁₃</text><rect x="426" y="90" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="444" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₂₁</text><rect x="466" y="90" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="484" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₂</text><rect x="506" y="90" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="524" y="113" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₂₃</text><rect x="426" y="132" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="444" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₃₁</text><rect x="466" y="132" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="484" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">m₃₂</text><rect x="506" y="132" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="524" y="155" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">s₃</text><rect x="426" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="444" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₁</text><rect x="466" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="484" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₂</text><rect x="506" y="182" width="36" height="36" rx="5" style="fill:var(--good);stroke:var(--good)" fill-opacity=".28"/><text x="524" y="205" class="ts" text-anchor="middle" style="font-family:var(--f-math);font-style:italic">β₃</text><text x="16" y="66" class="tb" text-anchor="start" style="font-family:var(--f-math);font-style:italic">E</text><text x="16" y="196" class="tb" text-anchor="start" style="font-family:var(--f-math);font-style:italic">β</text><text x="300" y="236" class="ts" text-anchor="middle" style="fill:var(--muted)">green: learned · red: still at its prior</text></svg>
+          <figcaption>The error matrix <span class="sym">E</span> (rows: gyro output axes; columns: body axes the rotation is about) and the bias <span class="sym">β</span>, after three experiments.</figcaption>
+        </figure>
+        <p>The gyro reports (<span class="sym">I</span> + <span class="sym">E</span>) <span class="sym">ω</span> + <span class="sym">β</span>. While the spacecraft holds still, <span class="sym">ω</span> = 0: the error matrix multiplies zero and leaves no trace, and only the bias makes the attitude drift. The tracker sees that drift, so the bias is learned within a minute, but <span class="sym">E</span> is <b>unobservable</b>, however long you wait.</p>
+        <p>Rotate about body axis <span class="sym">b̂</span><sub class="n">1</sub> and <span class="sym">E ω</span> becomes <span class="sym">ω</span><sub class="n">1</sub> times the first column of <span class="sym">E</span>: the scale factor <span class="sym">s</span><sub class="n">1</sub> and the two misalignments <span class="sym">m</span><sub class="n">21</sub> and <span class="sym">m</span><sub class="n">31</sub>. Over a 90° slew, 500 ppm of scale-factor error turns into about 160″ of attitude error, far above the tracker's noise, so those three elements are learned. The other six still multiply zero. To calibrate everything, rotate about all three axes; holds between slews let the bias settle so it is not confused with the rest.</p>
+        <h4>What limits a calibration</h4>
+        <p>Surprisingly, not the tracker. The gyro's own white noise integrates into a random attitude wander (angle random walk) during the slew, and that wander is what a scale-factor error must stand out against. A bigger slew makes the signal larger; a faster one gives the wander less time. A noisier tracker barely changes the result.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. The gyro error model</span>
+          <div class="deq"><i>ω̃</i> = (<i>I</i> + <i>E</i>) <i>ω</i> + <i>β</i> + <i>η</i>, &emsp; <i>E</i> = [ <i>s</i><sub>1</sub> <i>m</i><sub>12</sub> <i>m</i><sub>13</sub> ; <i>m</i><sub>21</sub> <i>s</i><sub>2</sub> <i>m</i><sub>23</sub> ; <i>m</i><sub>31</sub> <i>m</i><sub>32</sub> <i>s</i><sub>3</sub> ]</div>
+          <dl class="where">
+            <dt>ω, ω̃</dt><dd>the true body rate and what the gyro reports</dd>
+            <dt>s<sub>i</sub></dt><dd>scale-factor error of gyro axis <span class="sym">i</span> (diagonal)</dd>
+            <dt>m<sub>ij</sub></dt><dd>misalignment: how much rotation about body axis <span class="sym">j</span> appears on gyro axis <span class="sym">i</span> (row = output, column = input)</dd>
+            <dt>β, η</dt><dd>the bias and the white noise (angle random walk)</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. How the errors become attitude error</span>
+          <div class="deq"><i>δθ̇</i> = −<i>Â</i><sup>T</sup> (<i>δβ</i> + <i>δE ω̂</i> + <i>η</i>)</div>
+          <dl class="where">
+            <dt>δθ</dt><dd>the attitude error (a small rotation, in inertial axes)</dd>
+            <dt>δβ, δE</dt><dd>the errors in the filter's bias and error-matrix estimates</dd>
+            <dt>Â</dt><dd>the estimated attitude matrix, which turns body-axis rates into inertial axes</dd>
+          </dl>
+          <p style="margin-top:10px">With <span class="sym">ω</span> = 0 only <span class="sym">δβ</span> drives the error. Rotating about <span class="sym">b̂</span><sub class="n">j</sub> alone gives <span class="sym">δE ω</span> = <span class="sym">ω</span><sub class="n">j</sub> × (column <span class="sym">j</span> of <span class="sym">δE</span>): that column, and only that column, becomes visible.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. What the star tracker gives</span>
+          <div class="deq"><i>z</i> = <i>δθ</i> + <i>v</i>, &emsp; <i>v</i>: 5″ across the boresight, 30″ about it</div>
+          <p style="margin-top:10px">The tracker measures the full attitude error directly. Rotation about its boresight is harder to see in a star image, so that axis is known about six times less well.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. The floor for one slew</span>
+          <div class="deq"><i>σ</i><sub>E</sub> ≈ <i>N</i> √<i>T</i> / <i>θ</i>, &emsp; <i>T</i> = 2<i>θ</i> / <i>ω</i><sub>peak</sub></div>
+          <dl class="where">
+            <dt>N</dt><dd>the gyro's angle random walk coefficient (rad/√s)</dd>
+            <dt>θ, T</dt><dd>the slew angle (rad) and its duration; a rest-to-rest slew at peak rate <span class="sym">ω</span><sub class="n">peak</sub> takes 2<span class="sym">θ</span>/<span class="sym">ω</span><sub class="n">peak</sub></dd>
+          </dl>
+          <p style="margin-top:10px">The noise wanders by <span class="sym">N</span>√<span class="sym">T</span> during the slew, and a scale-factor error <span class="sym">s</span> builds an error <span class="sym">s θ</span>. Doubling the angle or the rate improves the result by about √2. For the tactical gyro, one 90° slew at 1 °/s gives about 25 ppm (1σ).</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a sequence and restarts. The <b>Maneuver queue</b> is live: choose an axis, direction, angle and peak rate, then <b>+ Slew</b> (or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>); <b>+ Hold</b> (<kbd>H</kbd>). Remove a maneuver with ✕ until it starts. <b>Gyro, tracker and filter</b> restart the run.</span></li>
+          <li><b>Spacecraft view</b><span>The spacecraft and its body axes, the <span class="sw" style="--sw:var(--trk)"></span>tracker boresight with the 3<span class="sym">σ</span> pointing uncertainty of each axis (magnified a thousand times), the paths the axis tips have swept, and the <span class="sw" style="--sw:var(--accent)"></span>current rotation axis.</span></li>
+          <li><b>Error matrix</b><span>One cell for each element of <span class="sym">E</span> and of the bias, colored from red (still at its prior) to green (calibrated), with its 3<span class="sym">σ</span> and the percent of its prior left. During a slew, the column being revealed is outlined. Hover a cell for its true error.</span></li>
+          <li><b>History plot</b><span><b>E σ / prior</b> (log): every element, colored by its column. <b>Scale factors</b>, <b>Misalignments</b>, <b>Bias</b>, <b>Attitude</b>: true errors inside their ±3<span class="sym">σ</span> bands. <b>Rates</b>: the body rates. The strip at the bottom shows the queue, colored by axis; maneuvers still to come are faded. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Reads the covariance and the maneuver in progress: which column is being revealed, or which cells are still at their prior and which rotation would reveal them.</span></li>
+          <li><b>Scorecard</b><span>Sequence length, total slew angle and the worst 3<span class="sym">σ</span> left, to compare designs. NEES averages 15 for an honest filter.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed from 1× to 500× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+        <p style="margin-top:10px">A full tour of the controls every app shares: <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a> (opens in a new tab).</p>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="hold">
+            <h4>Holding still teaches only the bias</h4>
+            <p>Fifteen minutes of inertial hold, with the star tracker reporting four times a second.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Which of the gyro's errors (bias, scale factors, misalignments) will the filter learn?</span></p>
+            <div class="watch">The bias row of the matrix turns green within a minute; all nine cells of <i>E</i> stay red at 100% of their prior, however long you wait. With the spacecraft still, <i>E ω</i> = 0. Queue a slew (press <kbd>1</kbd>) and watch column 1 change.</div>
+          </li>
+          <li class="step" data-scen="slew1">
+            <h4>One slew, one column</h4>
+            <p>A one-minute hold, then a +90° slew about <span class="sym">b̂</span><sub class="n">1</sub> at a peak rate of 1 °/s.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Which cells of the error matrix will turn green during the slew?</span></p>
+            <div class="watch">Only column 1: <i>s</i><sub>1</sub>, <i>m</i><sub>21</sub> and <i>m</i><sub>31</sub> fall to about 5% of their prior, while the column header lights up during the slew. The other six cells stay red. On the <b>E σ / prior</b> plot, only the three column-1 lines fall.</div>
+          </li>
+          <li class="step" data-scen="each">
+            <h4>One slew per axis</h4>
+            <p>A +90° slew about each body axis in turn, with holds between.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">At the end, how much of each element's prior uncertainty will be left: about half, a tenth, or a twentieth?</span></p>
+            <div class="watch">About a twentieth: every cell ends near 5% of its prior, one column per slew. The scorecard's worst 3σ is about 80 ppm, from a prior of 1500.</div>
+          </li>
+          <li class="step" data-scen="slew1" data-cfg='{"script":[{"kind":"hold","T":60},{"kind":"slew","axis":0,"sign":1,"ang":180,"rate":2},{"kind":"hold","T":60}]}'>
+            <h4>Bigger and faster</h4>
+            <p>The slew of step 2 again, but 180° at a peak rate of 2 °/s. It takes the same time as the 90° slew at 1 °/s.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Compared with step 2, will column 1 end up better calibrated, worse, or the same?</span></p>
+            <div class="watch">Better: about 3% of the prior instead of 5%. The attitude error a scale-factor error builds grows with the angle, while the gyro's random wander grows only with the square root of the time. A 45° slew at 0.5 °/s would leave about 11%.</div>
+          </li>
+          <li class="step" data-scen="hubble">
+            <h4>Out and back on each axis</h4>
+            <p>A slew of +90° then −90° about each axis in turn.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Where does the spacecraft end up, and how will the worst 3σ compare with step 3?</span></p>
+            <div class="watch">It ends at its starting attitude, which matters when the instruments must keep away from the Sun. Each column is swept twice, so the worst 3σ falls to about 47 ppm, against 80 in step 3, for twice the turning.</div>
+          </li>
+          <li class="step" data-scen="biasOnly">
+            <h4>Ignoring E <span class="tag">Going further</span></h4>
+            <p>One slew per axis, but with a filter that estimates only the attitude and the bias, as if <i>E</i> were zero.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">In the first hold the filter is fine. What happens to its claims during the slews?</span></p>
+          </li>
+          <li class="step" data-scen="slew1" data-cfg='{"trackerGrade":"coarse"}'>
+            <h4>A worse tracker <span class="tag">Going further</span></h4>
+            <p>The slew of step 2 with a star tracker six times noisier (30″ across, 180″ about the boresight).</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will column 1 end up six times worse than in step 2?</span></p>
+            <div class="watch">No: the scale factor <i>s</i><sub>1</sub> ends near 6% instead of 5%, because the gyro's own noise sets the limit. Only <i>m</i><sub>31</sub> suffers much (about 15%): it shows up as rotation about the boresight, <i>b̂</i><sub>3</sub>, which this tracker sees poorly.</div>
+          </li>
+        </ol>
+        <p>On your own: load <b>Design your own</b> and build a sequence that beats the out-and-back worst 3σ in less time. Try the <b>MEMS</b> gyro, whose larger errors are easier to see and whose noise is larger too.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="2">
+          <p class="qq">A spacecraft holds still for a day with a perfect star tracker. What can be calibrated?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Everything, given a whole day of data.</button>
+            <button class="btn opt" type="button">The scale factors, but not the misalignments.</button>
+            <button class="btn opt" type="button">Only the bias: the other errors multiply a rate that is zero.</button>
+            <button class="btn opt" type="button">Nothing: the gyro reads zero.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The gyro reports (<i>I</i> + <i>E</i>) <i>ω</i> + <i>β</i>. With <i>ω</i> = 0, <i>E</i> leaves no trace, but the bias still makes the attitude drift, and the tracker sees that.</p>
+        </div>
+        <div class="quiz" data-ans="0">
+          <p class="qq">A slew about <i>b̂</i><sub>2</sub> reveals which elements of <i>E</i>?</p>
+          <div class="opts">
+            <button class="btn opt" type="button"><i>m</i><sub>12</sub>, <i>s</i><sub>2</sub> and <i>m</i><sub>32</sub>: column 2.</button>
+            <button class="btn opt" type="button"><i>m</i><sub>21</sub>, <i>s</i><sub>2</sub> and <i>m</i><sub>23</sub>: row 2.</button>
+            <button class="btn opt" type="button">Only <i>s</i><sub>2</sub>.</button>
+            <button class="btn opt" type="button">All nine.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b><i>E ω</i> with <i>ω</i> along <i>b̂</i><sub>2</sub> is <i>ω</i><sub>2</sub> times column 2: the errors that turn a rotation about <i>b̂</i><sub>2</sub> into output on each gyro axis.</p>
+        </div>
+        <div class="quiz" data-ans="3">
+          <p class="qq">To calibrate the scale factors better with one slew per axis, which change helps most?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">A star tracker six times more precise.</button>
+            <button class="btn opt" type="button">Longer holds between the slews.</button>
+            <button class="btn opt" type="button">Slower slews, so the filter has more time.</button>
+            <button class="btn opt" type="button">Bigger, faster slews.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The limit is the gyro's own random walk during the slew: <i>σ</i> ≈ <i>N</i> √<i>T</i> / <i>θ</i>. A larger angle <i>θ</i> enlarges the signal and a faster slew shortens <i>T</i>; slowing down does the opposite.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Write the gyro error model <span class="sym">ω̃</span> = (<span class="sym">I</span> + <span class="sym">E</span>) <span class="sym">ω</span> + <span class="sym">β</span> + <span class="sym">η</span>, with scale factors on the diagonal and misalignments off it.</li>
+            <li>Predict which elements of <span class="sym">E</span> a slew about a given axis reveals.</li>
+            <li>Trade calibration time and slew angle against final uncertainty, and identify what limits it.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“More data always helps.”</b> Fifteen minutes of hold teach nothing about <span class="sym">E</span> (step 1).</li>
+            <li><b>“A slew about b̂₁ calibrates gyro axis 1.”</b> It calibrates column 1, the input axis, including misalignments seen on the other two gyro axes (step 2).</li>
+            <li><b>“A better star tracker means a better calibration.”</b> The gyro's own noise limits it (step 7).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Real calibrations often slew in both directions about each axis. Why, if this model learns the same from +180° as from ±90°?</summary>
+            <p>Real gyros can have asymmetric scale factors (different for positive and negative rates) and rate-dependent errors, which only both directions reveal. Returning to the start attitude also keeps the Sun out of sensitive instruments and the arrays on the Sun. This app's linear model has none of these effects, so out-and-back mainly buys more angle.</p></details>
+          <details><summary>Why do most missions estimate the bias continuously but calibrate scale factors and misalignments only occasionally?</summary>
+            <p>The bias is observable all the time and drifts, so it needs tracking. Scale factors and misalignments drift slowly and are observable only during maneuvers; estimating them continuously would let them wander, unobservable, during long holds. A planned calibration sequence every few months, and a fixed correction in between, is simpler and safer.</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Errors constant except a slow bias random walk; no asymmetric or nonlinear scale factors; no g-sensitivity or temperature effects; the star tracker's frame defines the body frame exactly; tracker noise white; gyro sampled at 4 Hz.</p>
+          <h4>References</h4>
+          <p class="refs">M. E. Pittelkau, “Kalman filtering for spacecraft system alignment calibration,” <i>Journal of Guidance, Control, and Dynamics</i>, 24(6), 2001.<br>F. L. Markley and J. L. Crassidis, <i>Fundamentals of Spacecraft Attitude Determination and Control</i>, Springer, 2014.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>
+
+<dialog class="sigd" id="sigd" aria-labelledby="sigTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Used in every app</div>
+      <div class="ovw-title" id="sigTitle">What is <span class="sym">σ</span>?</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close (Esc)" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-body">
+    <section>
+      <p><b><span class="sym">σ</span> (sigma) is a standard deviation: the typical size of a random error.</b> In these apps it is the filter's own estimate of how far off its estimate might be. It comes from the covariance matrix <span class="sym">P</span>: each diagonal element of <span class="sym">P</span> is a variance, <span class="sym">σ</span><sup>2</sup>, so <span class="sym">σ</span> is its square root, in the same units as the quantity.</p>
+      <figure class="fig"><svg viewBox="0 0 600 236" role="img" aria-label="Left: a bell curve with the regions within one, two and three sigma shaded. Right: an estimation error staying inside a shrinking plus or minus three sigma band"><path d="M64,150 L64,148.8 L67.2,148.3 L70.4,147.8 L73.6,147.1 L76.8,146.2 L80,145.1 L83.2,143.7 L86.4,142 L89.6,140 L92.8,137.7 L96,134.8 L99.2,131.6 L102.4,127.8 L105.6,123.6 L108.8,118.9 L112,113.6 L115.2,108 L118.4,101.9 L121.6,95.5 L124.8,88.8 L128,82.1 L131.2,75.3 L134.4,68.7 L137.6,62.3 L140.8,56.4 L144,51.2 L147.2,46.6 L150.4,42.9 L153.6,40.2 L156.8,38.6 L160,38 L163.2,38.6 L166.4,40.2 L169.6,42.9 L172.8,46.6 L176,51.2 L179.2,56.4 L182.4,62.3 L185.6,68.7 L188.8,75.3 L192,82.1 L195.2,88.8 L198.4,95.5 L201.6,101.9 L204.8,108 L208,113.6 L211.2,118.9 L214.4,123.6 L217.6,127.8 L220.8,131.6 L224,134.8 L227.2,137.7 L230.4,140 L233.6,142 L236.8,143.7 L240,145.1 L243.2,146.2 L246.4,147.1 L249.6,147.8 L252.8,148.3 L256,148.8 L256,150 Z" style="fill:var(--cov)" fill-opacity="0.14"/><path d="M96,150 L96,134.8 L98.1,132.7 L100.3,130.4 L102.4,127.8 L104.5,125.1 L106.7,122.1 L108.8,118.9 L110.9,115.4 L113.1,111.8 L115.2,108 L117.3,104 L119.5,99.8 L121.6,95.5 L123.7,91.1 L125.9,86.6 L128,82.1 L130.1,77.5 L132.3,73.1 L134.4,68.7 L136.5,64.4 L138.7,60.3 L140.8,56.4 L142.9,52.8 L145.1,49.6 L147.2,46.6 L149.3,44.1 L151.5,41.9 L153.6,40.2 L155.7,39 L157.9,38.2 L160,38 L162.1,38.2 L164.3,39 L166.4,40.2 L168.5,41.9 L170.7,44.1 L172.8,46.6 L174.9,49.6 L177.1,52.8 L179.2,56.4 L181.3,60.3 L183.5,64.4 L185.6,68.7 L187.7,73.1 L189.9,77.5 L192,82.1 L194.1,86.6 L196.3,91.1 L198.4,95.5 L200.5,99.8 L202.7,104 L204.8,108 L206.9,111.8 L209.1,115.4 L211.2,118.9 L213.3,122.1 L215.5,125.1 L217.6,127.8 L219.7,130.4 L221.9,132.7 L224,134.8 L224,150 Z" style="fill:var(--cov)" fill-opacity="0.24"/><path d="M128,150 L128,82.1 L129.1,79.8 L130.1,77.5 L131.2,75.3 L132.3,73.1 L133.3,70.9 L134.4,68.7 L135.5,66.5 L136.5,64.4 L137.6,62.3 L138.7,60.3 L139.7,58.4 L140.8,56.4 L141.9,54.6 L142.9,52.8 L144,51.2 L145.1,49.6 L146.1,48 L147.2,46.6 L148.3,45.3 L149.3,44.1 L150.4,42.9 L151.5,41.9 L152.5,41 L153.6,40.2 L154.7,39.5 L155.7,39 L156.8,38.6 L157.9,38.2 L158.9,38.1 L160,38 L161.1,38.1 L162.1,38.2 L163.2,38.6 L164.3,39 L165.3,39.5 L166.4,40.2 L167.5,41 L168.5,41.9 L169.6,42.9 L170.7,44.1 L171.7,45.3 L172.8,46.6 L173.9,48 L174.9,49.6 L176,51.2 L177.1,52.8 L178.1,54.6 L179.2,56.4 L180.3,58.4 L181.3,60.3 L182.4,62.3 L183.5,64.4 L184.5,66.5 L185.6,68.7 L186.7,70.9 L187.7,73.1 L188.8,75.3 L189.9,77.5 L190.9,79.8 L192,82.1 L192,150 Z" style="fill:var(--cov)" fill-opacity="0.38"/><path d="M25.6,150 L27.8,150 L30.1,150 L32.3,150 L34.6,149.9 L36.8,149.9 L39,149.9 L41.3,149.9 L43.5,149.9 L45.8,149.8 L48,149.8 L50.2,149.7 L52.5,149.6 L54.7,149.5 L57,149.4 L59.2,149.2 L61.4,149 L63.7,148.8 L65.9,148.5 L68.2,148.2 L70.4,147.8 L72.6,147.3 L74.9,146.7 L77.1,146.1 L79.4,145.3 L81.6,144.4 L83.8,143.4 L86.1,142.2 L88.3,140.9 L90.6,139.4 L92.8,137.7 L95,135.7 L97.3,133.6 L99.5,131.2 L101.8,128.6 L104,125.8 L106.2,122.7 L108.5,119.4 L110.7,115.8 L113,112 L115.2,108 L117.4,103.8 L119.7,99.4 L121.9,94.8 L124.2,90.2 L126.4,85.5 L128.6,80.7 L130.9,76 L133.1,71.3 L135.4,66.7 L137.6,62.3 L139.8,58.2 L142.1,54.3 L144.3,50.7 L146.6,47.5 L148.8,44.7 L151,42.3 L153.3,40.4 L155.5,39.1 L157.8,38.3 L160,38 L162.2,38.3 L164.5,39.1 L166.7,40.4 L169,42.3 L171.2,44.7 L173.4,47.5 L175.7,50.7 L177.9,54.3 L180.2,58.2 L182.4,62.3 L184.6,66.7 L186.9,71.3 L189.1,76 L191.4,80.7 L193.6,85.5 L195.8,90.2 L198.1,94.8 L200.3,99.4 L202.6,103.8 L204.8,108 L207,112 L209.3,115.8 L211.5,119.4 L213.8,122.7 L216,125.8 L218.2,128.6 L220.5,131.2 L222.7,133.6 L225,135.7 L227.2,137.7 L229.4,139.4 L231.7,140.9 L233.9,142.2 L236.2,143.4 L238.4,144.4 L240.6,145.3 L242.9,146.1 L245.1,146.7 L247.4,147.3 L249.6,147.8 L251.8,148.2 L254.1,148.5 L256.3,148.8 L258.6,149 L260.8,149.2 L263,149.4 L265.3,149.5 L267.5,149.6 L269.8,149.7 L272,149.8 L274.2,149.8 L276.5,149.9 L278.7,149.9 L281,149.9 L283.2,149.9 L285.4,149.9 L287.7,150 L289.9,150 L292.2,150 L294.4,150" style="stroke:var(--ink);fill:none" stroke-width="2"/><line x1="22.400000000000006" y1="150" x2="297.6" y2="150" style="stroke:var(--muted)" stroke-width="1"/><line x1="64" y1="150" x2="64" y2="155" style="stroke:var(--muted)"/><text x="64" y="168" class="tm" text-anchor="middle">−3σ</text><line x1="96" y1="150" x2="96" y2="155" style="stroke:var(--muted)"/><text x="96" y="168" class="tm" text-anchor="middle">−2σ</text><line x1="128" y1="150" x2="128" y2="155" style="stroke:var(--muted)"/><text x="128" y="168" class="tm" text-anchor="middle">−σ</text><line x1="160" y1="150" x2="160" y2="155" style="stroke:var(--muted)"/><text x="160" y="168" class="tm" text-anchor="middle">0</text><line x1="192" y1="150" x2="192" y2="155" style="stroke:var(--muted)"/><text x="192" y="168" class="tm" text-anchor="middle">σ</text><line x1="224" y1="150" x2="224" y2="155" style="stroke:var(--muted)"/><text x="224" y="168" class="tm" text-anchor="middle">2σ</text><line x1="256" y1="150" x2="256" y2="155" style="stroke:var(--muted)"/><text x="256" y="168" class="tm" text-anchor="middle">3σ</text><path d="M128,178 V182 H192 V178" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="198" y="186" class="ts" text-anchor="start">68.3% within ±σ</text><path d="M96,191 V195 H224 V191" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="230" y="199" class="ts" text-anchor="start">95.4% within ±2σ</text><path d="M64,204 V208 H256 V204" style="stroke:var(--ink);fill:none" stroke-width="1.2"/><text x="262" y="212" class="ts" text-anchor="start">99.7% within ±3σ</text><text x="20" y="22" class="tb" text-anchor="start">How often the error falls within kσ</text><path d="M352,44 L354.6,46.2 L357.3,48.3 L359.9,50.4 L362.5,52.3 L365.1,54.2 L367.8,55.9 L370.4,57.6 L373,59.2 L375.7,60.8 L378.3,62.3 L380.9,63.7 L383.6,65 L386.2,66.3 L388.8,67.5 L391.4,68.7 L394.1,69.8 L396.7,70.9 L399.3,71.9 L402,72.9 L404.6,73.9 L407.2,74.8 L409.8,75.6 L412.5,76.4 L415.1,77.2 L417.7,78 L420.4,78.7 L423,79.3 L425.6,80 L428.2,80.6 L430.9,81.2 L433.5,81.8 L436.1,82.3 L438.8,82.8 L441.4,83.3 L444,83.8 L446.7,84.3 L449.3,84.7 L451.9,85.1 L454.5,85.5 L457.2,85.9 L459.8,86.2 L462.4,86.6 L465.1,86.9 L467.7,87.2 L470.3,87.5 L472.9,87.8 L475.6,88.1 L478.2,88.4 L480.8,88.6 L483.5,88.8 L486.1,89.1 L488.7,89.3 L491.3,89.5 L494,89.7 L496.6,89.9 L499.2,90.1 L501.9,90.3 L504.5,90.4 L507.1,90.6 L509.8,90.7 L512.4,90.9 L515,91 L517.6,91.1 L520.3,91.3 L522.9,91.4 L525.5,91.5 L528.2,91.6 L530.8,91.7 L533.4,91.8 L536,91.9 L538.7,92 L541.3,92.1 L543.9,92.2 L546.6,92.3 L549.2,92.3 L551.8,92.4 L554.4,92.5 L557.1,92.6 L559.7,92.6 L562.3,92.7 L565,92.7 L567.6,92.8 L570.2,92.9 L572.9,92.9 L575.5,93 L578.1,93 L580.7,93 L583.4,93.1 L586,93.1 L586,114.9 L583.4,114.9 L580.7,115 L578.1,115 L575.5,115 L572.9,115.1 L570.2,115.1 L567.6,115.2 L565,115.3 L562.3,115.3 L559.7,115.4 L557.1,115.4 L554.4,115.5 L551.8,115.6 L549.2,115.7 L546.6,115.7 L543.9,115.8 L541.3,115.9 L538.7,116 L536,116.1 L533.4,116.2 L530.8,116.3 L528.2,116.4 L525.5,116.5 L522.9,116.6 L520.3,116.7 L517.6,116.9 L515,117 L512.4,117.1 L509.8,117.3 L507.1,117.4 L504.5,117.6 L501.9,117.7 L499.2,117.9 L496.6,118.1 L494,118.3 L491.3,118.5 L488.7,118.7 L486.1,118.9 L483.5,119.2 L480.8,119.4 L478.2,119.6 L475.6,119.9 L472.9,120.2 L470.3,120.5 L467.7,120.8 L465.1,121.1 L462.4,121.4 L459.8,121.8 L457.2,122.1 L454.5,122.5 L451.9,122.9 L449.3,123.3 L446.7,123.7 L444,124.2 L441.4,124.7 L438.8,125.2 L436.1,125.7 L433.5,126.2 L430.9,126.8 L428.2,127.4 L425.6,128 L423,128.7 L420.4,129.3 L417.7,130 L415.1,130.8 L412.5,131.6 L409.8,132.4 L407.2,133.2 L404.6,134.1 L402,135.1 L399.3,136.1 L396.7,137.1 L394.1,138.2 L391.4,139.3 L388.8,140.5 L386.2,141.7 L383.6,143 L380.9,144.3 L378.3,145.7 L375.7,147.2 L373,148.8 L370.4,150.4 L367.8,152.1 L365.1,153.8 L362.5,155.7 L359.9,157.6 L357.3,159.7 L354.6,161.8 L352,164 Z" style="fill:var(--cov)" fill-opacity=".16"/><path d="M352,44 L354.6,46.2 L357.3,48.3 L359.9,50.4 L362.5,52.3 L365.1,54.2 L367.8,55.9 L370.4,57.6 L373,59.2 L375.7,60.8 L378.3,62.3 L380.9,63.7 L383.6,65 L386.2,66.3 L388.8,67.5 L391.4,68.7 L394.1,69.8 L396.7,70.9 L399.3,71.9 L402,72.9 L404.6,73.9 L407.2,74.8 L409.8,75.6 L412.5,76.4 L415.1,77.2 L417.7,78 L420.4,78.7 L423,79.3 L425.6,80 L428.2,80.6 L430.9,81.2 L433.5,81.8 L436.1,82.3 L438.8,82.8 L441.4,83.3 L444,83.8 L446.7,84.3 L449.3,84.7 L451.9,85.1 L454.5,85.5 L457.2,85.9 L459.8,86.2 L462.4,86.6 L465.1,86.9 L467.7,87.2 L470.3,87.5 L472.9,87.8 L475.6,88.1 L478.2,88.4 L480.8,88.6 L483.5,88.8 L486.1,89.1 L488.7,89.3 L491.3,89.5 L494,89.7 L496.6,89.9 L499.2,90.1 L501.9,90.3 L504.5,90.4 L507.1,90.6 L509.8,90.7 L512.4,90.9 L515,91 L517.6,91.1 L520.3,91.3 L522.9,91.4 L525.5,91.5 L528.2,91.6 L530.8,91.7 L533.4,91.8 L536,91.9 L538.7,92 L541.3,92.1 L543.9,92.2 L546.6,92.3 L549.2,92.3 L551.8,92.4 L554.4,92.5 L557.1,92.6 L559.7,92.6 L562.3,92.7 L565,92.7 L567.6,92.8 L570.2,92.9 L572.9,92.9 L575.5,93 L578.1,93 L580.7,93 L583.4,93.1 L586,93.1" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M352,164 L354.6,161.8 L357.3,159.7 L359.9,157.6 L362.5,155.7 L365.1,153.8 L367.8,152.1 L370.4,150.4 L373,148.8 L375.7,147.2 L378.3,145.7 L380.9,144.3 L383.6,143 L386.2,141.7 L388.8,140.5 L391.4,139.3 L394.1,138.2 L396.7,137.1 L399.3,136.1 L402,135.1 L404.6,134.1 L407.2,133.2 L409.8,132.4 L412.5,131.6 L415.1,130.8 L417.7,130 L420.4,129.3 L423,128.7 L425.6,128 L428.2,127.4 L430.9,126.8 L433.5,126.2 L436.1,125.7 L438.8,125.2 L441.4,124.7 L444,124.2 L446.7,123.7 L449.3,123.3 L451.9,122.9 L454.5,122.5 L457.2,122.1 L459.8,121.8 L462.4,121.4 L465.1,121.1 L467.7,120.8 L470.3,120.5 L472.9,120.2 L475.6,119.9 L478.2,119.6 L480.8,119.4 L483.5,119.2 L486.1,118.9 L488.7,118.7 L491.3,118.5 L494,118.3 L496.6,118.1 L499.2,117.9 L501.9,117.7 L504.5,117.6 L507.1,117.4 L509.8,117.3 L512.4,117.1 L515,117 L517.6,116.9 L520.3,116.7 L522.9,116.6 L525.5,116.5 L528.2,116.4 L530.8,116.3 L533.4,116.2 L536,116.1 L538.7,116 L541.3,115.9 L543.9,115.8 L546.6,115.7 L549.2,115.7 L551.8,115.6 L554.4,115.5 L557.1,115.4 L559.7,115.4 L562.3,115.3 L565,115.3 L567.6,115.2 L570.2,115.1 L572.9,115.1 L575.5,115 L578.1,115 L580.7,115 L583.4,114.9 L586,114.9" style="stroke:var(--cov);fill:none" stroke-width="1.2"/><path d="M352,72 L354.6,101.1 L357.3,103.8 L359.9,106.7 L362.5,114.4 L365.1,114.4 L367.8,103.6 L370.4,100.3 L373,93 L375.7,93.1 L378.3,92.1 L380.9,92.9 L383.6,105.8 L386.2,100 L388.8,97.5 L391.4,95.6 L394.1,106.8 L396.7,116.2 L399.3,119 L402,119 L404.6,114.9 L407.2,113.3 L409.8,109.3 L412.5,111.4 L415.1,108.8 L417.7,106.3 L420.4,108.7 L423,100.8 L425.6,99 L428.2,95.1 L430.9,98.9 L433.5,102.5 L436.1,104 L438.8,104.4 L441.4,102.1 L444,101.6 L446.7,103.5 L449.3,106.7 L451.9,107.9 L454.5,103.5 L457.2,106 L459.8,105 L462.4,103.6 L465.1,108 L467.7,107.2 L470.3,103.1 L472.9,108.7 L475.6,108.9 L478.2,108.4 L480.8,109.9 L483.5,107.7 L486.1,107.3 L488.7,110.4 L491.3,107.4 L494,105.3 L496.6,102.8 L499.2,99.6 L501.9,99.4 L504.5,99.8 L507.1,103.4 L509.8,102.1 L512.4,103.8 L515,104.8 L517.6,107.4 L520.3,109 L522.9,109.4 L525.5,105.9 L528.2,109.9 L530.8,112.1 L533.4,110.4 L536,106.5 L538.7,104.9 L541.3,108.6 L543.9,113 L546.6,111 L549.2,111.4 L551.8,112.6 L554.4,109.4 L557.1,106.5 L559.7,105.8 L562.3,105.1 L565,104.1 L567.6,101 L570.2,100.3 L572.9,99.8 L575.5,99.4 L578.1,103 L580.7,100.8 L583.4,99.5 L586,99.1" style="stroke:var(--ink);fill:none" stroke-width="1.6"/><line x1="352" y1="104" x2="586" y2="104" style="stroke:var(--muted)" stroke-dasharray="3 4"/><line x1="352" y1="40" x2="352" y2="168" style="stroke:var(--muted)"/><text x="586" y="182" class="tm" text-anchor="end">time →</text><text x="344" y="108" class="tm" text-anchor="end">0</text><text x="586" y="86" class="ts" text-anchor="end" style="fill:var(--cov)">+3σ</text><text x="586" y="134" class="ts" text-anchor="end" style="fill:var(--cov)">−3σ</text><text x="352" y="22" class="tb" text-anchor="start">On the plots</text><line x1="400" y1="200" x2="420" y2="200" style="stroke:var(--ink)" stroke-width="1.6"/><text x="426" y="205" class="ts" text-anchor="start">true error</text><rect x="500" y="193" width="18" height="14" style="fill:var(--cov);stroke:var(--cov)" fill-opacity=".16"/><text x="524" y="205" class="ts" text-anchor="start">±3σ band</text></svg>
+        <figcaption>If errors follow a normal (Gaussian) distribution, the true error lies within ±1<span class="sym">σ</span> about 68% of the time, within ±2<span class="sym">σ</span> about 95%, and within ±3<span class="sym">σ</span> about 99.7%.</figcaption>
+      </figure>
+      <h4>Why the apps show 3<span class="sym">σ</span></h4>
+      <p>3<span class="sym">σ</span> works as a practical bound: for any one number, an error beyond ±3<span class="sym">σ</span> should happen only about once in 370 tries. On the history plots the shaded band is ±3<span class="sym">σ</span>, and the line inside it is the true error, which only a simulation knows; a real filter never sees it. In the tables, an error turns red when it falls outside ±3<span class="sym">σ</span>.</p>
+      <h4>How to read it</h4>
+      <ul>
+        <li><b><span class="sym">σ</span> shrinking:</b> the measurements are teaching the filter about that quantity.</li>
+        <li><b><span class="sym">σ</span> staying at its starting value, or growing:</b> nothing measured so far depends on it. That is an unobservable direction.</li>
+        <li><b>Occasional red:</b> expected, especially with many numbers on screen. <b>Red that persists</b> means the filter is overconfident: its <span class="sym">σ</span> is too small. NEES checks this; it should average the number of states.</li>
+        <li><b>In two or three dimensions</b> the 3<span class="sym">σ</span> region is an ellipse or an ellipsoid. It holds about 98.9% of the probability in 2D and 97.1% in 3D. Its longest axis is the direction known worst.</li>
+      </ul>
+      <p style="margin-top:14px"><a href="../concepts/#sigma" target="_blank" rel="noopener">Common concepts →</a> explains σ with an interactive histogram, and goes on to covariance, the Kalman filter, observability and consistency. It opens in a new tab, so this app keeps its place.</p>
+    </section>
+  </div>
+</dialog>
+<!-- </lesson:dialogs> -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function () {
+'use strict';
+/* =========================================================
+   Physics: rigid-body maneuvers, gyro with scale-factor and misalignment errors, star tracker, 15-state EKF
+   Conventions (Markley & Crassidis): quaternion q = [q1 q2 q3 q4], scalar last; A(q) maps inertial to body.
+   Gyro:  ω̃ = (I + E) ω + β + η_v,  β̇ = η_u.  E: row = output (gyro) axis i, column = input (body) axis j;
+          diagonal = scale-factor errors s_i, off-diagonal = misalignments m_ij.
+   Filter state errors (truth minus estimate): x = [δθ (3, inertial axes: A = Â (I − [δθ×])), δβ (3), δe (9, E row-major)].
+   Rate error δω = ω − ω̂ ≈ −(δβ + δE ω̂ + η_v), so δθ̇ = Âᵀ δω = −Âᵀ (δβ + Ω(ω̂) δe + η_v),
+   with Ω(ω)[i][3i + j] = ω_j: a rotation about body axis j excites column j of E only.
+   Star tracker: full attitude, A_m = (I − [v×]) A with v ~ N(0, R_b) in body axes (boresight b̂3: σ_c across, σ_r about).
+   Residual z from Âᵀ A_m = I − [z×]:  z = δθ + Âᵀ v,  H = [I 0 0],  R = Âᵀ R_b Â.
+   ========================================================= */
+const DEG = Math.PI / 180, ARCS = DEG / 3600, ARCH = DEG / 3600;   // rad per arcsec; rad/s per °/h
+const PPM = 1e-6;
+const NX = 15;
+
+/* ---------- random numbers (seeded, reproducible) ---------- */
+function makeRng(seed) {
+  let a = seed >>> 0, spare = null;
+  const u = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const n = () => {
+    if (spare !== null) { const s = spare; spare = null; return s; }
+    let x, y, r; do { x = 2 * u() - 1; y = 2 * u() - 1; r = x * x + y * y; } while (r >= 1 || r === 0);
+    const f = Math.sqrt(-2 * Math.log(r) / r); spare = y * f; return x * f;
+  };
+  return { u, n };
+}
+
+/* ---------- 3-vectors and 3×3 matrices (row-major arrays of 9) ---------- */
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const nrm = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => { const n = nrm(a) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
+const scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mv = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
+const mtv = (M, v) => [M[0] * v[0] + M[3] * v[1] + M[6] * v[2], M[1] * v[0] + M[4] * v[1] + M[7] * v[2], M[2] * v[0] + M[5] * v[1] + M[8] * v[2]];
+function mm3(A, B) { const C = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]; return C; }
+const tr3 = (A) => [A[0], A[3], A[6], A[1], A[4], A[7], A[2], A[5], A[8]];
+const skew = (v) => [0, -v[2], v[1], v[2], 0, -v[0], -v[1], v[0], 0];
+const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+function inv3(M) {
+  const [a, b, c, d, e, f, g, h, i] = M;
+  const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+}
+function eigSym3(S) {
+  const a = S.slice(), V = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  for (let sweep = 0; sweep < 30; sweep++) {
+    const off = a[1] * a[1] + a[2] * a[2] + a[5] * a[5];
+    if (off < 1e-30 * (a[0] * a[0] + a[4] * a[4] + a[8] * a[8] + 1e-300)) break;
+    for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      const apq = a[p * 3 + q];
+      if (Math.abs(apq) < 1e-300) continue;
+      const th = (a[q * 3 + q] - a[p * 3 + p]) / (2 * apq);
+      const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < 3; k++) { const akp = a[k * 3 + p], akq = a[k * 3 + q]; a[k * 3 + p] = c * akp - s * akq; a[k * 3 + q] = s * akp + c * akq; }
+      for (let k = 0; k < 3; k++) { const apk = a[p * 3 + k], aqk = a[q * 3 + k]; a[p * 3 + k] = c * apk - s * aqk; a[q * 3 + k] = s * apk + c * aqk; }
+      for (let k = 0; k < 3; k++) { const vkp = V[k * 3 + p], vkq = V[k * 3 + q]; V[k * 3 + p] = c * vkp - s * vkq; V[k * 3 + q] = s * vkp + c * vkq; }
+    }
+  }
+  const idx = [0, 1, 2].sort((i, j) => a[j * 4] - a[i * 4]);
+  return { val: idx.map((i) => a[i * 4]), vec: idx.map((i) => [V[i], V[3 + i], V[6 + i]]) };
+}
+
+/* ---------- quaternions ---------- */
+function qmul(a, b) {
+  return [
+    a[3] * b[0] + b[3] * a[0] - (a[1] * b[2] - a[2] * b[1]),
+    a[3] * b[1] + b[3] * a[1] - (a[2] * b[0] - a[0] * b[2]),
+    a[3] * b[2] + b[3] * a[2] - (a[0] * b[1] - a[1] * b[0]),
+    a[3] * b[3] - (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]),
+  ];
+}
+const qinv = (q) => [-q[0], -q[1], -q[2], q[3]];
+const qnorm = (q) => { const n = Math.hypot(q[0], q[1], q[2], q[3]); return [q[0] / n, q[1] / n, q[2] / n, q[3] / n]; };
+function qA(q) {
+  const [x, y, z, w] = q;
+  return [
+    w * w + x * x - y * y - z * z, 2 * (x * y + z * w), 2 * (x * z - y * w),
+    2 * (x * y - z * w), w * w - x * x + y * y - z * z, 2 * (y * z + x * w),
+    2 * (x * z + y * w), 2 * (y * z - x * w), w * w - x * x - y * y + z * z,
+  ];
+}
+function qFromRotvec(p) {
+  const a = nrm(p); if (a < 1e-12) return [p[0] / 2, p[1] / 2, p[2] / 2, 1];
+  const s = Math.sin(a / 2) / a; return [p[0] * s, p[1] * s, p[2] * s, Math.cos(a / 2)];
+}
+function qprop(q, w, dt) {
+  const wn = nrm(w);
+  if (wn * dt < 1e-12) return q.slice();
+  const c = Math.cos(0.5 * wn * dt), s = Math.sin(0.5 * wn * dt) / wn;
+  const p = [w[0] * s, w[1] * s, w[2] * s];
+  return qnorm([
+    c * q[0] + p[2] * q[1] - p[1] * q[2] + p[0] * q[3],
+    -p[2] * q[0] + c * q[1] + p[0] * q[2] + p[1] * q[3],
+    p[1] * q[0] - p[0] * q[1] + c * q[2] + p[2] * q[3],
+    -p[0] * q[0] - p[1] * q[1] - p[2] * q[2] + c * q[3],
+  ]);
+}
+/* small rotation z with Âᵀ A = I − [z×] (first order), from the two attitude matrices */
+function smallRot(Ah, A) {
+  const M = mm3(tr3(Ah), A);
+  return [(M[5] - M[7]) / 2, (M[6] - M[2]) / 2, (M[1] - M[3]) / 2];
+}
+
+/* ---------- n×n helpers (Float64Array, row-major) ---------- */
+function mmN(A, B, n) { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { const a = A[i * n + k]; if (a === 0) continue; for (let j = 0; j < n; j++) C[i * n + j] += a * B[k * n + j]; } return C; }
+function mmTN(A, B, n) { const C = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { let s = 0; for (let k = 0; k < n; k++) s += A[i * n + k] * B[j * n + k]; C[i * n + j] = s; } return C; }
+function symN(P, n) { for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const m = 0.5 * (P[i * n + j] + P[j * n + i]); P[i * n + j] = P[j * n + i] = m; } return P; }
+/* solve a symmetric positive-definite system by Cholesky; returns x with A x = b (A n×n, b n) */
+function cholSolve(A, b, n) {
+  const L = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+    let s = A[i * n + j]; for (let k = 0; k < j; k++) s -= L[i * n + k] * L[j * n + k];
+    if (i === j) { if (s <= 0) return null; L[i * n + i] = Math.sqrt(s); } else L[i * n + j] = s / L[j * n + j];
+  }
+  const y = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = b[i]; for (let k = 0; k < i; k++) s -= L[i * n + k] * y[k]; y[i] = s / L[i * n + i]; }
+  const x = new Float64Array(n);
+  for (let i = n - 1; i >= 0; i--) { let s = y[i]; for (let k = i + 1; k < n; k++) s -= L[k * n + i] * x[k]; x[i] = s / L[i * n + i]; }
+  return x;
+}
+
+/* ---------- grades ---------- */
+const GYRO_GRADES = {   // bias σ °/h, scale σ ppm, misalignment σ µrad, ARW °/√h, RRW °/h/√h
+  mems: { bias: 10, sf: 3000, mis: 3000, arw: 0.15, rrw: 0.05 },
+  tactical: { bias: 1, sf: 500, mis: 500, arw: 0.01, rrw: 0.001 },
+  navigation: { bias: 0.05, sf: 50, mis: 50, arw: 0.002, rrw: 0.0002 },
+};
+const TRACKER_GRADES = {   // 1σ arcsec across and about the boresight
+  precise: { cross: 5, roll: 30 },
+  coarse: { cross: 30, roll: 180 },
+};
+const AXIS_NAME = ['b̂₁', 'b̂₂', 'b̂₃'];
+const ENAME = ['s₁', 'm₁₂', 'm₁₃', 'm₂₁', 's₂', 'm₂₃', 'm₃₁', 'm₃₂', 's₃'];
+
+/* ---------- the maneuver queue ---------- */
+/* items: { kind: 'hold', T } or { kind: 'slew', axis: 0..2, sign: ±1, ang (deg), rate (peak °/s) }.
+   A slew is rest to rest, ω(t) = (2 ang / T) sin²(π t / T) about the body axis, so its peak rate is 2 ang / T. */
+function slewDuration(it) { return 2 * it.ang / it.rate; }
+function addManeuver(S, it) {
+  const t0 = Math.max(S.t, S.qEnd);
+  const T = it.kind === 'hold' ? it.T : slewDuration(it);
+  const seg = { ...it, t0, T };
+  S.segs.push(seg); S.qEnd = t0 + T;
+  if (it.kind === 'slew') S.totalAng += it.ang;
+  return seg;
+}
+function truthRate(S, t) {
+  for (const sg of S.segs) {
+    if (sg.kind !== 'slew' || t < sg.t0 || t > sg.t0 + sg.T) continue;
+    const x = (t - sg.t0) / sg.T, w = [0, 0, 0];
+    w[sg.axis] = sg.sign * (sg.ang * DEG / sg.T) * (1 - Math.cos(2 * Math.PI * x));
+    return w;
+  }
+  return [0, 0, 0];
+}
+function activeSeg(S) { return S.segs.find((sg) => S.t >= sg.t0 && S.t < sg.t0 + sg.T) || null; }
+
+/* ---------- the simulation ---------- */
+function createSim(cfg) {
+  /* cfg: seed, grade, tracker {on, grade, hz}, estE (true: 15 states; false: bias only), att0 (deg), script [items] */
+  const g = GYRO_GRADES[cfg.grade], tk = TRACKER_GRADES[cfg.trackerGrade];
+  const rng = makeRng(cfg.seed);
+  const sv = g.arw * DEG / 60, su = g.rrw * DEG / 3600 / 60;           // rad/√s, rad/s^1.5
+  const sb0 = g.bias * ARCH, se = g.sf * PPM, sm = g.mis * PPM, s0 = cfg.att0 * DEG;
+  const q = qnorm([0.18, -0.32, 0.41, 0.84]);
+  const err0 = [s0 * rng.n(), s0 * rng.n(), s0 * rng.n()];            // δθ, inertial axes
+  const qh = qmul(qinv(qFromRotvec(mv(qA(q), err0))), q);              // A = Â (I − [δθ×])
+  const E = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) E[i * 3 + j] = (i === j ? se : sm) * rng.n();
+  const beta = [sb0 * rng.n(), sb0 * rng.n(), sb0 * rng.n()];
+  const P = new Float64Array(NX * NX);
+  const prior = new Float64Array(NX);
+  for (let i = 0; i < 3; i++) { prior[i] = s0; prior[3 + i] = sb0; }
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) prior[6 + i * 3 + j] = i === j ? se : sm;
+  for (let i = 0; i < NX; i++) P[i * (NX + 1)] = (i >= 6 && !cfg.estE) ? 0 : prior[i] * prior[i];
+  const S = {
+    cfg, g, tk, rng, sv, su, t: 0, k: 0, q, qh, P, prior,
+    beta, bh: [0, 0, 0], E, Eh: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    segs: [], qEnd: 0, totalAng: 0, nUpd: 0, wTrue: [0, 0, 0], wm: [0, 0, 0],
+    Rb: [tk.cross * ARCS, tk.cross * ARCS, tk.roll * ARCS],
+  };
+  for (const it of cfg.script || []) addManeuver(S, it);
+  return S;
+}
+
+/* one filter cycle: truth and gyro over dt, propagate, star tracker update when due */
+function step(S, dt) {
+  const c = S.cfg, rng = S.rng;
+  const w = truthRate(S, S.t + 0.5 * dt);
+  const bOld = S.beta, sq = Math.sqrt(dt);
+  const bNew = add(bOld, [S.su * sq * rng.n(), S.su * sq * rng.n(), S.su * sq * rng.n()]);
+  const sn = Math.sqrt(S.sv * S.sv / dt + S.su * S.su * dt / 12);
+  const wm = add(add(add(w, mv(S.E, w)), scl(add(bOld, bNew), 0.5)), [sn * rng.n(), sn * rng.n(), sn * rng.n()]);
+  S.q = qprop(S.q, w, dt); S.beta = bNew; S.wTrue = w; S.wm = wm;
+
+  // propagation with ω̂ = (I + Ê)⁻¹ (ω̃ − β̂)
+  const IE = I3.map((v, i) => v + S.Eh[i]);
+  const wh = mv(inv3(IE), sub(wm, S.bh)), wn = nrm(wh);
+  const A0t = tr3(qA(S.qh));
+  S.qh = qprop(S.qh, wh, dt);
+  const W = skew(wh), W2 = mm3(W, W);
+  let c2, c3;
+  if (wn * dt > 1e-6) { c2 = (1 - Math.cos(wn * dt)) / (wn * wn); c3 = (wn * dt - Math.sin(wn * dt)) / (wn * wn * wn); }
+  else { c2 = dt * dt / 2; c3 = dt * dt * dt / 6; }
+  const J = new Array(9);
+  for (let i = 0; i < 9; i++) J[i] = (i % 4 === 0 ? dt : 0) + W[i] * c2 + W2[i] * c3;
+  const M = mm3(A0t, J);                                   // ∫ Âᵀ dτ over the step
+  const Phi = new Float64Array(NX * NX);
+  for (let i = 0; i < NX; i++) Phi[i * (NX + 1)] = 1;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    Phi[i * NX + 3 + j] = -M[i * 3 + j];                   // δβ
+    for (let k = 0; k < 3; k++) Phi[i * NX + 6 + j * 3 + k] = -M[i * 3 + j] * wh[k];   // δe_jk: Ω(ω̂)[j][3j + k] = ω̂_k
+  }
+  let P = mmTN(mmN(Phi, S.P, NX), Phi, NX);
+  const qa = S.sv * S.sv * dt + S.su * S.su * dt * dt * dt / 3, qb = -S.su * S.su * dt * dt / 2, qc = S.su * S.su * dt;
+  const Am = tr3(qA(S.qh));
+  for (let i = 0; i < 3; i++) {
+    P[i * (NX + 1)] += qa; P[(i + 3) * (NX + 1)] += qc;
+    for (let j = 0; j < 3; j++) { P[i * NX + j + 3] += qb * Am[i * 3 + j]; P[(j + 3) * NX + i] += qb * Am[i * 3 + j]; }
+  }
+  S.t += dt; S.k++;
+
+  // star tracker: full attitude, anisotropic noise in body axes (boresight b̂3)
+  const every = Math.max(1, Math.round(1 / (c.trackerHz * dt)));
+  S.meas = false;
+  if (c.trackerOn && S.k % every === 0) {
+    const vb = [S.Rb[0] * rng.n(), S.Rb[1] * rng.n(), S.Rb[2] * rng.n()];
+    const Ameas = mm3(qA(qFromRotvec(vb)), qA(S.q));       // (I − [v×]) A
+    const Ah = qA(S.qh);
+    const z = smallRot(Ah, Ameas);
+    const Rbm = [S.Rb[0] ** 2, 0, 0, 0, S.Rb[1] ** 2, 0, 0, 0, S.Rb[2] ** 2];
+    const R = mm3(mm3(tr3(Ah), Rbm), Ah);
+    // H = [I 0 0]: S = P_θθ + R,  K = P[:, 0:3] S⁻¹
+    const Sm = new Array(9);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Sm[i * 3 + j] = P[i * NX + j] + R[i * 3 + j];
+    const Si = inv3(Sm);
+    const K = new Float64Array(NX * 3);
+    for (let i = 0; i < NX; i++) for (let j = 0; j < 3; j++) { let s = 0; for (let m = 0; m < 3; m++) s += P[i * NX + m] * Si[m * 3 + j]; K[i * 3 + j] = s; }
+    const dx = new Float64Array(NX);
+    for (let i = 0; i < NX; i++) dx[i] = K[i * 3] * z[0] + K[i * 3 + 1] * z[1] + K[i * 3 + 2] * z[2];
+    S.innov = z; S.innovS = Sm;
+    // Joseph: (I − KH) P (I − KH)ᵀ + K R Kᵀ
+    const IKH = new Float64Array(NX * NX);
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NX; j++) IKH[i * NX + j] = (i === j ? 1 : 0) - (j < 3 ? K[i * 3 + j] : 0);
+    P = mmTN(mmN(IKH, P, NX), IKH, NX);
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NX; j++) {
+      let s = 0; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) s += K[i * 3 + a] * R[a * 3 + b] * K[j * 3 + b];
+      P[i * NX + j] += s;
+    }
+    // reset: A ← Â (I − [dθ×]) ⇔ q̂ ← δq(Â dθ) ⊗ q̂;  β̂ += dβ;  Ê += de
+    S.qh = qnorm(qmul(qFromRotvec(mv(Ah, [dx[0], dx[1], dx[2]])), S.qh));
+    S.bh = add(S.bh, [dx[3], dx[4], dx[5]]);
+    for (let i = 0; i < 9; i++) S.Eh[i] += dx[6 + i];
+    S.nUpd++; S.meas = true;
+  }
+  S.P = symN(P, NX);
+}
+
+/* derived quantities for the display and the checks */
+function analyze(S) {
+  const Ah = qA(S.qh), P = S.P;
+  const sd = new Float64Array(NX);
+  for (let i = 0; i < NX; i++) sd[i] = Math.sqrt(Math.max(P[i * (NX + 1)], 0));
+  const Pth = [P[0], P[1], P[2], P[NX], P[NX + 1], P[NX + 2], P[2 * NX], P[2 * NX + 1], P[2 * NX + 2]];
+  const Pb = mm3(mm3(Ah, Pth), tr3(Ah));                       // attitude covariance in body axes
+  const sigA = [Math.sqrt(Pb[0]), Math.sqrt(Pb[4]), Math.sqrt(Pb[8])];
+  const dth = smallRot(Ah, qA(S.q));                            // δθ, truth relative to estimate, inertial
+  const errA = scl(mv(Ah, dth), -1);                            // estimate minus truth, body axes
+  const e = new Float64Array(NX);                               // truth minus estimate, filter coordinates
+  for (let i = 0; i < 3; i++) { e[i] = dth[i]; e[3 + i] = S.beta[i] - S.bh[i]; }
+  for (let i = 0; i < 9; i++) e[6 + i] = S.E[i] - S.Eh[i];
+  const n = S.cfg.estE ? NX : 6;
+  let nees = NaN;
+  const Psub = new Float64Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) Psub[i * n + j] = P[i * NX + j];
+  const x = cholSolve(Psub, e.slice(0, n), n);
+  if (x) { nees = 0; for (let i = 0; i < n; i++) nees += e[i] * x[i]; }
+  const relE = new Array(9), sigE = new Array(9), errE = new Array(9);
+  for (let i = 0; i < 9; i++) { sigE[i] = sd[6 + i]; relE[i] = sd[6 + i] / S.prior[6 + i]; errE[i] = S.Eh[i] - S.E[i]; }
+  const sigB = [sd[3], sd[4], sd[5]], errB = sub(S.bh, S.beta);
+  const worstE3 = S.cfg.estE ? 3 * Math.max(...sigE) : NaN;
+  return { sigA, errA, sigB, errB, sigE, relE, errE, nees, nState: n, worstE3, Pb, eg: eigSym3(Pb) };
+}
+
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const el = (id) => document.getElementById(id);
+const TAU = 2 * Math.PI;
+const root = document.documentElement;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const css = (n) => getComputedStyle(root).getPropertyValue(n).trim();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const MINUS = '−', FIG = ' ';
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fx(x, d) { if (!isFinite(x)) return '—'; const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x; return (v < 0 ? MINUS : '') + Math.abs(v).toFixed(d); }
+function fs(x, d) { if (!isFinite(x)) return '—'; const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x; return (v < 0 ? MINUS : FIG) + Math.abs(v).toFixed(d); }
+function sci(x, d = 1) { if (!isFinite(x)) return '—'; if (x === 0) return '0'; let e = Math.floor(Math.log10(Math.abs(x))); let m = x / Math.pow(10, e); if (Math.abs(+m.toFixed(d)) >= 10) { m /= 10; e += 1; } return fx(m, d) + ' × 10' + String(e).split('').map((c) => SUP[c]).join(''); }
+function fg(x, sig = 3) { if (x === Infinity) return '∞'; if (!isFinite(x)) return '—'; if (x === 0) return '0'; const a = Math.abs(x); if (a >= 1e5 || a < 1e-3) return sci(x, 1); const d = Math.max(0, sig - 1 - Math.floor(Math.log10(a))); return fx(x, Math.min(d, 5)); }
+const fgs = (x, sig = 3) => (x < 0 ? '' : FIG) + fg(x, sig);
+function fpair(e, s3) { const d = clamp(2 - Math.floor(Math.log10(Math.max(s3, 1e-6))), 0, 4); return fs(e, d); }
+const fin = (v) => (Number.isFinite(v) ? String(+v.toPrecision(4)) : '');
+function hms(t) { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? h + ' h ' : '') + String(m).padStart(h ? 2 : 1, '0') + ' m ' + String(s).padStart(2, '0') + ' s'; }
+const R2D = 180 / Math.PI;
+const AXN = (j) => `<span class="sym">b̂</span><sub class="n">${j + 1}</sub>`;
+const ENH = ['<i>s</i><sub>1</sub>', '<i>m</i><sub>12</sub>', '<i>m</i><sub>13</sub>', '<i>m</i><sub>21</sub>', '<i>s</i><sub>2</sub>', '<i>m</i><sub>23</sub>', '<i>m</i><sub>31</sub>', '<i>m</i><sub>32</sub>', '<i>s</i><sub>3</sub>'];
+const isDiag = (i) => i % 4 === 0;
+const eUnit = (i) => (isDiag(i) ? 'ppm' : 'µrad');
+
+/* =========================================================
+   State
+   ========================================================= */
+const DT = 0.25;
+const H = (T) => ({ kind: 'hold', T }), SL = (axis, sign = 1, ang = 90, rate = 1) => ({ kind: 'slew', axis, sign, ang, rate });
+const DEFAULTS = { seed: 1, grade: 'tactical', trackerGrade: 'precise', trackerOn: true, trackerHz: 4, estE: true, att0: 0.1, script: [] };
+const U = {
+  cfg: JSON.parse(JSON.stringify(DEFAULTS)),
+  playing: false, speedLog: Math.log10(20), layout: 'both', plot: 'rel', mag: 1000, scen: 'hold',
+  sshow: { body: true, cones: true, traces: true, axis: true },
+  next: { axis: 0, sign: 1, ang: 90, rate: 1, hold: 60 },
+};
+const SEQ3 = [H(60), SL(0), H(60), SL(1), H(60), SL(2), H(60)];
+const SCEN = {
+  hold: { script: [H(900)], plot: 'bias', estE: true,
+    watch: 'The bias 3σ drops within a minute, but every cell of the error matrix stays red at 100% of its prior: with the spacecraft still, E ω = 0 and the tracker has nothing to see. Queue a slew (press 1).' },
+  slew1: { script: [H(60), SL(0), H(120)], plot: 'rel', estE: true,
+    watch: 'During the slew about b̂₁ only column 1 of the matrix (s₁, m₂₁, m₃₁) turns green; the other six stay red. On the plot, only the three column-1 lines fall.' },
+  each: { script: SEQ3, plot: 'rel', estE: true,
+    watch: 'Each slew turns one column green: b̂₁ first, then b̂₂, then b̂₃. Each column ends near 5% of its prior after one 90° slew.' },
+  hubble: { script: [H(60), SL(0, 1), SL(0, -1), H(30), SL(1, 1), SL(1, -1), H(30), SL(2, 1), SL(2, -1), H(60)], plot: 'rel', estE: true,
+    watch: 'Out and back about each axis: every column is swept twice, and the spacecraft ends where it started. Compare the scorecard with One slew per axis.' },
+  design: { script: [H(60)], plot: 'rel', estE: true,
+    watch: 'Build a sequence in the Maneuver queue and watch the scorecard. Try one big slew per axis against several small ones, or slow against fast: which reaches the smallest worst 3σ for the least time?' },
+  biasOnly: { script: SEQ3, plot: 'att', estE: false,
+    watch: 'This filter assumes the gyro has no scale-factor or misalignment errors. In the first hold it is honest; during each slew the true attitude error runs out of its ±3σ band and NEES climbs far above 6.' },
+};
+
+let SIM = null, COL = {}, HAS3D = true, AN = null, simAcc = 0, neesAvg = NaN;
+
+/* history buffers */
+const HCAP = 8000;
+const Ht = new Float64Array(HCAP);
+const HrE = Array.from({ length: 9 }, () => new Float32Array(HCAP));
+const HeE = Array.from({ length: 9 }, () => new Float32Array(HCAP));
+const HsE = Array.from({ length: 9 }, () => new Float32Array(HCAP));
+const HeB = [0, 1, 2].map(() => new Float32Array(HCAP)), HsB = [0, 1, 2].map(() => new Float32Array(HCAP));
+const HeA = [0, 1, 2].map(() => new Float32Array(HCAP)), HsA = [0, 1, 2].map(() => new Float32Array(HCAP));
+const Hw = [0, 1, 2].map(() => new Float32Array(HCAP));
+const Hm = new Uint8Array(HCAP);
+let hN = 0, hDt = 1, hNext = 0;
+const H_ALL = [HrE, HeE, HsE, HeB, HsB, HeA, HsA, Hw].flat().concat([Hm]);
+
+/* body-axis tip traces for the 3D view (inertial unit vectors) */
+const TRC = 3000, TRC_DT = 2;
+const TR = [0, 1, 2].map(() => ({ v: new Float32Array(TRC * 3), n: 0 }));
+let trNext = 0, trDirty = true;
+
+/* =========================================================
+   Simulation driver
+   ========================================================= */
+function rebuild() {
+  SIM = createSim(U.cfg);
+  hN = 0; hDt = 1; hNext = 0; trNext = 0; simAcc = 0; neesAvg = NaN;
+  for (const T of TR) T.n = 0;
+  trDirty = true;
+  AN = analyze(SIM);
+  record(); sampleTraces();
+  PL.follow = true; PL.win = Math.max(600, SIM.qEnd + 60);
+  el('liveBtn').setAttribute('aria-pressed', 'true');
+  qKey = '';
+  updateReadouts(); drawPlot();
+}
+function record() {
+  if (hN >= HCAP) {
+    let j = 0;
+    for (let i = 0; i < hN; i += 2, j++) { for (const a of H_ALL) a[j] = a[i]; Ht[j] = Ht[i]; }
+    hN = j; hDt *= 2;
+  }
+  const a = AN;
+  Ht[hN] = SIM.t;
+  for (let i = 0; i < 9; i++) { HrE[i][hN] = SIM.cfg.estE ? a.relE[i] : 1; HeE[i][hN] = a.errE[i] / 1e-6; HsE[i][hN] = 3 * a.sigE[i] / 1e-6; }
+  for (let k = 0; k < 3; k++) {
+    HeB[k][hN] = a.errB[k] / ARCH; HsB[k][hN] = 3 * a.sigB[k] / ARCH;
+    HeA[k][hN] = a.errA[k] / ARCS; HsA[k][hN] = 3 * a.sigA[k] / ARCS;
+    Hw[k][hN] = SIM.wTrue[k] * R2D;
+  }
+  Hm[hN] = SIM.meas ? 1 : 0;
+  hN++;
+  if (isFinite(a.nees)) { const f = Math.exp(-hDt / 60); neesAvg = isFinite(neesAvg) ? neesAvg * f + a.nees * (1 - f) : a.nees; }
+}
+function sampleTraces() {
+  const A = qA(SIM.q);
+  for (let i = 0; i < 3; i++) {
+    const T = TR[i]; if (T.n >= TRC) continue;
+    T.v[T.n * 3] = A[i * 3]; T.v[T.n * 3 + 1] = A[i * 3 + 1]; T.v[T.n * 3 + 2] = A[i * 3 + 2]; T.n++;
+  }
+  trDirty = true;
+}
+function advance(simDt) {
+  simAcc += simDt;
+  let steps = 0;
+  const cap = 600;
+  while (simAcc >= DT && steps < cap) {
+    step(SIM, DT); simAcc -= DT; steps++;
+    if (SIM.t >= hNext - 1e-9) { AN = analyze(SIM); record(); hNext = SIM.t + hDt; }
+    if (SIM.t >= trNext - 1e-9) { sampleTraces(); trNext = SIM.t + TRC_DT; }
+  }
+  if (steps >= cap) simAcc = 0;
+  if (steps) AN = analyze(SIM);
+}
+/* the queue */
+function addItem(it) { addManeuver(SIM, it); updateQueue(true); if (PL.follow) PL.win = Math.max(PL.win, SIM.qEnd - Math.max(0, PL.x1 - PL.win) + 30); }
+function retime() {
+  const S = SIM; let tc = S.t;
+  for (const sg of S.segs) { if (sg.t0 <= S.t) tc = Math.max(tc, sg.t0 + sg.T); }
+  for (const sg of S.segs) { if (sg.t0 > S.t) { sg.t0 = tc; tc += sg.T; } }
+  S.qEnd = tc; S.totalAng = S.segs.reduce((t, sg) => t + (sg.kind === 'slew' ? sg.ang : 0), 0);
+}
+function removeItem(i) { const sg = SIM.segs[i]; if (!sg || sg.t0 <= SIM.t) return; SIM.segs.splice(i, 1); retime(); updateQueue(true); }
+function clearQueue() { SIM.segs = SIM.segs.filter((sg) => sg.t0 <= SIM.t); retime(); updateQueue(true); }
+function nextItem() { return { kind: 'slew', axis: U.next.axis, sign: U.next.sign, ang: U.next.ang, rate: U.next.rate }; }
+const segLabel = (sg) => (sg.kind === 'hold' ? `Hold ${fx(sg.T, 0)} s` : `Slew ${sg.sign > 0 ? '+' : MINUS}${sg.ang}° about ${AXN(sg.axis)} at ${fg(sg.rate, 2)} °/s`);
+let qKey = '';
+function updateQueue(force) {
+  const S = SIM, act = activeSeg(S);
+  const key = S.segs.length + '|' + S.segs.map((sg) => sg.t0.toFixed(1)).join(',') + '|' + (act ? S.segs.indexOf(act) : -1) + '|' + S.segs.filter((sg) => sg.t0 + sg.T <= S.t).length;
+  if (!force && key === qKey) return;
+  qKey = key;
+  el('qlist').innerHTML = S.segs.length ? S.segs.map((sg, i) => {
+    const done = sg.t0 + sg.T <= S.t, on = sg === act, fut = sg.t0 > S.t;
+    const sw = sg.kind === 'hold' ? 'var(--muted)' : `var(--c${sg.axis + 1})`;
+    return `<li class="${done ? 'done' : on ? 'act' : ''}"><span class="sw" style="--sw:${sw}"></span><span>${segLabel(sg)} <span class="t">· ${hms(sg.t0)}</span></span>${fut ? `<button type="button" data-rm="${i}" title="Remove this maneuver" aria-label="Remove">✕</button>` : '<span></span>'}</li>`;
+  }).join('') : '<li class="empty">The queue is empty: the spacecraft holds still. Add a slew or a hold above.</li>';
+}
+
+/* =========================================================
+   3D scene
+   ========================================================= */
+let G_S = null;
+const HAS_T = !!(window.THREE && THREE.OrbitControls);
+const Y_AXIS = HAS_T ? new THREE.Vector3(0, 1, 0) : null;
+const tmpV = HAS_T ? new THREE.Vector3() : null;
+function makeView(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000);
+  cam.up.set(0, 0, 1); cam.position.set(5, 4, 3);
+  const controls = new THREE.OrbitControls(cam, canvas);
+  controls.enableDamping = !reduceMotion; controls.dampingFactor = 0.12;
+  controls.screenSpacePanning = true; controls.rotateSpeed = 0.9; controls.zoomSpeed = 1.1;
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9098a0, 0.6);
+  const light = new THREE.DirectionalLight(0xffffff, 0.65);
+  scene.add(hemi, light, light.target);
+  return { renderer, scene, cam, controls, hemi, light, canvas, W: 1, H: 1 };
+}
+const cylGeo = HAS_T ? new THREE.CylinderGeometry(1, 1, 1, 16, 1).translate(0, 0.5, 0) : null;
+const coneGeo = HAS_T ? new THREE.ConeGeometry(1, 1, 24, 1).translate(0, -0.5, 0) : null;
+function makeArrow(scene, mat) {
+  const shaft = new THREE.Mesh(cylGeo, mat), head = new THREE.Mesh(coneGeo, mat);
+  const g = new THREE.Group(); g.add(shaft, head); scene.add(g);
+  return {
+    g, mat,
+    set(from, dir, len, r) {
+      const hl = Math.min(len * 0.35, r * 7), hr = r * 2.6;
+      g.position.set(from[0], from[1], from[2]);
+      g.quaternion.setFromUnitVectors(Y_AXIS, tmpV.set(dir[0], dir[1], dir[2]).normalize());
+      shaft.scale.set(r, Math.max(len - hl, 1e-4), r);
+      head.scale.set(hr, hl, hr); head.position.set(0, len, 0);
+    },
+  };
+}
+function gratGeometry(rad, latStep, lonStep) {
+  const pts = [], seg = 96;
+  for (let lat = -90 + latStep; lat < 90; lat += latStep) {
+    const z = Math.sin(lat * DEG) * rad, rr = Math.cos(lat * DEG) * rad;
+    for (let i = 0; i < seg; i++) { const a0 = TAU * i / seg, a1 = TAU * (i + 1) / seg; pts.push(rr * Math.cos(a0), rr * Math.sin(a0), z, rr * Math.cos(a1), rr * Math.sin(a1), z); }
+  }
+  for (let lon = 0; lon < 360; lon += lonStep) {
+    const c = Math.cos(lon * DEG), s = Math.sin(lon * DEG);
+    for (let i = 0; i < seg / 2; i++) { const p0 = -Math.PI / 2 + Math.PI * i / (seg / 2), p1 = -Math.PI / 2 + Math.PI * (i + 1) / (seg / 2); pts.push(rad * Math.cos(p0) * c, rad * Math.cos(p0) * s, rad * Math.sin(p0), rad * Math.cos(p1) * c, rad * Math.cos(p1) * s, rad * Math.sin(p1)); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return g;
+}
+function lineGeo(n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); return g; }
+const ELL_N = 96;
+function initSc() {
+  const V = makeView(el('glS'));
+  const { scene } = V;
+  V.gratMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false });
+  scene.add(new THREE.LineSegments(gratGeometry(1, 30, 30), V.gratMat));
+  V.body = new THREE.Group();
+  V.hullMat = new THREE.MeshPhongMaterial({ shininess: 30 });
+  V.solarMat = new THREE.MeshPhongMaterial({ shininess: 60, side: THREE.DoubleSide });
+  V.edgeMat = new THREE.LineBasicMaterial();
+  V.trkMat = new THREE.MeshPhongMaterial({ shininess: 50 });
+  const box = new THREE.BoxGeometry(0.26, 0.26, 0.32);
+  const hull = new THREE.Mesh(box, V.hullMat), edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), V.edgeMat);
+  const pg = new THREE.BoxGeometry(0.22, 0.36, 0.008);
+  const p1 = new THREE.Mesh(pg, V.solarMat); p1.position.set(0, 0.33, -0.06);
+  const p2 = new THREE.Mesh(pg, V.solarMat); p2.position.set(0, -0.33, -0.06);
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.66, 8), V.hullMat); boom.position.set(0, 0, -0.06);
+  const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.09, 20), V.trkMat); trk.rotation.x = Math.PI / 2; trk.position.set(0.06, 0.06, 0.2);
+  V.body.add(hull, edges, p1, p2, boom, trk); scene.add(V.body);
+  V.axMats = [0, 1, 2].map(() => new THREE.MeshPhongMaterial({ shininess: 50 }));
+  V.ax = V.axMats.map((m) => makeArrow(scene, m));
+  V.boreMat = new THREE.LineDashedMaterial({ dashSize: 0.05, gapSize: 0.035 });
+  V.bore = new THREE.Line(lineGeo(2), V.boreMat); scene.add(V.bore);
+  V.loopMats = [0, 1, 2].map(() => new THREE.LineBasicMaterial());
+  V.fanMats = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+  V.loops = []; V.fans = [];
+  const fanIdx = []; for (let j = 0; j < ELL_N; j++) fanIdx.push(0, 1 + j, 1 + ((j + 1) % ELL_N));
+  for (let i = 0; i < 3; i++) {
+    const loop = new THREE.LineLoop(lineGeo(ELL_N), V.loopMats[i]); loop.frustumCulled = false; scene.add(loop); V.loops.push(loop);
+    const g = lineGeo(ELL_N + 1); g.setIndex(fanIdx);
+    const fan = new THREE.Mesh(g, V.fanMats[i]); fan.frustumCulled = false; fan.renderOrder = 6; scene.add(fan); V.fans.push(fan);
+  }
+  V.trMats = [0, 1, 2].map(() => new THREE.LineBasicMaterial({ transparent: true, opacity: 0.85 }));
+  V.tr = V.trMats.map((m) => { const l = new THREE.Line(lineGeo(TRC), m); l.frustumCulled = false; scene.add(l); return l; });
+  V.rotMat = new THREE.MeshPhongMaterial({ shininess: 40 });
+  V.rot = makeArrow(scene, V.rotMat);
+  V.rotNeg = makeArrow(scene, V.rotMat);
+  V.labels = mkLabels(el('labelsS'), [
+    { id: 'b0', html: AXN(0), c: 'var(--c1)' }, { id: 'b1', html: AXN(1), c: 'var(--c2)' }, { id: 'b2', html: AXN(2), c: 'var(--c3)' },
+    { id: 'trk', html: 'tracker', c: 'var(--trk)' }, { id: 'rot', html: 'rotation axis', c: 'var(--accent)' },
+  ]);
+  return V;
+}
+const mtx = HAS_T ? new THREE.Matrix4() : null;
+function updateSc() {
+  const V = G_S, A = qA(SIM.q), Ah = qA(SIM.qh);
+  mtx.set(A[0], A[3], A[6], 0, A[1], A[4], A[7], 0, A[2], A[5], A[8], 0, 0, 0, 0, 1);
+  V.body.quaternion.setFromRotationMatrix(mtx);
+  V.body.visible = U.sshow.body;
+  const lab = {};
+  const PaI = [SIM.P[0], SIM.P[1], SIM.P[2], SIM.P[15], SIM.P[16], SIM.P[17], SIM.P[30], SIM.P[31], SIM.P[32]];
+  for (let i = 0; i < 3; i++) {
+    const t = [A[i * 3], A[i * 3 + 1], A[i * 3 + 2]];
+    V.ax[i].g.visible = U.sshow.body; V.ax[i].set([0, 0, 0], t, 1.0, 0.011);
+    if (U.sshow.body) lab['b' + i] = scl(t, 1.1);
+    V.loops[i].visible = V.fans[i].visible = U.sshow.cones;
+    if (U.sshow.cones) coneAt(i, [Ah[i * 3], Ah[i * 3 + 1], Ah[i * 3 + 2]], PaI);
+  }
+  const b3 = [A[6], A[7], A[8]];
+  const bp = V.bore.geometry.attributes.position; bp.setXYZ(0, 0, 0, 0); bp.setXYZ(1, 1.45 * b3[0], 1.45 * b3[1], 1.45 * b3[2]); bp.needsUpdate = true; V.bore.computeLineDistances();
+  V.bore.visible = U.sshow.cones;
+  if (U.sshow.cones) lab.trk = scl(b3, 1.55);
+  for (let i = 0; i < 3; i++) V.tr[i].visible = U.sshow.traces;
+  if (trDirty && U.sshow.traces) {
+    for (let i = 0; i < 3; i++) {
+      const T = TR[i], p = V.tr[i].geometry.attributes.position;
+      for (let j = 0; j < T.n; j++) p.setXYZ(j, T.v[j * 3] * 1.0, T.v[j * 3 + 1] * 1.0, T.v[j * 3 + 2] * 1.0);
+      p.needsUpdate = true; V.tr[i].geometry.setDrawRange(0, T.n);
+    }
+    trDirty = false;
+  }
+  const sg = activeSeg(SIM), slewing = sg && sg.kind === 'slew';
+  V.rot.g.visible = V.rotNeg.g.visible = !!(slewing && U.sshow.axis);
+  if (slewing && U.sshow.axis) {
+    const ax = scl([A[sg.axis * 3], A[sg.axis * 3 + 1], A[sg.axis * 3 + 2]], sg.sign);
+    V.rot.set([0, 0, 0], ax, 1.32, 0.02); V.rotNeg.set([0, 0, 0], scl(ax, -1), 0.6, 0.012);
+    lab.rot = scl(ax, 1.42);
+  }
+  placeLabels(V, lab);
+}
+/* 3σ cone of body axis i (magnified): rotate the estimated axis e by each 3σ displacement on the error ellipse */
+function coneAt(i, e, PaI) {
+  const V = G_S, ex = skew(e);
+  const C = mm3(mm3(ex, PaI), tr3(ex));
+  const eg = eigSym3(C);
+  const k = 3 * U.mag;
+  const s1 = k * Math.sqrt(Math.max(eg.val[0], 0)), s2 = k * Math.sqrt(Math.max(eg.val[1], 0));
+  const u1 = eg.vec[0], u2 = eg.vec[1];
+  const lp = V.loops[i].geometry.attributes.position, fp = V.fans[i].geometry.attributes.position;
+  fp.setXYZ(0, e[0], e[1], e[2]);
+  for (let j = 0; j < ELL_N; j++) {
+    const ph = TAU * j / ELL_N;
+    const d = add(scl(u1, s1 * Math.cos(ph)), scl(u2, s2 * Math.sin(ph)));
+    const th = Math.min(nrm(d), Math.PI), dh = unit(d);
+    const p = add(scl(e, Math.cos(th)), scl(dh, Math.sin(th)));
+    lp.setXYZ(j, p[0], p[1], p[2]); fp.setXYZ(j + 1, p[0], p[1], p[2]);
+  }
+  lp.needsUpdate = true; fp.needsUpdate = true;
+}
+function mkLabels(host, defs) {
+  const o = {};
+  for (const d of defs) { const n = document.createElement('div'); n.className = 'vlabel'; n.innerHTML = d.html; n.style.setProperty('--c', d.c); n.hidden = true; host.appendChild(n); o[d.id] = n; }
+  return o;
+}
+function placeLabels(V, pos) {
+  for (const id in V.labels) {
+    const n = V.labels[id], p = pos[id];
+    if (!p) { n.hidden = true; continue; }
+    tmpV.set(p[0], p[1], p[2]).project(V.cam);
+    if (tmpV.z > 1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1) { n.hidden = true; continue; }
+    n.hidden = false;
+    const x = (tmpV.x * 0.5 + 0.5) * V.W, y = (-tmpV.y * 0.5 + 0.5) * V.H;
+    n.style.transform = `translate(${Math.round(x - n.offsetWidth / 2)}px, ${Math.round(y - n.offsetHeight / 2)}px)`;
+  }
+}
+function resizeView(V, vpEl) {
+  if (!V) return;
+  const r = vpEl.getBoundingClientRect();
+  V.W = Math.max(1, Math.round(r.width)); V.H = Math.max(1, Math.round(r.height));
+  V.renderer.setSize(V.W, V.H, false);
+  V.cam.aspect = V.W / V.H; V.cam.updateProjectionMatrix();
+}
+function fitView(V, dir, radius) {
+  if (!V) return;
+  const d = dir ? tmpV.set(dir[0], dir[1], dir[2]).normalize().clone() : V.cam.position.clone().sub(V.controls.target).normalize();
+  const fov = V.cam.fov * DEG, asp = Math.min(1, V.cam.aspect);
+  const dist = radius / Math.sin(Math.atan(Math.tan(fov / 2) * asp)) * 1.02;
+  V.controls.target.set(0, 0, 0);
+  V.cam.position.copy(d.multiplyScalar(dist));
+  V.cam.up.set(0, 0, 1);
+  if (Math.abs(d.clone().normalize().z) > 0.995) V.cam.up.set(0, 1, 0);
+  V.cam.lookAt(0, 0, 0); V.controls.update();
+}
+const ISO = [1.0, 0.75, 0.55];
+function fitS(dir) {
+  if (!G_S) return;
+  let d = dir;
+  if (d === 'iso') d = ISO;
+  else if (d === 'bore') { const A = qA(SIM.q); d = [A[6], A[7], A[8]]; }
+  fitView(G_S, d, 1.45);
+}
+
+/* =========================================================
+   Error-matrix map
+   ========================================================= */
+function buildMatrix() {
+  let h = '<div class="hd"></div>';
+  for (let j = 0; j < 3; j++) h += `<div class="hd col" id="colH${j}" title="Column ${j + 1}: errors that appear when the spacecraft rotates about b̂${j + 1}"><span>input ${AXN(j)}</span></div>`;
+  for (let i = 0; i < 3; i++) {
+    h += `<div class="hd rh" title="Row ${i + 1}: gyro output axis ${i + 1}">gyro ${i + 1}</div>`;
+    for (let j = 0; j < 3; j++) h += `<div class="cell" id="cE${i * 3 + j}"><span class="nm">${ENH[i * 3 + j]}</span><span class="v"></span><span class="pr"></span><span class="bar"><i></i></span></div>`;
+  }
+  h += '<div class="gap"></div><div class="hd rh" title="Gyro bias on each axis">bias</div>';
+  for (let k = 0; k < 3; k++) h += `<div class="cell bias" id="cB${k}"><span class="nm"><i>β</i><sub>${k + 1}</sub></span><span class="v"></span><span class="pr"></span><span class="bar"><i></i></span></div>`;
+  el('emat').innerHTML = h;
+}
+const pOf = (rel) => clamp(Math.log10(1 / Math.max(rel, 1e-6)) / Math.log10(20), 0, 1);   // 0 at the prior, 1 at 5% of it
+function updateMatrix() {
+  const a = AN, S = SIM, sg = activeSeg(S), col = sg && sg.kind === 'slew' && S.cfg.trackerOn ? sg.axis : -1;
+  for (let j = 0; j < 3; j++) el('colH' + j).classList.toggle('on', j === col);
+  for (let i = 0; i < 9; i++) {
+    const c = el('cE' + i), rel = S.cfg.estE ? a.relE[i] : 1, s3 = 3 * a.sigE[i] / 1e-6, e = a.errE[i] / 1e-6;
+    c.style.setProperty('--p', pOf(rel).toFixed(3)); c.style.setProperty('--r', clamp(rel, 0, 1).toFixed(3));
+    c.classList.toggle('rev', i % 3 === col);
+    c.querySelector('.v').innerHTML = S.cfg.estE ? `${fg(s3, 3)}<span class="u">${eUnit(i)} 3σ</span>` : '<span class="u">not estimated</span>';
+    c.querySelector('.pr').textContent = S.cfg.estE ? `${fg(100 * rel, 2)}% of prior` : '';
+    c.title = `${ENAME[i]}: ${isDiag(i) ? 'scale-factor error of gyro axis ' + (i / 4 + 1) : 'rotation about b̂' + (i % 3 + 1) + ' sensed on gyro axis ' + (Math.floor(i / 3) + 1)}. 3σ ${fg(s3, 3)} ${eUnit(i)}; true error ${fgs(e, 3)} ${eUnit(i)}${Math.abs(e) > s3 && S.cfg.estE ? ' (outside 3σ)' : ''}`;
+  }
+  for (let k = 0; k < 3; k++) {
+    const c = el('cB' + k), rel = a.sigB[k] / (S.g.bias * ARCH), s3 = 3 * a.sigB[k] / ARCH;
+    c.style.setProperty('--p', pOf(rel).toFixed(3)); c.style.setProperty('--r', clamp(rel, 0, 1).toFixed(3));
+    c.querySelector('.v').innerHTML = `${fg(s3, 3)}<span class="u">°/h 3σ</span>`;
+    c.querySelector('.pr').textContent = `${fg(100 * rel, 2)}% of prior`;
+    c.title = `Bias of gyro axis ${k + 1}: 3σ ${fg(s3, 3)} °/h; true error ${fgs(a.errB[k] / ARCH, 3)} °/h`;
+  }
+}
+
+/* =========================================================
+   Time-history plot (2D canvas)
+   ========================================================= */
+const plotCv = el('plot');
+const pctx = plotCv.getContext('2d');
+const PL = { follow: true, win: 900, x0: 0, x1: 900, hoverX: null, hoverY: null, m: { l: 56, r: 14, t: 22, b: 24 }, W: 1, H: 1 };
+function niceStep(range, n) { const raw = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function ticksOf(a, b, n) { const s = niceStep(b - a, n), out = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9 * s; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v); const d = Math.max(0, Math.ceil(-Math.log10(s) - 1e-9)); return { v: out, d }; }
+function lowerBound(tv) { let lo = 0, hi = hN; while (lo < hi) { const mid = (lo + hi) >> 1; if (Ht[mid] < tv) lo = mid + 1; else hi = mid; } return lo; }
+function timeUnit() { const span = PL.x1 - PL.x0; return span > 1800 ? { k: 60, lab: 't, min' } : { k: 1, lab: 't, s' }; }
+function drawPlot() {
+  const rect = plotCv.getBoundingClientRect();
+  const W = Math.max(1, Math.round(rect.width)), Hh = Math.max(1, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (plotCv.width !== Math.round(W * dpr) || plotCv.height !== Math.round(Hh * dpr)) { plotCv.width = Math.round(W * dpr); plotCv.height = Math.round(Hh * dpr); }
+  PL.W = W; PL.H = Hh;
+  const ctx = pctx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COL.panel || '#fff'; ctx.fillRect(0, 0, W, Hh);
+  if (!SIM) return;
+  const { l, r, t, b } = PL.m, pw = W - l - r, ph = Hh - t - b;
+  if (pw < 40 || ph < 40) return;
+  if (PL.follow) { PL.x1 = Math.max(SIM.t, PL.win); PL.x0 = PL.x1 - PL.win; }
+  const sx = pw / (PL.x1 - PL.x0);
+  const X = (v) => l + (v - PL.x0) * sx;
+  const mono = '11px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const tu = timeUnit();
+  const i0 = Math.max(0, lowerBound(PL.x0) - 1), i1 = Math.min(hN - 1, lowerBound(PL.x1));
+  // maneuver queue strip (future maneuvers faded) and slew shading
+  const stripH = 6, strip = t + ph - stripH - 1;
+  ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, ph); ctx.clip();
+  for (const sg of SIM.segs) {
+    if (sg.kind !== 'slew') continue;
+    const xa = X(sg.t0), xb = X(sg.t0 + sg.T); if (xb < l || xa > l + pw) continue;
+    const cc = COL['c' + (sg.axis + 1)];
+    ctx.fillStyle = cc; ctx.globalAlpha = 0.07; ctx.fillRect(xa, t, xb - xa, strip - t - 2);
+    ctx.globalAlpha = sg.t0 > SIM.t ? 0.4 : 1; ctx.fillRect(xa, strip, xb - xa, stripH); ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.lineWidth = 1; ctx.font = mono; ctx.textBaseline = 'middle';
+  const xt = ticksOf(PL.x0 / tu.k, PL.x1 / tu.k, pw / 90);
+  ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted;
+  ctx.beginPath(); xt.v.forEach((v) => { const x = Math.round(X(v * tu.k)) + 0.5; ctx.moveTo(x, t); ctx.lineTo(x, t + ph); }); ctx.stroke();
+  ctx.textAlign = 'center'; xt.v.forEach((v) => ctx.fillText(fx(v, xt.d), X(v * tu.k), t + ph + 12));
+  ctx.textAlign = 'left'; ctx.fillText(tu.lab, 6, t + ph + 12);
+  ctx.font = '10px "IBM Plex Mono", monospace'; ctx.textAlign = 'right'; ctx.fillText('queue', l - 6, strip + 3); ctx.font = mono;
+  const hover = PL.hoverX !== null && PL.hoverX >= l && PL.hoverX <= l + pw && hN > 0;
+  let hi = -1;
+  if (hover) { const tv = PL.x0 + (PL.hoverX - l) / sx; hi = clamp(lowerBound(tv), 0, hN - 1); if (hi > 0 && Math.abs(Ht[hi - 1] - tv) < Math.abs(Ht[hi] - tv)) hi--; }
+  const plotBot = strip - 4;
+  const lines = [`t = ${hms(hi >= 0 ? Ht[hi] : 0)}`];
+  if (U.plot === 'rel') {
+    const y0 = -2.2, y1 = Math.log10(1.6), phh = plotBot - t;
+    const Y = (v) => t + (y1 - Math.log10(Math.max(v, 1e-3))) / (y1 - y0) * phh;
+    ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted; ctx.textAlign = 'right'; ctx.beginPath();
+    [0.01, 0.03, 0.1, 0.3, 1].forEach((v) => { const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); });
+    ctx.stroke();
+    [0.01, 0.03, 0.1, 0.3, 1].forEach((v) => ctx.fillText(fg(100 * v, 2) + '%', l - 6, Y(v)));
+    ctx.textAlign = 'left'; ctx.fillText('σ / prior (log)', 6, t - 12);
+    ctx.save(); ctx.beginPath(); ctx.rect(l, t, pw, phh); ctx.clip();
+    for (let i = 0; i < 9; i++) {
+      const cc = COL['c' + (i % 3 + 1)];
+      if (!isDiag(i)) ctx.setLineDash([5, 3]);
+      seriesLine(ctx, HrE[i], i0, i1, X, Y, cc, isDiag(i) ? 2 : 1.3, pw);
+      ctx.setLineDash([]);
+      if (hi >= 0) lines.push({ c: cc, s: `${ENAME[i]} ${fg(100 * HrE[i][hi], 2)}%` });
+    }
+    ctx.restore();
+    ctx.font = '12.5px "Barlow Semi Condensed", Arial, sans-serif'; ctx.textAlign = 'right';
+    let lx = l + pw - 8;
+    for (let j = 2; j >= 0; j--) { const s = `column ${j + 1}`, w = ctx.measureText(s).width; ctx.fillStyle = COL.ink; ctx.fillText(s, lx, t - 11); ctx.fillStyle = COL['c' + (j + 1)]; ctx.fillRect(lx - w - 16, t - 12, 12, 3); lx -= w + 28; }
+    ctx.fillStyle = COL.muted; const note = 'solid: scale · dashed: misalignment'; if (lx - ctx.measureText(note).width > 120) ctx.fillText(note, lx, t - 11);
+    if (hi >= 0) hoverBox(ctx, X(Ht[hi]), t, phh, lines.slice(0, 10));
+  } else if (U.plot === 'rate') {
+    const top = t, pH = plotBot - t;
+    let mx = 0; for (let i = i0; i <= i1; i++) for (let k = 0; k < 3; k++) mx = Math.max(mx, Math.abs(Hw[k][i]));
+    for (const sg of SIM.segs) if (sg.kind === 'slew' && sg.t0 < PL.x1 && sg.t0 + sg.T > PL.x0) mx = Math.max(mx, sg.rate);
+    if (!(mx > 0)) mx = 1;
+    const tk = ticksOf(-mx * 1.1, mx * 1.1, Math.max(2, pH / 30)), B = tk.v[tk.v.length - 1] || mx * 1.1;
+    const Y = (v) => top + (B - v) / (2 * B) * pH;
+    ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted; ctx.textAlign = 'right';
+    ctx.beginPath(); tk.v.forEach((v) => { const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); }); ctx.stroke();
+    tk.v.forEach((v) => ctx.fillText(fg(v, 2), l - 6, Y(v)));
+    ctx.save(); ctx.beginPath(); ctx.rect(l, top, pw, pH); ctx.clip();
+    for (let k = 0; k < 3; k++) { seriesLine(ctx, Hw[k], i0, i1, X, Y, COL['c' + (k + 1)], 1.8, pw); if (hi >= 0) lines.push({ c: COL['c' + (k + 1)], s: `ω${'₁₂₃'[k]} ${fgs(Hw[k][hi], 3)} °/s` }); }
+    ctx.restore();
+    ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText('true body rate, °/s', 6, t - 12);
+    if (hi >= 0) hoverBox(ctx, X(Ht[hi]), t, pH, lines);
+  } else {
+    // three panels of error ± 3σ
+    const gap = 6, pH = (plotBot - t - 2 * gap) / 3;
+    const sets = {
+      sf: [[[0, 'c1']], [[4, 'c2']], [[8, 'c3']]].map((p) => p.map(([i, c]) => ({ e: HeE[i], s: HsE[i], c, n: ENAME[i], u: 'ppm' }))),
+      mis: [0, 1, 2].map((j) => [0, 1, 2].filter((i) => i !== j).map((i, q) => ({ e: HeE[i * 3 + j], s: HsE[i * 3 + j], c: 'c' + (j + 1), n: ENAME[i * 3 + j], u: 'µrad', alt: q === 1 }))),
+      bias: [0, 1, 2].map((k) => [{ e: HeB[k], s: HsB[k], c: 'c' + (k + 1), n: 'β' + '₁₂₃'[k], u: '°/h' }]),
+      att: [0, 1, 2].map((k) => [{ e: HeA[k], s: HsA[k], c: 'c' + (k + 1), n: 'b̂' + '₁₂₃'[k], u: '″' }]),
+    }[U.plot];
+    const title = { sf: 'scale-factor error, ppm', mis: 'misalignment error by column of E, µrad', bias: 'bias error, °/h', att: 'attitude error, arcsec' }[U.plot];
+    const tagOf = { sf: (k) => ENAME[k * 4], mis: (k) => `column ${k + 1} (about b̂${'₁₂₃'[k]})`, bias: (k) => 'β' + '₁₂₃'[k], att: (k) => 'b̂' + '₁₂₃'[k] }[U.plot];
+    for (let k = 0; k < 3; k++) {
+      const top = t + k * (pH + gap), ser = sets[k];
+      let mx = 0;
+      const iS = PL.x1 - PL.x0 > 120 ? Math.max(i0, lowerBound(20)) : i0;   // skip the start-up transient when the window allows
+      for (const sr of ser) for (let i = iS; i <= i1; i++) mx = Math.max(mx, sr.s[i], Math.abs(sr.e[i]));
+      if (!(mx > 0)) mx = 1;
+      const tk = ticksOf(-mx * 1.1, mx * 1.1, Math.max(2, pH / 26)), B = tk.v[tk.v.length - 1] || mx * 1.1;
+      const Y = (v) => top + (B - v) / (2 * B) * pH;
+      ctx.strokeStyle = COL.rule; ctx.fillStyle = COL.muted; ctx.textAlign = 'right';
+      ctx.beginPath(); tk.v.forEach((v) => { if (Math.abs(v) > B * 1.0001) return; const y = Math.round(Y(v)) + 0.5; ctx.moveTo(l, y); ctx.lineTo(l + pw, y); }); ctx.stroke();
+      ctx.fillText('±' + fg(B, 2), l - 6, top + 7); ctx.fillText('0', l - 6, Y(0));
+      ctx.save(); ctx.beginPath(); ctx.rect(l, top, pw, pH); ctx.clip();
+      for (const sr of ser) {
+        const cc = COL[sr.c];
+        if (i1 > i0 && !sr.alt) {
+          ctx.beginPath();
+          for (let i = i0; i <= i1; i++) ctx.lineTo(X(Ht[i]), Y(sr.s[i]));
+          for (let i = i1; i >= i0; i--) ctx.lineTo(X(Ht[i]), Y(-sr.s[i]));
+          ctx.closePath(); ctx.fillStyle = cc; ctx.globalAlpha = 0.13; ctx.fill(); ctx.globalAlpha = 1;
+        }
+        if (sr.alt) ctx.setLineDash([4, 3]);
+        seriesLine(ctx, sr.s, i0, i1, X, Y, cc, 1.1, pw); seriesLine(ctx, sr.s, i0, i1, X, (v) => Y(-v), cc, 1.1, pw);
+        ctx.setLineDash([]);
+        seriesLine(ctx, sr.e, i0, i1, X, Y, sr.alt ? COL.muted : COL.ink, 1.5, pw);
+        if (hi >= 0) lines.push({ c: cc, s: `${sr.n} err ${fgs(sr.e[hi], 3)} / 3σ ${fg(sr.s[hi], 3)} ${sr.u}` });
+      }
+      ctx.restore();
+      ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, top + 0.5, pw - 1, pH - 1);
+      ctx.fillStyle = COL[ser[0].c]; ctx.textAlign = 'left'; ctx.font = '600 13px "Barlow Semi Condensed", Arial, sans-serif';
+      ctx.fillText(tagOf(k), l + 6, top + 9);
+      if (U.plot === 'mis') { ctx.font = '12px "Barlow Semi Condensed", Arial, sans-serif'; ctx.fillStyle = COL.muted; ctx.fillText(`${ser[0].n} solid, ${ser[1].n} dashed`, l + 6, top + 23); }
+      ctx.font = mono;
+    }
+    ctx.fillStyle = COL.muted; ctx.textAlign = 'left'; ctx.fillText(title, 6, t - 12);
+    if (hi >= 0) hoverBox(ctx, X(Ht[hi]), t, plotBot - t, lines);
+  }
+  if (SIM.t >= PL.x0 && SIM.t <= PL.x1) {
+    const x = Math.round(X(SIM.t)) + 0.5;
+    ctx.strokeStyle = COL.accent; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, t + ph); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(l + 0.5, t + 0.5, pw - 1, ph - 1);
+}
+function seriesLine(ctx, arr, i0, i1, X, Y, color, w, pw) {
+  if (i1 < i0) return;
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const cnt = i1 - i0 + 1;
+  if (cnt <= pw * 2) { ctx.moveTo(X(Ht[i0]), Y(arr[i0])); for (let i = i0 + 1; i <= i1; i++) ctx.lineTo(X(Ht[i]), Y(arr[i])); }
+  else {
+    let px = null, mn = 0, mx = 0, ly = 0;
+    for (let i = i0; i <= i1; i++) {
+      const x = Math.floor(X(Ht[i])), y = Y(arr[i]);
+      if (x !== px) { if (px === null) ctx.moveTo(x, y); else { ctx.lineTo(px, mn); ctx.lineTo(px, mx); ctx.lineTo(px, ly); } px = x; mn = mx = y; }
+      else { if (y < mn) mn = y; if (y > mx) mx = y; }
+      ly = y;
+    }
+    if (px !== null) { ctx.lineTo(px, mn); ctx.lineTo(px, mx); ctx.lineTo(px, ly); }
+  }
+  ctx.stroke(); ctx.lineWidth = 1;
+}
+function hoverBox(ctx, x, top, h, lines) {
+  ctx.strokeStyle = COL.muted; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, top); ctx.lineTo(Math.round(x) + 0.5, top + h); ctx.stroke();
+  ctx.font = '11.5px "IBM Plex Mono", monospace';
+  const w = Math.max(...lines.map((s) => ctx.measureText(typeof s === 'string' ? s : s.s).width)) + 16, lh = 16, bh = lines.length * lh + 8;
+  let bx = x + 10; if (bx + w > PL.W - PL.m.r) bx = x - 10 - w;
+  ctx.fillStyle = COL.panel; ctx.globalAlpha = 0.94; ctx.fillRect(bx, top + 4, w, bh); ctx.globalAlpha = 1;
+  ctx.strokeStyle = COL.rule; ctx.strokeRect(bx + 0.5, top + 4.5, w, bh);
+  ctx.textAlign = 'left';
+  lines.forEach((s, j) => { ctx.fillStyle = typeof s === 'string' ? COL.muted : s.c; ctx.fillText(typeof s === 'string' ? s : s.s, bx + 8, top + 4 + 12 + j * lh); });
+}
+let drag = null;
+plotCv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, x0: PL.x0, x1: PL.x1 }; plotCv.setPointerCapture(e.pointerId); });
+plotCv.addEventListener('pointermove', (e) => {
+  const r = plotCv.getBoundingClientRect(); PL.hoverX = e.clientX - r.left; PL.hoverY = e.clientY - r.top;
+  if (drag) { const pw = PL.W - PL.m.l - PL.m.r, dt = (e.clientX - drag.x) / pw * (drag.x1 - drag.x0); if (Math.abs(e.clientX - drag.x) > 3) { setFollow(false); PL.x0 = drag.x0 - dt; PL.x1 = drag.x1 - dt; } }
+  if (!U.playing) drawPlot();
+});
+plotCv.addEventListener('pointerup', () => { drag = null; });
+plotCv.addEventListener('pointerleave', () => { PL.hoverX = null; if (!U.playing) drawPlot(); });
+plotCv.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = plotCv.getBoundingClientRect(), pw = PL.W - PL.m.l - PL.m.r;
+  const f = Math.exp(e.deltaY * 0.0015), tx = PL.x0 + (e.clientX - r.left - PL.m.l) / pw * (PL.x1 - PL.x0);
+  const span = clamp((PL.x1 - PL.x0) * f, 20, 1e6);
+  if (PL.follow) PL.win = span; else { const a = (tx - PL.x0) / (PL.x1 - PL.x0); PL.x0 = tx - a * span; PL.x1 = PL.x0 + span; }
+  if (!U.playing) drawPlot();
+}, { passive: false });
+plotCv.addEventListener('dblclick', () => { PL.win = Math.max(600, SIM.qEnd + 60); setFollow(true); drawPlot(); });
+function setFollow(on) { PL.follow = on; el('liveBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
+
+/* =========================================================
+   Readouts
+   ========================================================= */
+function regime() {
+  const a = AN, S = SIM, c = S.cfg, sg = activeSeg(S), slewing = !!(sg && sg.kind === 'slew');
+  const R = { title: '', sub: '', items: [], cls: '', pill: '' }, items = [];
+  const rel = a.relE, left = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => rel[i] > 0.5);
+  const colsLeft = [0, 1, 2].filter((j) => left.some((i) => i % 3 === j));
+  const names = (idx) => idx.map((i) => ENH[i]).join(', ');
+  const nState = c.estE ? 15 : 6;
+  if (!c.trackerOn) {
+    R.title = 'No star tracker: nothing to calibrate against';
+    R.sub = 'The gyro alone cannot see its own errors. Every σ stays at its prior or grows, and the attitude drifts. Turn the tracker on (T).';
+    R.cls = 'bad'; R.pill = 'Tracker off · nothing observable';
+  } else if (!c.estE) {
+    R.title = slewing ? 'Bias-only filter in a slew: unmodelled errors' : 'Bias-only filter: fine while holding still';
+    R.sub = slewing ? `This filter assumes <i>E</i> = 0. The slew about ${AXN(sg.axis)} turns the gyro's real scale-factor and misalignment errors into attitude error that it cannot explain, so its 3σ no longer covers its error.`
+      : 'With the spacecraft still, <i>E ω</i> = 0, so ignoring <i>E</i> costs nothing yet. The trouble starts in the next slew.';
+    R.cls = slewing ? 'bad' : ''; R.pill = slewing ? 'Bias-only filter · E unmodelled' : 'Bias-only filter';
+  } else if (slewing) {
+    const j = sg.axis, colIdx = [j, 3 + j, 6 + j];
+    R.title = `Slewing about b̂${'₁₂₃'[j]}: column ${j + 1} of E is being revealed`;
+    R.sub = `A rate about ${AXN(j)} multiplies column ${j + 1} of <i>E</i> (${names(colIdx)}) into all three gyro outputs, and the tracker sees the attitude error it causes. Now ${colIdx.map((i) => `${ENH[i]} ${fg(100 * rel[i], 2)}%`).join(', ')} of prior.`;
+    R.pill = `Slewing about b̂${'₁₂₃'[j]} · revealing column ${j + 1}`;
+  } else if (!left.length) {
+    const sfW = 3 * Math.max(a.sigE[0], a.sigE[4], a.sigE[8]) / 1e-6, misW = 3 * Math.max(a.sigE[1], a.sigE[2], a.sigE[3], a.sigE[5], a.sigE[6], a.sigE[7]) / 1e-6;
+    R.title = 'Calibrated: every element of E is known';
+    R.sub = `Worst 3σ: <b>${fg(sfW, 3)} ppm</b> in scale factor, <b>${fg(misW, 3)} µrad</b> in misalignment, against priors of ${fg(3 * S.g.sf, 3)} and ${fg(3 * S.g.mis, 3)}.`;
+    R.cls = 'good'; R.pill = `Calibrated · worst 3σ ${fg(Math.max(sfW, misW), 3)} ppm/µrad`;
+  } else {
+    R.title = S.t < 1 ? 'Holding still' : 'Holding still: only the bias is observable';
+    R.sub = `With <i>ω</i> = 0 the term <i>E ω</i> vanishes, so the tracker sees only the bias. Still above half their prior: ${names(left)}. Rotate about ${colsLeft.map(AXN).join(', ')} to reveal ${colsLeft.length > 1 ? 'them' : 'it'}.`;
+    R.cls = colsLeft.length === 3 ? 'bad' : ''; R.pill = `Holding · ${9 - left.length}/9 elements of E known`;
+  }
+  const nx = S.segs.find((x) => x.t0 > S.t);
+  if (nx) items.push({ sw: nx.kind === 'hold' ? 'var(--muted)' : `var(--c${nx.axis + 1})`, html: `Next: ${segLabel(nx)} at ${hms(nx.t0)}.` });
+  else if (S.t >= S.qEnd && S.segs.length) items.push({ sw: 'var(--muted)', html: 'The queue is finished; the spacecraft holds still. Add a maneuver to continue.' });
+  if (isFinite(neesAvg) && neesAvg > 2.5 * nState) items.push({ sw: 'var(--cov)', html: `<b>Overconfident filter:</b> NEES ≈ ${fx(neesAvg, 0)} (an honest filter averages ${nState}).` });
+  R.items = items;
+  return R;
+}
+let lastWatch = '';
+function updateReadouts() {
+  if (!SIM || !AN) return;
+  const a = AN, S = SIM, c = S.cfg;
+  const sg = activeSeg(S);
+  el('tOut').textContent = hms(S.t);
+  el('stateOut').textContent = sg && sg.kind === 'slew' ? `slewing about b̂${'₁₂₃'[sg.axis]}` : 'holding';
+  const R = regime();
+  if (S.t === 0) { R.title = 'Paused at t = 0'; R.sub = 'No tracker fixes yet: every error has its starting uncertainty. Press <b>Play</b> (Space) to start.'; R.items = []; R.cls = ''; R.pill = 'Paused at t = 0 · press Play'; }
+  el('regTitle').textContent = R.title; el('regSub').innerHTML = R.sub;
+  el('regList').innerHTML = R.items.map((it) => `<li><span class="sw" style="--sw:${it.sw}"></span><span>${it.html}</span></li>`).join('');
+  const watch = lessonWatch(SCEN[U.scen] ? SCEN[U.scen].watch : 'Queue slews and holds and watch which cells of the error matrix each one turns green.');
+  if (watch !== lastWatch) { el('regWatch').innerHTML = watch; lastWatch = watch; }
+  const pill = el('pill'); pill.textContent = R.pill; pill.className = 'overlay pill ' + R.cls;
+  updateMatrix(); updateQueue(false);
+  const sfW = 3 * Math.max(a.sigE[0], a.sigE[4], a.sigE[8]) / 1e-6, misW = 3 * Math.max(a.sigE[1], a.sigE[2], a.sigE[3], a.sigE[5], a.sigE[6], a.sigE[7]) / 1e-6;
+  const bW = 3 * Math.max(...a.sigB) / ARCH;
+  const ok = (v, prior) => (!c.estE ? '' : v < 0.2 * prior ? 'good' : v > 0.5 * prior ? 'bad' : '');
+  el('score').innerHTML = [
+    ['Sequence length', `${hms(S.qEnd)}`],
+    ['Total slew angle', `${fx(S.totalAng, 0)}<span class="u">°</span>`],
+    ['Worst scale factor 3σ', c.estE ? `${fg(sfW, 3)}<span class="u">ppm</span>` : '—', ok(sfW, 3 * S.g.sf)],
+    ['Worst misalignment 3σ', c.estE ? `${fg(misW, 3)}<span class="u">µrad</span>` : '—', ok(misW, 3 * S.g.mis)],
+    ['Worst bias 3σ', `${fg(bW, 3)}<span class="u">°/h</span>`],
+    ['NEES, recent', `${isFinite(neesAvg) ? fx(neesAvg, 1) : '—'}<span class="u">ideal ${c.estE ? 15 : 6}</span>`, isFinite(neesAvg) && neesAvg > 2.5 * (c.estE ? 15 : 6) ? 'bad' : ''],
+  ].map(([k, v, cl]) => `<dt>${k}</dt><dd class="${cl || ''}">${v}</dd>`).join('');
+  el('tabB').tBodies[0].innerHTML = [0, 1, 2].map((k) => { const s3 = 3 * a.sigB[k] / ARCH, e = a.errB[k] / ARCH; return `<tr class="r${k + 1}"><td>${k + 1}</td><td>${fg(s3, 3)}</td><td class="${Math.abs(e) > s3 ? 'hot' : ''}">${fpair(e, s3)}</td></tr>`; }).join('');
+  el('tabA').tBodies[0].innerHTML = [0, 1, 2].map((k) => { const s3 = 3 * a.sigA[k] / ARCS, e = a.errA[k] / ARCS; return `<tr class="r${k + 1}"><td>b̂${'₁₂₃'[k]}</td><td>${fg(s3, 3)}</td><td class="${Math.abs(e) > s3 ? 'hot' : ''}">${fpair(e, s3)}</td></tr>`; }).join('');
+}
+
+/* =========================================================
+   Theme
+   ========================================================= */
+function readColors() {
+  const names = ['paper', 'panel', 'sunken', 'view', 'ink', 'muted', 'rule', 'accent', 'cov', 'good', 'c1', 'c2', 'c3', 'trk', 'hull', 'hull-edge', 'solar'];
+  const o = {}; names.forEach((n) => { o[n] = css('--' + n); });
+  o.dark = css('--scheme') === 'dark';
+  return o;
+}
+function applyTheme() {
+  COL = readColors();
+  el('themeBtn').textContent = COL.dark ? 'Light' : 'Dark';
+  const C = (n) => new THREE.Color(COL[n]);
+  const glow = (m, n, k) => { m.color = C(n); if (m.emissive) m.emissive = C(n).multiplyScalar(k); };
+  if (G_S) {
+    const V = G_S;
+    V.renderer.setClearColor(C('view'), 1);
+    V.hemi.intensity = COL.dark ? 0.5 : 0.62; V.light.intensity = COL.dark ? 0.72 : 0.62;
+    V.hemi.groundColor = COL.dark ? new THREE.Color(0x30363e) : new THREE.Color(0x9098a0);
+    V.gratMat.color = C('rule'); V.gratMat.opacity = COL.dark ? 0.7 : 0.9;
+    V.hullMat.color = C('hull'); V.solarMat.color = C('solar'); V.edgeMat.color = C('hull-edge');
+    glow(V.trkMat, 'trk', 0.3); V.boreMat.color = C('trk');
+    for (let i = 0; i < 3; i++) {
+      const n = 'c' + (i + 1);
+      glow(V.axMats[i], n, 0.25); V.loopMats[i].color = C('trk'); V.fanMats[i].color = C('trk'); V.fanMats[i].opacity = COL.dark ? 0.26 : 0.2;
+      V.trMats[i].color = C(n);
+    }
+    glow(V.rotMat, 'accent', 0.35);
+  }
+  drawPlot();
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+function bindPair(rid, nid, get, set, opts = {}) {
+  const r = el(rid), n = el(nid);
+  const sync = () => { const v = get(); r.value = v; n.value = fin(v); };
+  r.addEventListener('input', () => { const v = +r.value; set(v); n.value = fin(v); });
+  n.addEventListener('change', () => { let v = +n.value; if (!Number.isFinite(v)) { sync(); return; } if (opts.min !== undefined) v = Math.max(opts.min, v); if (opts.max !== undefined) v = Math.min(opts.max, v); set(v); sync(); });
+  return sync;
+}
+const syncers = [
+  bindPair('rateR', 'rateN', () => U.next.rate, (v) => { U.next.rate = v; }, { min: 0.05, max: 10 }),
+  bindPair('holdR', 'holdN', () => U.next.hold, (v) => { U.next.hold = v; }, { min: 1, max: 3600 }),
+];
+const pr = (sel, key, val) => $$(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key]) === String(val) ? 'true' : 'false'));
+function syncInputs() {
+  syncers.forEach((f) => f());
+  el('onTrk').checked = U.cfg.trackerOn;
+  pr('#scenGrid [data-scen]', 'scen', U.scen); pr('#axSeg [data-ax]', 'ax', U.next.axis); pr('#sgnSeg [data-sgn]', 'sgn', U.next.sign); pr('#angSeg [data-ang]', 'ang', U.next.ang);
+  pr('#gradeSeg [data-grade]', 'grade', U.cfg.grade); pr('#tgSeg [data-tg]', 'tg', U.cfg.trackerGrade); pr('#hzSeg [data-hz]', 'hz', U.cfg.trackerHz); pr('#estSeg [data-est]', 'est', U.cfg.estE ? 'E' : 'bias');
+  pr('#magSeg [data-mag]', 'mag', U.mag); pr('#plotSeg [data-plot]', 'plot', U.plot); pr('#layoutSeg [data-layout]', 'layout', U.layout);
+  el('seedOut').textContent = 'draw #' + U.cfg.seed;
+  el('speedR').value = U.speedLog; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2);
+}
+function applyScenario(name) {
+  const s = SCEN[name]; if (!s) return;
+  U.scen = name; lastWatch = '';
+  U.cfg.script = JSON.parse(JSON.stringify(s.script)); U.cfg.estE = s.estE !== false; U.cfg.trackerOn = true;
+  if (s.plot) U.plot = s.plot;
+  syncInputs(); rebuild(); fitS('iso');
+}
+$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => applyScenario(b.dataset.scen)));
+$$('#axSeg [data-ax]').forEach((b) => b.addEventListener('click', () => { U.next.axis = +b.dataset.ax; syncInputs(); }));
+$$('#sgnSeg [data-sgn]').forEach((b) => b.addEventListener('click', () => { U.next.sign = +b.dataset.sgn; syncInputs(); }));
+$$('#angSeg [data-ang]').forEach((b) => b.addEventListener('click', () => { U.next.ang = +b.dataset.ang; syncInputs(); }));
+el('addSlew').addEventListener('click', () => addItem(nextItem()));
+el('addHold').addEventListener('click', () => addItem({ kind: 'hold', T: U.next.hold }));
+el('clearQ').addEventListener('click', () => clearQueue());
+el('qlist').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) removeItem(+b.dataset.rm); });
+el('onTrk').addEventListener('change', (e) => { U.cfg.trackerOn = e.target.checked; updateReadouts(); });
+const restart = (fn) => { fn(); syncInputs(); rebuild(); };
+$$('#gradeSeg [data-grade]').forEach((b) => b.addEventListener('click', () => restart(() => { U.cfg.grade = b.dataset.grade; })));
+$$('#tgSeg [data-tg]').forEach((b) => b.addEventListener('click', () => restart(() => { U.cfg.trackerGrade = b.dataset.tg; })));
+$$('#hzSeg [data-hz]').forEach((b) => b.addEventListener('click', () => restart(() => { U.cfg.trackerHz = +b.dataset.hz; })));
+$$('#estSeg [data-est]').forEach((b) => b.addEventListener('click', () => restart(() => { U.cfg.estE = b.dataset.est === 'E'; })));
+$$('#magSeg [data-mag]').forEach((b) => b.addEventListener('click', () => { U.mag = +b.dataset.mag; syncInputs(); }));
+$$('#plotSeg [data-plot]').forEach((b) => b.addEventListener('click', () => { U.plot = b.dataset.plot; syncInputs(); drawPlot(); }));
+$$('[data-sshow]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.sshow; U.sshow[k] = !U.sshow[k]; b.setAttribute('aria-pressed', U.sshow[k] ? 'true' : 'false'); trDirty = true; }));
+$$('[data-sview]').forEach((b) => b.addEventListener('click', () => fitS(b.dataset.sview)));
+el('fitS').addEventListener('click', () => fitS());
+el('seedBtn').addEventListener('click', () => { U.cfg.seed++; syncInputs(); rebuild(); });
+el('speedR').addEventListener('input', (e) => { U.speedLog = +e.target.value; el('speedN').value = +Math.pow(10, U.speedLog).toPrecision(2); });
+el('speedN').addEventListener('change', (e) => { const v = +e.target.value; if (!(v > 0)) { e.target.value = +Math.pow(10, U.speedLog).toPrecision(2); return; } const c = Math.min(500, Math.max(0.1, v)); U.speedLog = Math.log10(c); el('speedR').value = U.speedLog; e.target.value = +c.toPrecision(3); });
+function setPlaying(p) {
+  el('playBtn').title = p ? 'Pause the simulation (Space)' : 'Run the simulation (Space)';
+  U.playing = p;
+  el('playBtn').innerHTML = p ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg> Pause' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg> Play';
+}
+el('playBtn').addEventListener('click', () => setPlaying(!U.playing));
+el('resetBtn').addEventListener('click', () => rebuild());
+el('liveBtn').addEventListener('click', () => { setFollow(!PL.follow); drawPlot(); });
+el('allBtn').addEventListener('click', () => { setFollow(false); PL.x0 = 0; PL.x1 = Math.max(SIM.t, SIM.qEnd, 60) + 30; drawPlot(); });
+const LAYOUTS = ['both', 'sc', 'mat'];
+function setLayout(l) {
+  U.layout = l; el('views').dataset.layout = l; syncInputs();
+  requestAnimationFrame(() => resizeView(G_S, el('vpS')));
+}
+$$('#layoutSeg [data-layout]').forEach((b) => b.addEventListener('click', () => setLayout(b.dataset.layout)));
+el('themeBtn').addEventListener('click', () => { root.setAttribute('data-theme', COL.dark ? 'light' : 'dark'); });
+const fsBtn = el('fsBtn');
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.addEventListener('click', () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen(); if (p && p.catch) p.catch(() => { fsBtn.hidden = true; }); } catch (e) { fsBtn.hidden = true; } });
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
+document.addEventListener('keydown', (e) => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.querySelector('dialog[open]')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'o') { openOverview(); return; }
+  if (k === ' ') { if (tag === 'button' || tag === 'summary') return; e.preventDefault(); setPlaying(!U.playing); }
+  else if (k === 'r') rebuild();
+  else if (k === 'n') { U.cfg.seed++; syncInputs(); rebuild(); }
+  else if (k === '1' || k === '2' || k === '3') { U.next.axis = +k - 1; syncInputs(); addItem(nextItem()); }
+  else if (k === 'h') addItem({ kind: 'hold', T: U.next.hold });
+  else if (k === 't') { U.cfg.trackerOn = !U.cfg.trackerOn; syncInputs(); updateReadouts(); }
+  else if (k === 'f') fitS();
+  else if (k === '0') fitS('iso');
+  else if (k === 'v') setLayout(LAYOUTS[(LAYOUTS.indexOf(U.layout) + 1) % LAYOUTS.length]);
+});
+document.addEventListener('click', (e) => { const d = el('keys'); if (d.open && !d.contains(e.target)) d.open = false; });
+
+/* <lesson:js> */
+/* =========================================================
+   Lesson overview, "What is σ?" and the start prompt (shared by every app)
+   The overview's text is in <dialog id="ovw">. Its "Try this" steps are li.step elements with
+   data-scen (a SCEN name) and optional data-cfg (JSON merged into U.cfg after the scenario),
+   data-plot and data-speed; .predict .q holds the question, .watch what to look for after Play.
+   The app starts paused, and the prompt over the 3D views stays until Play while t = 0.
+   ========================================================= */
+const LS = { id: 'gcal', label: '', predict: '', watch: '', done: new Set(), scroll: 0, jumpNext: false, restore: null };
+const ovw = el('ovw'), sigd = el('sigd'), ovwBody = el('ovwBody'), cue = el('startCue');
+const OVW_HIDE = 'uq-overview-hide:' + LS.id;
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } },
+};
+const STEPS = $$('#ovw li.step');
+const SECS = $$('#ovwBody > section[data-nav]');
+el('ovwNav').innerHTML = SECS.map((s) => `<a href="#${s.id}" data-sec="${s.id}">${s.dataset.nav}</a>`).join('');
+const navLinks = $$('#ovwNav a');
+function ovwScrollTo(node, smooth) { if (node) ovwBody.scrollTo({ top: Math.max(0, node.offsetTop - 10), behavior: smooth && !reduceMotion ? 'smooth' : 'auto' }); }
+navLinks.forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); ovwScrollTo(el(a.dataset.sec), true); }));
+function spy() {
+  if (!SECS.length) return;
+  const y = ovwBody.scrollTop + 60; let cur = SECS[0];
+  for (const s of SECS) if (s.offsetTop <= y) cur = s;
+  if (ovwBody.scrollTop + ovwBody.clientHeight >= ovwBody.scrollHeight - 4) cur = SECS[SECS.length - 1];
+  navLinks.forEach((a) => { const on = a.dataset.sec === cur.id; if (a.classList.contains('on') !== on) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+}
+ovwBody.addEventListener('scroll', spy, { passive: true });
+function markSteps() {
+  const next = STEPS.findIndex((s, i) => !LS.done.has(i));
+  STEPS.forEach((s, i) => { s.classList.toggle('done', LS.done.has(i)); s.classList.toggle('next', LS.done.size > 0 && i === next); });
+  return next;
+}
+function openOverview(sec) {
+  if (sigd.open) sigd.close();
+  setPlaying(false);
+  const next = markSteps();
+  if (!ovw.open) ovw.showModal();
+  if (sec) ovwScrollTo(el(sec));
+  else if (LS.jumpNext && next >= 0) ovwScrollTo(STEPS[next]);
+  else ovwBody.scrollTop = LS.scroll;
+  LS.jumpNext = false;
+  spy(); lessonTick();
+}
+function closeOverview() { if (ovw.open) ovw.close(); }
+ovw.addEventListener('close', () => {
+  LS.scroll = ovwBody.scrollTop;
+  if (document.activeElement === el('lessonBtn')) document.activeElement.blur();   // so Space then plays
+  lessonTick();
+});
+ovw.addEventListener('click', (e) => { if (e.target === ovw) ovw.close(); });
+sigd.addEventListener('click', (e) => { if (e.target === sigd) sigd.close(); });
+$$('dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+el('lessonBtn').addEventListener('click', () => openOverview());
+el('ovwShow').checked = store.get(OVW_HIDE) !== '1';
+el('ovwShow').addEventListener('change', (e) => store.set(OVW_HIDE, e.target.checked ? null : '1'));
+el('ovwPrint').addEventListener('click', () => window.print());
+$$('[data-sig]').forEach((b) => b.addEventListener('click', () => { if (!sigd.open) sigd.showModal(); }));
+sigd.addEventListener('close', () => { if (document.activeElement === el('sigBtn')) document.activeElement.blur(); });
+// key terms: the rail's list, shown again in the overview
+const termsSrc = document.querySelector('.analysis details.terms dl');
+if (termsSrc && el('ovwTerms')) el('ovwTerms').appendChild(termsSrc.cloneNode(true));
+// check-your-understanding questions: data-ans is the index of the right option
+$$('#ovw .quiz').forEach((q) => {
+  const opts = Array.from(q.querySelectorAll('.opt')), ans = +q.dataset.ans, why = q.querySelector('.why');
+  opts.forEach((o, i) => o.addEventListener('click', () => {
+    opts.forEach((p, j) => { p.classList.toggle('right', j === ans); p.classList.toggle('wrong', j === i && i !== ans); p.disabled = true; });
+    why.querySelector('.verdict').textContent = i === ans ? 'Right.' : 'Not quite.';
+    why.hidden = false;
+  }));
+});
+// "Try this" steps
+STEPS.forEach((s, i) => {
+  s.insertAdjacentHTML('beforeend', '<div class="step-act"><button class="btn load" type="button" title="Set up this case, paused at t = 0, and close the overview">Load this setup</button><span class="note">Then make your prediction and press Play.</span></div>');
+  s.querySelector('.load').addEventListener('click', () => loadStep(i));
+});
+/* a step's data-cfg overrides last only for that step: the next step or scenario gets the old values back */
+function restoreCfg() { if (!LS.restore) return false; Object.assign(U.cfg, LS.restore); LS.restore = null; return true; }
+function loadStep(i) {
+  const s = STEPS[i], d = s.dataset;
+  restoreCfg();
+  applyScenario(d.scen);
+  if (d.cfg) { const o = JSON.parse(d.cfg); LS.restore = JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(o).map((k) => [k, U.cfg[k]])))); Object.assign(U.cfg, o); syncInputs(); rebuild(); }
+  if (d.plot) { U.plot = d.plot; syncInputs(); drawPlot(); }
+  if (d.speed) { U.speedLog = Math.log10(+d.speed); syncInputs(); }
+  LS.done.add(i); LS.jumpNext = true;
+  LS.label = 'Step ' + (i + 1);
+  const q = s.querySelector('.predict .q'), w = s.querySelector('.watch');
+  LS.predict = q ? q.innerHTML : '';
+  LS.watch = w ? w.innerHTML : '';
+  closeOverview(); setPlaying(false); lastWatch = ''; updateReadouts();
+  const rw = el('regWatch'); rw.classList.remove('flash'); void rw.offsetWidth; rw.classList.add('flash');
+  lessonTick();
+}
+// choosing a scenario by hand leaves the lesson path
+$$('#scenGrid [data-scen]').forEach((b) => b.addEventListener('click', () => { LS.label = LS.predict = LS.watch = ''; lastWatch = ''; if (restoreCfg()) { syncInputs(); rebuild(); } updateReadouts(); }));
+/* the line under "What is happening": the step's question until Play, then what to look for */
+function lessonWatch(fallback) {
+  if (LS.predict) return `<span class="lbl">${LS.label} · Predict</span>${LS.predict}`;
+  return `<span class="lbl">${LS.label ? LS.label + ' · ' : ''}Try this</span>${LS.watch || fallback}`;
+}
+el('cuePlay').addEventListener('click', () => setPlaying(true));
+el('cueOvw').addEventListener('click', () => openOverview());
+let cueKey = '';
+function lessonTick() {
+  if (U.playing && LS.predict) LS.predict = '';
+  const show = !U.playing && !!SIM && SIM.t === 0 && !ovw.open;
+  if (cue.hidden === show) cue.hidden = !show;
+  if (!show) return;
+  const key = LS.label + '|' + LS.predict;
+  if (key === cueKey) return;
+  cueKey = key;
+  el('cueLbl').textContent = LS.predict ? LS.label + ' · Predict' : 'Ready';
+  el('cueQ').innerHTML = LS.predict || 'The simulation is paused at <span class="sym">t</span> = 0.';
+  el('cueOvw').parentNode.hidden = !!LS.predict;
+}
+setInterval(lessonTick, 150);
+/* </lesson:js> */
+/* =========================================================
+   Boot
+   ========================================================= */
+function tryView(init, vpId, name) {
+  try { return init(); } catch (err) {
+    const d = document.createElement('div'); d.className = 'glfail';
+    d.textContent = `The ${name} could not start (${err && err.message ? err.message : 'WebGL unavailable'}). The error matrix, plots and analysis still work.`;
+    el(vpId).appendChild(d); return null;
+  }
+}
+HAS3D = HAS_T;
+if (!HAS3D) { const d = document.createElement('div'); d.className = 'glfail'; d.textContent = 'The 3D library did not load. Check the network connection and reload the page. The error matrix, plots and analysis still work.'; el('vpS').appendChild(d); }
+if (HAS3D) G_S = tryView(initSc, 'vpS', 'spacecraft view');
+COL = readColors();
+buildMatrix();
+if (G_S) { new ResizeObserver(() => resizeView(G_S, el('vpS'))).observe(el('vpS')); resizeView(G_S, el('vpS')); el('glS').addEventListener('dblclick', () => fitS()); }
+if (coarse) el('capS').textContent = 'One finger to rotate · Two fingers to pan and zoom';
+U.cfg.script = JSON.parse(JSON.stringify(SCEN.hold.script)); U.plot = SCEN.hold.plot;
+syncInputs();
+setPlaying(U.playing);
+rebuild();
+applyTheme();
+fitS('iso');
+syncInputs();
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawPlot());
+new ResizeObserver(() => drawPlot()).observe(plotCv);
+
+let last = performance.now(), roAcc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);   // first, so an error in one frame cannot stop the loop
+  const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  if (U.playing) advance(dtReal * Math.pow(10, U.speedLog));
+  if (G_S && U.layout !== 'mat') { updateSc(); G_S.light.position.copy(G_S.cam.position); G_S.light.target.position.copy(G_S.controls.target); G_S.controls.update(); G_S.renderer.render(G_S.scene, G_S.cam); }
+  drawPlot();
+  roAcc += dtReal;
+  if (roAcc > 0.1) { roAcc = 0; updateReadouts(); }
+}
+requestAnimationFrame(frame);
+
+/* test hook (harmless in production) */
+// tooltips: a slider and its number box share their label's; a checkbox's label shares the checkbox's
+$$('.slider').forEach((d) => { const t = d.querySelector('label[title]'); if (t) d.querySelectorAll('input:not([title])').forEach((i) => { i.title = t.title; }); });
+$$('input[type=checkbox][title]').forEach((i) => { const l = i.closest('label'); if (l && !l.title) l.title = i.title; });
+if (new URLSearchParams(location.search).get('overview') !== '0' && store.get(OVW_HIDE) !== '1') openOverview();
+lessonTick();
+window.__gcal = { U, openOverview, closeOverview, loadStep, lesson: LS, sim: () => SIM, an: () => AN, advance, rebuild, applyScenario, setPlaying, addItem, removeItem, clearQueue, setLayout, fitS, nees: () => neesAvg, regime: () => regime() };
+
+})();
+</script>
+</body>
+</html>

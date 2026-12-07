@@ -590,3 +590,72 @@ def fig_e9_key():
 
 
 FIGS.update({'E9_SETUP': fig_e9_setup, 'E9_KEY': fig_e9_key})
+
+
+# ================================================================ E5: gyro calibration
+def fig_e5_errors():
+    o = []
+    # (a) scale factor: a true 90° turn read as a little more (exaggerated)
+    cx, cy, R = 120, 150, 92
+    o.append(text(150, 22, 'Scale-factor error', 'tb', 'middle'))
+    def arcp(a0, a1, r):
+        x0, y0 = cx + r * math.cos(math.radians(a0)), cy - r * math.sin(math.radians(a0))
+        x1, y1 = cx + r * math.cos(math.radians(a1)), cy - r * math.sin(math.radians(a1))
+        return f'M{f(x0)},{f(y0)} A{r},{r} 0 0 0 {f(x1)},{f(y1)}'
+    o.append(f'<line x1="{cx}" y1="{cy}" x2="{cx + R + 20}" y2="{cy}" style="stroke:var(--muted)" stroke-width="1.2"/>')
+    o.append(arrow(cx, cy, cx, cy - R - 16, 'var(--ink)', 1.6, 8))
+    o.append(f'<path d="{arcp(0, 90, R - 26)}" style="stroke:var(--ink);fill:none" stroke-width="2.2"/>')
+    o.append(text(cx + 10, cy - 14, 'true 90°', 'ts', 'start'))
+    a = math.radians(104)
+    o.append(arrow(cx, cy, cx + (R + 10) * math.cos(a), cy - (R + 10) * math.sin(a), 'var(--c1)', 1.6, 8, '5 4'))
+    o.append(f'<path d="{arcp(0, 104, R - 8)}" style="stroke:var(--c1);fill:none" stroke-width="1.8" stroke-dasharray="5 4"/>')
+    o.append(text(cx - 50, cy - R + 4, 'gyro reads', 'ts', 'end', ' style="fill:var(--c1)"'))
+    o.append(text(cx - 50, cy - R + 20, '90° × (1 + s)', 'ts', 'end', ' style="fill:var(--c1)"'))
+    o.append(text(150, 196, 'A turn reads a little long or short:', 'ts', 'middle'))
+    o.append(text(150, 214, '500 ppm makes 90° read as 90.045°', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    # (b) misalignment: gyro axis 2 tilted toward b1 (exaggerated)
+    cx, cy = 420, 150
+    o.append(text(450, 22, 'Misalignment', 'tb', 'middle'))
+    o.append(arrow(cx, cy, cx + 130, cy, 'var(--ink)', 2, 9)); o.append(text(cx + 136, cy + 5, 'b̂₁', 'tb', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+    o.append(arrow(cx, cy, cx, cy - 112, 'var(--ink)', 2, 9)); o.append(text(cx + 8, cy - 108, 'b̂₂', 'tb', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+    t = math.radians(14)
+    gx, gy = cx + 112 * math.sin(t), cy - 112 * math.cos(t)
+    o.append(arrow(cx, cy, gx, gy, 'var(--c2)', 1.8, 8, '5 4'))
+    o.append(text(gx + 8, gy + 6, 'gyro axis 2', 'ts', 'start', ' style="fill:var(--c2)"'))
+    o.append(f'<path d="M{cx},{cy - 60} A60,60 0 0 1 {f(cx + 60 * math.sin(t))},{f(cy - 60 * math.cos(t))}" style="stroke:var(--c2);fill:none" stroke-width="1.4"/>')
+    o.append(text(cx + 20, cy - 74, 'm₂₁', 'ts', 'start', ' style="fill:var(--c2);font-family:var(--f-math);font-style:italic"'))
+    o.append(f'<ellipse cx="{cx + 96}" cy="{cy}" rx="7" ry="20" style="fill:none;stroke:var(--accent)" stroke-width="1.8"/>')
+    o.append(f'<polygon points="{cx + 96},{cy - 22} {cx + 103},{cy - 16} {cx + 93},{cy - 14}" style="fill:var(--accent)"/>')
+    o.append(text(cx + 96, cy - 30, 'rotation about b̂₁', 'ts', 'middle', ' style="fill:var(--accent)"'))
+    o.append(text(450, 196, 'Part of a turn about b̂₁ shows up on gyro axis 2:', 'ts', 'middle'))
+    o.append(text(450, 214, 'the element m₂₁ of E (angle exaggerated)', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    o.append('<line x1="300" y1="34" x2="300" y2="220" style="stroke:var(--rule)"/>')
+    return svg(600, 226, ''.join(o), 'Left: a scale-factor error makes a 90 degree turn read slightly more. Right: a misalignment tilts gyro axis 2 toward body axis 1, so rotation about axis 1 leaks into gyro axis 2')
+
+
+def fig_e5_columns():
+    o = []
+    titles = ('Holding still', 'One slew about b̂₁', 'One slew per axis')
+    learned = ((), (0,), (0, 1, 2))
+    for k in range(3):
+        x0, y0, c = 34 + 196 * k, 48, 40
+        o.append(text(x0 + 66, 22, titles[k], 'tb', 'middle'))
+        for j in range(3):
+            o.append(text(x0 + 20 + c * j + c / 2 - 20, 42, f'b̂{"₁₂₃"[j]}', 'ts', 'middle', ' style="fill:var(--muted);font-family:var(--f-math);font-style:italic"'))
+        for i in range(4):
+            for j in range(3):
+                good = (i == 3) or (j in learned[k])
+                col = 'var(--good)' if good else 'var(--cov)'
+                yy = y0 + i * (c + 2) + (8 if i == 3 else 0)
+                o.append(f'<rect x="{x0 + c * j}" y="{yy}" width="{c - 4}" height="{c - 4}" rx="5" style="fill:{col};stroke:{col}" fill-opacity=".28"/>')
+                lab = ('β' + '₁₂₃'[j]) if i == 3 else (('s' + '₁₂₃'[i]) if i == j else ('m' + '₁₂₃'[i] + '₁₂₃'[j]))
+                o.append(text(x0 + c * j + (c - 4) / 2, yy + (c - 4) / 2 + 5, lab, 'ts', 'middle', ' style="font-family:var(--f-math);font-style:italic"'))
+        if k == 1:
+            o.append(f'<rect x="{x0 - 3}" y="{y0 - 3}" width="{c + 2}" height="{3 * (c + 2) + 2}" rx="7" style="fill:none;stroke:var(--accent)" stroke-width="2"/>')
+    o.append(text(16, 66, 'E', 'tb', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+    o.append(text(16, 196, 'β', 'tb', 'start', ' style="font-family:var(--f-math);font-style:italic"'))
+    o.append(text(300, 236, 'green: learned · red: still at its prior', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    return svg(600, 246, ''.join(o), 'Three copies of the gyro error matrix and bias: holding still teaches only the bias; a slew about body axis 1 teaches column 1 of E; a slew about each axis teaches all nine elements')
+
+
+FIGS.update({'E5_ERRORS': fig_e5_errors, 'E5_COLUMNS': fig_e5_columns})

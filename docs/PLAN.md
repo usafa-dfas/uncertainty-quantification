@@ -16,7 +16,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 | E2 | GPS/INS Heading Explorer | `gps-ins-heading-explorer/` | `__gins` | Done |
 | E3 | Transfer Alignment Explorer | `transfer-alignment-explorer/` | `__talign` | Planned |
 | E4 | Launch Alignment Explorer | `launch-alignment-explorer/` | `__launch` | Planned |
-| E5 | Gyro Calibration Explorer | `gyro-calibration-explorer/` | `__gcal` | Planned |
+| E5 | Gyro Calibration Explorer | `gyro-calibration-explorer/` | `__gcal` | Done |
 | E6 | Angles-Only Navigation Explorer | `angles-only-navigation-explorer/` | `__aonav` | Done |
 | E7 | Orbit Determination Explorer | `orbit-determination-explorer/` | `__od` | Planned |
 | E8 | Mass Properties Explorer | `mass-properties-explorer/` | `__mass` | Done |
@@ -216,7 +216,20 @@ Possible follow-ups: Earth rate and transport rate (needed for E4); GPS lever ar
 
 ---
 
-### E5. Gyro Calibration Explorer
+### E5. Gyro Calibration Explorer (done)
+
+Built. Validation: `node tools/validate_gcal.js` (10 checks, all pass; about 15 s). Key results worth reusing:
+
+- **Holding still calibrates only the bias.** 900 s of inertial hold: the bias σ falls to 2% of its prior (8–14% after the first minute), every element of E stays at 100%.
+- **One rotation axis, one column.** A +90° slew about b̂₁ at 1 °/s peak: s₁, m₂₁, m₃₁ fall to 5–6% of their prior; the other six stay at 100%. One slew per axis: all nine at about 5% (worst 3σ 80 ppm from a prior of 1500). Out and back (±90°) on each axis: 3% (worst 3σ 47 ppm), for twice the turning.
+- **The gyro, not the tracker, limits a single slew.** σ ≈ N √T / θ with T = 2θ/ω_peak (ARW N over the slew against the signal s θ): 27.7 ppm simulated vs 24.8 predicted for 90° at 1 °/s; 21.2 vs 17.6 for 180° at 1 °/s; 18.1 vs 17.6 for 90° at 2 °/s; 36.2 vs 35.1 for 45° at 1 °/s. A tracker six times noisier (30″ / 180″) moves s₁ only from 5.0% to 5.9% of its prior; m₃₁, which shows up as rotation about the boresight, suffers most (5.9% → 14.5%). Tracker at 1 Hz instead of 4: s₁ 5.1%. 180° at 2 °/s takes the same 180 s as 90° at 1 °/s and halves the remaining σ (2.6–3.2%).
+- **Consistency.** NEES 15.6 over 20 runs of one slew per axis, 16.0 over 20 runs of hold (ideal 15). A bias-only filter (6 states, E not modelled): NEES 6.6 in the first hold, about 800 over the slews, with attitude errors of 20–30″ against a 3σ of 4–9″.
+- Simplifications: constant E, slow bias random walk, no asymmetric or nonlinear scale factors, the tracker frame defines the body frame, white tracker noise, gyro sampled at 4 Hz with the rate held over each 0.25 s step.
+
+**As built.** 15 states: δθ in inertial axes (A = Â(I − [δθ×])), δβ, δE row-major (row = gyro output axis, column = body input axis). Propagation with ω̂ = (I + Ê)⁻¹(ω̃ − β̂); Φ_θβ = −∫Âᵀ, Φ_θe = −∫Âᵀ Ω(ω̂) with Ω(ω)[j][3j + k] = ω_k, the exact integral for a rate held over the step (E1's formula). Star tracker: full attitude, A_m = (I − [v×]) A with v ~ N(0, diag(5″, 5″, 30″)²) in body axes (boresight b̂₃); residual z from Âᵀ A_m = I − [z×], H = [I 0 0], R = Âᵀ R_b Â; Joseph update. The bias-only filter is the same code with the E block of P₀ set to zero. Grades: MEMS (10 °/h, 3000 ppm, 3000 µrad, ARW 0.15), tactical (spec values, default), navigation (0.05 °/h, 50 ppm, 50 µrad, ARW 0.002). Maneuver queue: holds and rest-to-rest slews (ω = (2θ/T) sin²(πt/T) about a body axis, peak rate 2θ/T), editable live; future maneuvers can be removed and the rest re-timed. Views: spacecraft with tracker boresight, magnified 3σ cones and axis-tip traces; an HTML heat map of E and the bias (fill from red at the prior to green at 5% of it; the column being revealed outlined); plots of σ/prior (log), scale factors, misalignments, bias and attitude errors ±3σ, and rates, all over a strip showing the queue. Scenarios: inertial hold, one slew about b̂₁, one slew per axis, out and back on each axis, design your own, bias-only filter. Lesson overview: seven Try-this steps (the last two "Going further") checked against the numbers above.
+
+Possible follow-ups: asymmetric scale factors (only both directions reveal them); estimating the tracker-to-body alignment as well; a Gramian-based "best next maneuver" hint; a thermal model in which E drifts.
+
 
 **Teaching point.** A star tracker and gyro in inertial hold can only calibrate gyro bias; scale factor and misalignment errors show up only when the spacecraft rotates, one column of the error matrix per rotation axis, so calibration maneuvers are an experiment you design.
 
