@@ -1,0 +1,238 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Filter Consistency Explorer</div>
+      <div class="ovw-sub">When should you believe a filter's covariance, and which mistakes can you catch without knowing the truth? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>Every Kalman filter in these apps reports two things: an estimate, and a covariance <span class="sym">P</span> that says how wrong the estimate might be. Guidance, collision avoidance and fault detection all lean on that second number: a navigation filter that claims 5 m when it is really 50 m off will steer a vehicle confidently into trouble. The covariance is computed from the filter's model of the world (its process noise Q, its measurement noise R, its equations), so it is only as good as that model.</p>
+        <p>This app asks: <b>how do you check whether a filter's covariance tells the truth, and which kinds of mistake can each check catch?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>A covariance is a claim, and a claim can be tested. Run the same filter many times with independent noise: if the claim is true, the errors measured in units of σ (NEES) and the measurement surprises measured the same way (NIS) follow known χ² distributions. Mistuned noise, effects the model leaves out and false observability each break the claim in a recognizable way, and some of them are invisible to the only test you can run in flight.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_NEES_CLAIM}}
+          <figcaption>Each dot is one run's estimation error at the same moment. The dashed ellipse is what the filter claims (3<span class="sym">σ</span> from <span class="sym">P</span>). A consistent filter's errors fill its ellipse.</figcaption>
+        </figure>
+        <p>The app runs one filter <b>many times in parallel</b> (a Monte Carlo experiment). Each run has its own truth, its own sensor noise and its own copy of the filter, all with independent random numbers. Every run starts with an error drawn from the filter's own initial covariance, so at <span class="sym">t</span> = 0 the claim is exactly true; the question is whether it stays true.</p>
+        <p>There are two systems. The <b>target on a line</b> is the simplest tracking filter: position and velocity (2 states), random accelerations, and a position measurement every second with 10 m noise. The <b>Sun-only attitude</b> system is the filter from the Single-Vector Attitude Explorer: a spacecraft holding still, gyros, and a Sun sensor, with attitude and gyro bias estimated (6 states). Rotation about the Sun line is unobservable: the Sun sensor cannot see it.</p>
+        <p>You change the <b>filter's model</b> (Q and R as multiples of the world's real values) and the <b>world</b> (a measurement bias or a sudden maneuver the model leaves out), and watch the tests. <button class="linkbtn" type="button" data-sig>What is σ?</button></p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea: test the claim, and know what each test can see</h3>
+        <p>If the filter is consistent, its error <span class="sym">e</span> is a zero-mean Gaussian with covariance <span class="sym">P</span>. Measured in units of <span class="sym">P</span>, the squared error <span class="sym">e</span><sup>T</sup><span class="sym">P</span><sup>−1</sup><span class="sym">e</span> (the <b>NEES</b>) is then a sum of <span class="sym">n</span> squared standard normal numbers: a χ² variable with <span class="sym">n</span> degrees of freedom, averaging <span class="sym">n</span>. The same holds for the innovation <span class="sym">ν</span> (measurement minus prediction) and its predicted covariance <span class="sym">S</span>: the <b>NIS</b> averages <span class="sym">m</span>, the size of a measurement. NEES needs the truth, so it is a simulation tool. NIS needs only the measurements, so it is what you can check on a real vehicle.</p>
+        <figure class="fig">{{FIG_NEES_BAND}}
+          <figcaption>The NEES averaged over <span class="sym">N</span> runs of a consistent two-state filter. With one run almost any value is possible; with a hundred, the average must fall between 1.63 and 2.41 about 95% of the time.</figcaption>
+        </figure>
+        <p>One NEES value proves little: for one run of a two-state filter, anything from 0.05 to 7.4 is normal. Averaging over <span class="sym">N</span> runs narrows the spread like 1/√<span class="sym">N</span>, so a hundred runs can tell a claim that is right from one that is off by a factor of 1.5. That is why filter designers test with Monte Carlo runs.</p>
+        <h4>What each mistake does</h4>
+        <div class="tblwrap"><table class="ovtab">
+          <thead><tr><th>In the filter or the world</th><th>NEES</th><th>NIS</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Q too small</td><td>high</td><td>high</td><td>The filter trusts its prediction; the truth wanders away and the measurements keep surprising it.</td></tr>
+            <tr><td>Q too large</td><td>low</td><td>slightly low</td><td>Honest in the safe direction, but the estimate follows the noisy measurements too closely.</td></tr>
+            <tr><td>R too large</td><td>low</td><td>low</td><td>The filter expects worse measurements than it gets.</td></tr>
+            <tr><td>Unmodeled bias</td><td>high</td><td><b>normal</b></td><td>The bias moves the measurements and the estimate together; the residuals cannot see it.</td></tr>
+            <tr><td>Unmodeled maneuver</td><td>spike</td><td>spike</td><td>A sudden change the model does not allow, until the filter catches up.</td></tr>
+            <tr><td>False observability</td><td>high</td><td><b>normal</b></td><td>The filter shrinks <span class="sym">P</span> in a direction the measurements never see, so no residual can contradict it.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. NEES: the error in units of the claimed covariance</span>
+          <div class="deq"><i>ε</i><sub>k</sub> = <i>e</i><sub>k</sub><sup>T</sup> <i>P</i><sub>k</sub><sup>−1</sup> <i>e</i><sub>k</sub> ~ <i>χ</i>²<sub><i>n</i></sub>, &emsp; <i>e</i><sub>k</sub> = <i>x</i><sub>k</sub> − <i>x̂</i><sub>k</sub></div>
+          <dl class="where">
+            <dt>x, x̂</dt><dd>the true state and the filter's estimate at step <span class="sym">k</span></dd>
+            <dt>P</dt><dd>the filter's covariance: its claim about the spread of <span class="sym">e</span></dd>
+            <dt>n</dt><dd>the number of states; a <span class="sym">χ</span>²<sub class="n"><span class="sym">n</span></sub> variable has mean <span class="sym">n</span> and variance 2<span class="sym">n</span></dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. NIS: the measurement surprise in units of its predicted covariance</span>
+          <div class="deq"><i>ε</i><sub>ν,k</sub> = <i>ν</i><sub>k</sub><sup>T</sup> <i>S</i><sub>k</sub><sup>−1</sup> <i>ν</i><sub>k</sub> ~ <i>χ</i>²<sub><i>m</i></sub>, &emsp; <i>ν</i> = <i>z</i> − <i>H x̂</i><sup>−</sup>, &emsp; <i>S</i> = <i>H P</i><sup>−</sup> <i>H</i><sup>T</sup> + <i>R</i></div>
+          <dl class="where">
+            <dt>z</dt><dd>the measurement; <span class="sym">H x̂</span><sup>−</sup> is what the filter predicted it would be</dd>
+            <dt>P⁻, R</dt><dd>the predicted covariance and the measurement-noise covariance</dd>
+            <dt>m</dt><dd>the number of components in one measurement (1 for the target, 2 for the Sun sensor)</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">3. The 95% band for an average of N runs</span>
+          <div class="deq"><i>N ε̄</i><sub>k</sub> ~ <i>χ</i>²<sub><i>nN</i></sub> &emsp;⇒&emsp; <i>ε̄</i><sub>k</sub> ∈ [ <i>χ</i>²<sub><i>nN</i></sub>(0.025), <i>χ</i>²<sub><i>nN</i></sub>(0.975) ] / <i>N</i> &ensp; 95% of the time</div>
+          <dl class="where">
+            <dt>ε̄</dt><dd>the NEES averaged over the <span class="sym">N</span> runs at step <span class="sym">k</span> (the same with <span class="sym">m</span> for NIS)</dd>
+            <dt>χ²(p)</dt><dd>the value a <span class="sym">χ</span>² variable falls below with probability <span class="sym">p</span></dd>
+          </dl>
+          <p style="margin-top:10px">The runs are independent, so their NEES values add like independent <span class="sym">χ</span>² variables. For <span class="sym">n</span> = 2 and <span class="sym">N</span> = 100 the band is 1.63 to 2.41.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. One run, over a window of time</span>
+          <div class="deq"><i>ε̄</i><sub>ν</sub> = (1/<i>W</i>) Σ<sub><i>j</i> = <i>k</i>−<i>W</i>+1</sub><sup><i>k</i></sup> <i>ε</i><sub>ν,j</sub> ~ <i>χ</i>²<sub><i>mW</i></sub> / <i>W</i></div>
+          <p style="margin-top:10px">A consistent filter's innovations are white (uncorrelated in time), so one run's NIS over its last <span class="sym">W</span> = 50 measurements works like 50 runs. This is the test available in flight.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets up a filter, a world and the number of runs, and restarts. <b>System and runs</b>, <b>The filter's model</b> (Q and R scales, and the attitude error axes) and the bias restart the run. <b>Maneuver now</b> (<kbd>M</kbd>) is live.</span></li>
+          <li><b>Runs view</b><span>Every run's error in one state against time, with the <span class="sw" style="--sw:var(--band)"></span>claimed ±3<span class="sym">σ</span> envelope. Runs outside the envelope now are drawn in <span class="sw" style="--sw:var(--hot)"></span>orange. Choose the state with the buttons (or <kbd>[</kbd> <kbd>]</kbd>).</span></li>
+          <li><b>Distribution view</b><span><b>NEES</b>: a histogram of every run's NEES now, against the <span class="sym">χ</span>² curve it should follow. <b>Innovations</b>: every run's latest innovation in units of its predicted σ, against the standard normal (<kbd>D</kbd> switches).</span></li>
+          <li><b>History plot</b><span><b>Average NEES</b> and <b>Average NIS</b> (log) with their <span class="sw" style="--sw:var(--band)"></span>95% bands. <b>One run's NIS</b>: run 1's moving average, the in-flight test. <b>Error vs claimed σ</b>: the real RMS error over the runs against the σ the filter claims, for the state in the runs view. <button class="linkbtn" type="button" data-sig>What is σ?</button></span></li>
+          <li><b>What is happening</b><span>Classifies the recent steps as consistent, overconfident, conservative, or overconfident in a way the residuals cannot see, and says which test shows it.</span></li>
+          <li><b>The tests now</b><span>Each statistic, its band and the share of steps so far inside it (about 95% for a consistent filter); the share of all run-states outside ±3<span class="sym">σ</span> (ideal 0.27%); and the real error against the claim for each state.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), speed up to 3000× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+        <p style="margin-top:10px">A full tour of the controls every app shares: <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a> (opens in a new tab).</p>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="ok">
+            <h4>A filter that tells the truth</h4>
+            <p>The target filter, correctly tuned, 100 runs for 300 s.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">At any moment, about how many of the 100 runs should be outside their ±3σ envelope?</span></p>
+            <div class="watch">Almost none: a consistent filter leaves ±3σ 0.27% of the time, about 0.3 runs here, and the count is usually 0 or 1. The average NEES (ideal 2) and NIS (ideal 1) stay inside their green bands about 95% of the steps, and the NEES histogram follows the <i>χ</i>² curve.</div>
+          </li>
+          <li class="step" data-scen="qsmall" data-plot="nees">
+            <h4>A filter that trusts itself too much</h4>
+            <p>The same, but the filter's process noise Q is a hundredth of the real one.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The filter's σ will shrink. Will the real errors shrink with it, and will the NIS notice?</span></p>
+            <div class="watch">No: the velocity σ falls to about 0.16 m/s while the real velocity error stays near 1.3 m/s, and the runs spill far out of the envelope. The average NEES climbs to about 80. The average NIS (about 2.5) is far above its band too, so the residuals catch this mistake.</div>
+          </li>
+          <li class="step" data-scen="qlarge" data-plot="rms">
+            <h4>A filter that worries too much</h4>
+            <p>Now Q is a hundred times the real one. The plot shows the velocity error against the claimed σ.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Which way will NEES go? Is this filter better or worse than the correctly tuned one?</span></p>
+            <div class="watch">NEES falls to about 1.1, below its band: the claim is larger than the errors. Honest in the safe direction, but worse: its velocity error is about 2.5 m/s against 0.9 for the correctly tuned filter, because it follows every noisy measurement. The NIS (about 0.8) is inside its band two thirds of the time, so the residuals barely show it.</div>
+          </li>
+          <li class="step" data-scen="bias" data-plot="nis">
+            <h4>A mistake the residuals cannot see</h4>
+            <p>Correct Q and R, but every position measurement carries a 30 m bias the filter does not model. The plot shows the average NIS.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will the NIS leave its band?</span></p>
+            <div class="watch">No: it stays inside its band about 94% of the steps, just like the correctly tuned filter. Yet every run is about 30 m off (switch to <b>Average NEES</b>: about 77). The bias shifts the measurements and the estimate together, so the residuals look perfect. Only the truth, or an independent sensor, reveals it.</div>
+          </li>
+          <li class="step" data-scen="man" data-plot="nis">
+            <h4>An unmodeled maneuver</h4>
+            <p>At 150 s every target speeds up by 10 m/s at once; the filter's model has no such jumps.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">How long will it take the filter to recover, and which test will show the jump first?</span></p>
+            <div class="watch">Both spike at once: the NIS to several times its band, the NEES to about 200. Within about 30 s the measurements have pulled the estimate back and both are inside their bands again. A NIS spike is how real trackers detect maneuvers.</div>
+          </li>
+          <li class="step" data-scen="one">
+            <h4>One run, no truth</h4>
+            <p>A single run with Q × 0.01, as in flight: no truth, no other runs. The plot shows its NIS averaged over the last 50 measurements.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">With only one run and no truth, can you tell that this filter is overconfident?</span></p>
+            <div class="watch">Yes: after the first 50 measurements its moving-average NIS sits above its band most of the time. Then set <b>Q scale</b> to 1 and restart: it stays inside. This is how navigation systems monitor their own filters. But remember the bias of step 4: it would pass this test.</div>
+          </li>
+          <li class="step" data-scen="attI">
+            <h4>An unobservable direction, honestly reported</h4>
+            <p>The Sun-only attitude filter, 50 runs for 2 hours, with its attitude error in inertial axes. Rotation about the Sun line cannot be measured.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The attitude error about the Sun line grows to about 20° in two hours. Does that make the filter inconsistent?</span></p>
+            <div class="watch">No: the filter's σ grows with it, so the runs fill their envelopes and the average NEES stays in its band (about 6.3, ideal 6) nearly all the time. A large uncertainty is not a failure if the filter says so.</div>
+          </li>
+          <li class="step" data-scen="attB">
+            <h4>False observability</h4>
+            <p>The same filter with its attitude error in body axes, the standard MEKF.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">This filter's equations are only expressed in different axes. Will the tests notice anything?</span></p>
+            <div class="watch">The NEES does: about 45 against an ideal of 6, from the first minutes. The real attitude error on <i>θ</i>x and <i>θ</i>z is about 16° while the filter claims about 4.4°. Gyro noise turns its Jacobian, and it gains information it does not have. The NIS stays in its band: no measurement can contradict a claim about a direction the Sun sensor never sees.</div>
+          </li>
+          <li class="step" data-scen="ok" data-cfg='{"N":10}'>
+            <h4>How many runs? <span class="tag">Going further</span></h4>
+            <p>The correctly tuned target filter, with only 10 runs.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will the 95% band be narrower or wider than with 100 runs, and would it catch Q × 0.5?</span></p>
+            <div class="watch">Wider: 0.96 to 3.4 against 1.63 to 2.41, so the average wanders more and a modest mistuning hides inside it. Try <b>Q scale</b> 0.5 with 10 runs and then with 100 to see which can tell.</div>
+          </li>
+        </ol>
+        <p>On your own: find the smallest Q scale the correctly tuned target filter can be given before the average NIS leaves its band, with 100 runs. Is it the same for NEES? Try R scale 0.3 and 3.</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="2">
+          <p class="qq">Over 100 runs, a two-state filter's average NIS stays inside its band, but its average NEES is 40. What is the most likely cause?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">Q is too small.</button>
+            <button class="btn opt" type="button">R is too large.</button>
+            <button class="btn opt" type="button">An error the measurements cannot see, such as a sensor bias or an unobservable direction.</button>
+            <button class="btn opt" type="button">Nothing: NEES of 40 is within normal scatter.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>Q too small would push the NIS above its band too, and R too large would push both below. When only NEES fails, the error lies where the measurements cannot see it: a bias that moves measurements and estimate together, or a direction the filter wrongly thinks it observes.</p>
+        </div>
+        <div class="quiz" data-ans="1">
+          <p class="qq">A satellite's navigation filter is flying. You have no truth and only one vehicle. Which consistency check can you run?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">NEES averaged over Monte Carlo runs.</button>
+            <button class="btn opt" type="button">The NIS averaged over a window of recent measurements.</button>
+            <button class="btn opt" type="button">The NEES of the latest step.</button>
+            <button class="btn opt" type="button">None: consistency needs the truth.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>NEES needs the true state. The innovations need only the measurements and the filter's prediction, and a consistent filter's innovations are white, so averaging one run's NIS over time replaces averaging over runs.</p>
+        </div>
+        <div class="quiz" data-ans="3">
+          <p class="qq">One run of a two-state filter ends with NEES = 5. What can you conclude?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The filter is overconfident by a factor of 2.5.</button>
+            <button class="btn opt" type="button">The filter is consistent, since 5 is close to 2.</button>
+            <button class="btn opt" type="button">Q should be increased by a factor of 2.5.</button>
+            <button class="btn opt" type="button">Very little: a consistent filter gives a value above 5 about 8% of the time.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>A single NEES value is a <i>χ</i>²<sub>2</sub> draw, which exceeds 5 with probability e<sup>−2.5</sup> ≈ 8%. Only an average over many runs, or over time, can separate a consistent filter from a mistuned one.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, NEES, Monte Carlo) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab. Its section on <a href="../concepts/#consistency" target="_blank" rel="noopener">consistency</a> has a one-state filter to mistune by hand.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Compute NEES and NIS and their 95% <span class="sym">χ</span>² bands for <span class="sym">N</span> Monte Carlo runs, and explain why the band narrows with <span class="sym">N</span>.</li>
+            <li>Predict the direction in which too little or too much process or measurement noise moves NEES and NIS, and the cost of each in real error.</li>
+            <li>Identify errors that NIS cannot detect (unmodeled biases, false observability) and explain why.</li>
+            <li>Relate the body-frame MEKF's false observability (the Single-Vector Attitude Explorer) to a failed consistency test.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“Small residuals mean a good filter.”</b> A bias or a false claim about an unobservable direction leaves the residuals perfect (steps 4 and 8).</li>
+            <li><b>“A large σ means the filter failed.”</b> An honest large σ is consistent (step 7).</li>
+            <li><b>“More process noise is always the safe choice.”</b> It is conservative, but the estimate gets noisier (step 3).</li>
+            <li><b>“One run with NEES near n proves the filter.”</b> One value is almost uninformative (Check yourself, step 9).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why is the unmodeled bias invisible to the NIS, and how would you catch it in practice?</summary>
+            <p>The filter's estimate absorbs the bias: it tracks the biased measurements, so their residuals are white with the right size. Only a second, independent source sees it: a different sensor, a known landmark, or a calibration maneuver. Estimating the bias as a state also works if something makes it observable.</p></details>
+          <details><summary>A tracker adds process noise until its NIS passes. What can go wrong?</summary>
+            <p>Inflating Q makes the filter consistent at the price of accuracy (step 3), and it hides structure: a maneuver or a bias deserves its own model. Adaptive filters raise Q only while the NIS is high, which recovers from maneuvers without paying the price all the time.</p></details>
+          <details><summary>Why does expressing the attitude error in inertial axes fix the false observability?</summary>
+            <p>The unobservable rotation is about the Sun line, a fixed inertial direction. In inertial axes the Jacobian H always has that direction in its null space, exactly. In body axes the null space is computed from the estimate, which jitters with gyro noise, so each update leaks a little information into the unobservable direction (Huang, Mourikis and Roumeliotis).</p></details>
+          <h4>Simplifications in the model</h4>
+          <p>Linear target model with white-noise acceleration and exact discrete Q; one position measurement per second; Gaussian noise throughout; the attitude system is E1's Sun-only hold with the Sun sensor residual in the two directions perpendicular to the predicted Sun line. Bands assume independent runs; the moving-average NIS assumes white innovations, which holds only when the filter is consistent.</p>
+          <h4>References</h4>
+          <p class="refs">Y. Bar-Shalom, X. R. Li and T. Kirubarajan, <i>Estimation with Applications to Tracking and Navigation</i>, Wiley, 2001 (chapter 5, consistency tests).<br>G. P. Huang, A. I. Mourikis and S. I. Roumeliotis, “Observability-based rules for designing consistent EKF SLAM estimators,” <i>International Journal of Robotics Research</i>, 29(5), 2010.<br>F. L. Markley and J. L. Crassidis, <i>Fundamentals of Spacecraft Attitude Determination and Control</i>, Springer, 2014.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

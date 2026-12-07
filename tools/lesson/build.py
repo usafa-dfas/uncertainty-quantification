@@ -32,6 +32,7 @@ APPS = {
     'terrain-navigation-explorer': ('trn', '#scenGrid [data-scen]'),
     'gyro-calibration-explorer': ('gcal', '#scenGrid [data-scen]'),
     'collision-probability-explorer': ('pc', '#scenGrid [data-scen]'),
+    'filter-consistency-explorer': ('nees', '#scenGrid [data-scen]'),
 }
 BOOK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg>'
 PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>'
@@ -79,7 +80,8 @@ def build(app):
     # generated blocks
     s = put_block(s, 'css', rd('shell.css'), '/* ---------- responsive ---------- */')
     dialogs = figs(rd(app + '.html')) + '\n' + figs(rd('sigma.html'))
-    s = put_block(s, 'dialogs', dialogs, '<script src="https://cdn.jsdelivr.net/npm/three', html=True)
+    anchor = '<script src="https://cdn.jsdelivr.net/npm/three' if 'cdn.jsdelivr.net/npm/three' in s else '<script>\n(function () {'   # apps without Three.js
+    s = put_block(s, 'dialogs', dialogs, anchor, html=True)
     s = put_block(s, 'js', rd('shell.js').replace('__ID__', ident).replace('__SCENSEL__', scensel),
                   '/* =========================================================\n   Boot')
     # one-time edits

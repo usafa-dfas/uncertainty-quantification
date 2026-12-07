@@ -21,7 +21,7 @@ Uncertainty quantification usually means two things: **forward** problems (propa
 | E7 | Orbit Determination Explorer | `orbit-determination-explorer/` | `__od` | Planned |
 | E8 | Mass Properties Explorer | `mass-properties-explorer/` | `__mass` | Done |
 | E9 | Terrain Navigation Explorer | `terrain-navigation-explorer/` | `__trn` | Done |
-| E10 | Filter Consistency Explorer | `filter-consistency-explorer/` | `__nees` | Planned |
+| E10 | Filter Consistency Explorer | `filter-consistency-explorer/` | `__nees` | Done |
 | P1 | Orbit Uncertainty Propagation | `orbit-uncertainty-propagation/` | `__oprop` | Planned |
 | P2 | Collision Probability Explorer | `collision-probability-explorer/` | `__pc` | Done |
 | P3 | Entry Dispersion Explorer | `entry-dispersion-explorer/` | `__edl` | Planned |
@@ -442,7 +442,21 @@ Possible follow-ups: a point-mass (grid) filter as a third estimator; map error 
 
 ---
 
-### E10. Filter Consistency Explorer
+### E10. Filter Consistency Explorer (done)
+
+Built. Validation: `node tools/validate_nees.js` (12 checks, all pass; about 10 s). Key results worth reusing (target: q = 0.1 m²/s³, σ_r = 10 m, P₀ = diag(50², 5²), 300 s, N = 100, seed 1):
+
+- **Correct tuning.** Average NEES 2.06, inside its 95% band (1.63–2.41) on 95.7% of the steps; NIS 0.995, 94.0% inside (0.74–1.30); 0.3% of run-states outside ±3σ (ideal 0.27%). 4000 runs at 100 s: each run's NEES has mean 2.04, variance 4.04, 5.1% above χ²₂(0.95), KS distance 0.015 (limit 0.022).
+- **Q × 0.01:** NEES 83, NIS 2.5 (both above their bands); velocity RMS error 1.3 m/s against a claimed σ of 0.16. **Q × 100:** NEES 1.1 (below the band 99% of steps), NIS 0.80 (inside 67%): conservative and barely visible in the residuals, with velocity error 2.5 m/s against 0.87 correctly tuned. **R × 10:** NEES 1.03, NIS 0.13. **R × 0.1:** NEES 11.9, NIS 8.9.
+- **Unmodeled 30 m measurement bias:** NEES 77, NIS 0.996 and inside its band 94% of the steps: the residuals cannot see it. **Unmodeled +10 m/s velocity jump at 150 s:** peak NEES 194, peak NIS 7.5, NEES back in its band 26 s later.
+- **One run, no truth:** NIS averaged over the last 50 measurements, band 0.65–1.43: inside 100% of the time when correctly tuned (5 seeds), 24% with Q × 0.01 (seed 1: above the band 82% of the time), 0% with R × 10.
+- **Band width:** n = 2, N = 1, 10, 100, 200: 0.05–7.38, 0.96–3.42, 1.63–2.41, 1.73–2.29.
+- **Attitude (E1's Sun-only hold, 6 states, N = 50, 2 h).** Inertial-axes error: NEES 6.28, inside its band (5.08–7.00) 97.4% of the steps, NIS 2.00; RMS attitude error 13.1 / 9.5 / 13.5° against a claimed 12.8 / 9.3 / 13.2°. Body-axes MEKF: NEES 45.5, above the band from the first minutes, with NIS 2.00 still inside its band 94.9% of the time; RMS error 16.4 / 11.9 / 16.9° against a claimed 4.3 / 3.2 / 4.5°. Past 2.5 h the inertial version's NEES creeps toward the top of its band (6.98 at 3 h) as the unobservable angle passes about 30° and the small-angle model weakens, so the run stops at 2 h.
+
+**As built.** Physics: `createMC(cfg)` builds N runs, each with its own seeded RNG (seed·7919 + i·104729 + 17), its own truth and its own filter; `stepMC` advances them in lockstep and `summarize` returns each run's NEES (Cholesky), the averages, RMS error and RMS claimed σ per state, the share outside ±3σ, each run's NIS and whitened innovations. χ² quantiles by bisection on the regularized incomplete gamma function (exact to table precision); bands [χ²_{nN}(0.025), χ²_{nN}(0.975)]/N. Target: exact discrete white-noise-acceleration Q, scalar Joseph update, optional measurement bias and an all-runs velocity jump. Attitude: E1's MEKF copied (body or inertial error axes) for an inertial hold with the Sun fixed at (0.62, 0.45, 0.64); unlike E1, the Sun sensor residual is the 2-vector perpendicular to the predicted Sun line (H = Bᵀ ∂(Âs)/∂δ, R = σ² I₂), so NIS is a true χ²₂. The filter's Q and R are the world's times qScale and rScale. UI: no 3D (a deliberate departure from the template): a runs view (every run's error in one state, claimed ±3σ envelope, runs outside now in orange) and a distribution view (NEES histogram against χ²ₙ, or whitened innovations against N(0, 1)); plots of average NEES and NIS with bands (log), run 1's moving NIS, and real RMS error against claimed σ; a tests table and a per-state error/claim table. Scenarios: correct tuning, Q × 0.01, Q × 100, R × 10, unmodeled bias, unmodeled maneuver, one run with no truth, attitude inertial, attitude body. Lesson overview: nine Try-this steps (the last "Going further"), each checked through `loadStep` against the numbers above. `build.py` now anchors the overview dialogs on the app's script when a page has no Three.js.
+
+Possible follow-ups: an adaptive filter that raises Q while the NIS is high (recovers from maneuvers without the Q × 100 penalty); a χ² test of innovation whiteness (autocorrelation); a bias state that becomes observable with a second sensor; NEES over time for a single run with its correlated-sample band.
+
 
 **Teaching point.** A filter's covariance is a claim; NEES and NIS tests check the claim, and mistuning, unmodeled errors and false observability make it lie.
 

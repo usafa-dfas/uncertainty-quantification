@@ -762,3 +762,65 @@ def fig_pc_dilution():
 
 
 FIGS.update({'PC_SETUP': fig_pc_setup, 'PC_DILUTION': fig_pc_dilution})
+
+
+# ---------------------------------------------------------------- E10 Filter consistency
+def fig_nees_claim():
+    o = []
+    rnd = random.Random(7)
+    pts = [(rnd.gauss(0, 1), rnd.gauss(0, 1)) for _ in range(140)]
+    rot = math.radians(-25)
+    c, s_ = math.cos(rot), math.sin(rot)
+    panels = ((100, 1.0, 'Consistent', 'the errors fill the claimed ellipse', 'var(--good)'),
+              (300, 2.6, 'Overconfident', 'P too small: errors spill out', 'var(--cov)'),
+              (500, 0.4, 'Conservative', 'P too large: errors huddle inside', 'var(--accent)'))
+    cy = 120
+    for cx, spread, lab, sub, col in panels:
+        o.append(f'<rect x="{cx - 92}" y="34" width="184" height="172" rx="6" style="fill:var(--view);stroke:var(--rule)"/>')
+        o.append(f'<clipPath id="ncl{cx}"><rect x="{cx - 92}" y="34" width="184" height="172"/></clipPath><g clip-path="url(#ncl{cx})">')
+        # where the errors really fall: spread × the claimed shape
+        for x, y in pts:
+            px, py = 30 * x * spread, 15 * y * spread
+            o.append(f'<circle cx="{f(cx + c * px - s_ * py)}" cy="{f(cy + s_ * px + c * py)}" r="2.1" style="fill:var(--run)" opacity=".75"/>')
+        o.append('</g>')
+        # the filter's claim: the 3σ ellipse of P
+        o.append(f'<ellipse cx="{cx}" cy="{cy}" rx="90" ry="45" transform="rotate(-25 {cx} {cy})" style="fill:none;stroke:{col}" stroke-width="2.2" stroke-dasharray="7 4"/>')
+        o.append(f'<circle cx="{cx}" cy="{cy}" r="3" style="fill:var(--ink)"/>')
+        o.append(text(cx, 24, lab, 'tb', 'middle', f' style="fill:{col}"'))
+        o.append(text(cx, 224, sub, 'ts', 'middle'))
+    o.append(text(300, 246, 'dots: each run\u2019s error · dashed: the 3σ ellipse the filter claims (from P)', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    return svg(600, 256, ''.join(o), 'Three panels of the same cloud of estimation errors from many runs against a dashed 3 sigma ellipse claimed by the filter: the cloud fills the ellipse (consistent), spills far outside it (overconfident), or huddles in its middle (conservative)')
+
+
+def fig_nees_band():
+    o = []
+    x0, x1, y0, y1 = 60, 580, 40, 210
+    xmax, k = 6.0, 2
+    X = lambda v: x0 + v / xmax * (x1 - x0)
+    def dens(y, N):   # density of the average of N χ²_k values: N f_{χ²_{kN}}(N y)
+        if y <= 0:
+            return 0.0
+        kk = k * N
+        return N * math.exp((kk / 2 - 1) * math.log(N * y) - N * y / 2 - (kk / 2) * math.log(2) - math.lgamma(kk / 2))
+    curves = ((1, 'var(--run)', 'one run'), (10, 'var(--est)', '10 runs'), (100, 'var(--ink)', '100 runs'))
+    ymax = max(dens(2 + 0.0, 100), 1.4)
+    Y = lambda d: y1 - min(d / ymax, 1.05) * (y1 - y0)
+    # the 95% band for 100 runs
+    o.append(f'<rect x="{f(X(1.63))}" y="{y0}" width="{f(X(2.41) - X(1.63))}" height="{y1 - y0}" style="fill:var(--band)" fill-opacity=".16"/>')
+    o.append(text((X(1.63) + X(2.41)) / 2, y0 - 6, '95% band, 100 runs', 'ts', 'middle', ' style="fill:var(--band)"'))
+    o.append(f'<line x1="{x0}" y1="{y1}" x2="{x1}" y2="{y1}" style="stroke:var(--muted)"/>')
+    for v in range(0, 7):
+        o.append(f'<line x1="{f(X(v))}" y1="{y1}" x2="{f(X(v))}" y2="{y1 + 5}" style="stroke:var(--muted)"/>')
+        o.append(text(X(v), y1 + 18, str(v), 'ts', 'middle', ' style="fill:var(--muted)"'))
+    o.append(f'<line x1="{f(X(2))}" y1="{y0}" x2="{f(X(2))}" y2="{y1}" style="stroke:var(--muted)" stroke-dasharray="3 3"/>')
+    for N, col, lab in curves:
+        pts = ' '.join(f'{f(X(v))},{f(Y(dens(v, N)))}' for v in [0.02 + i * (xmax - 0.02) / 300 for i in range(301)])
+        o.append(f'<polyline points="{pts}" style="fill:none;stroke:{col}" stroke-width="2.2"/>')
+    o.append(text(X(0.35), Y(dens(0.35, 1)) - 8, 'one run: 0.05 to 7.4', 'ts', 'start', ' style="fill:var(--run)"'))
+    o.append(text(X(3.25), Y(dens(3.25, 10)) - 6, '10 runs: 0.96 to 3.4', 'ts', 'start', ' style="fill:var(--est)"'))
+    o.append(text(X(2.5) + 6, Y(dens(2.0, 100)) + 14, '100 runs: 1.63 to 2.41', 'ts', 'start', ' style="fill:var(--ink)"'))
+    o.append(text(x1, y1 + 34, 'average NEES of N runs (2 states, ideal 2) →', 'ts', 'end', ' style="fill:var(--muted)"'))
+    return svg(600, 252, ''.join(o), 'Probability densities of the NEES averaged over 1, 10 and 100 runs of a consistent two-state filter: one run spreads from near 0 to above 7; ten runs from about 1 to 3.4; a hundred runs crowd between 1.63 and 2.41, the shaded 95 percent band')
+
+
+FIGS.update({'NEES_CLAIM': fig_nees_claim, 'NEES_BAND': fig_nees_band})
