@@ -896,3 +896,110 @@ def fig_op_banana():
 
 
 FIGS.update({'OP_THREE': fig_op_three, 'OP_BANANA': fig_op_banana})
+
+
+# ---------------------------------------------------------------- E7 Orbit determination
+# in-track σ of the current fit (km) against hours, one day of range from Colorado Springs at 400 km, B estimated (seed 1)
+_OD_A = [[0, 1], [0.2167, 1.362], [0.2167, 0.0907], [0.6667, 2.31], [1.167, 6.905], [1.667, 8.422], [1.811, 8.56], [1.811, 0.02833], [2.333, 0.577], [2.833, 0.3472], [3.333, 0.06373], [3.833, 0.535], [4.333, 0.3986], [4.833, 0.159], [5.044, 0.2064], [5.044, 0.02489], [5.5, 0.3151], [6, 0.04073], [6.5, 0.09719], [6.683, 0.04402], [6.683, 0.005092], [7.167, 0.02491], [7.667, 0.01964], [8.167, 0.01221], [8.256, 0.01115], [8.256, 0.007609], [8.667, 0.01711], [9.167, 0.0205], [9.667, 0.01913], [10.17, 0.02062], [10.67, 0.02901], [11.17, 0.03271], [11.67, 0.03115], [12.17, 0.04113], [12.67, 0.04891], [13.17, 0.04673], [13.67, 0.0566], [14.17, 0.0677], [14.67, 0.06613], [15.17, 0.07525], [15.67, 0.08908], [16.17, 0.08884], [16.67, 0.09699], [17.17, 0.1131], [17.67, 0.1146], [18.17, 0.1218], [18.67, 0.1397], [19.17, 0.1434], [19.67, 0.1496], [20.17, 0.1689], [20.67, 0.175], [21.17, 0.1805], [21.67, 0.2008], [22.17, 0.2095], [22.67, 0.2144], [23.17, 0.2354], [23.28, 0.2398], [23.28, 0.004552], [23.83, 0.01619], [24.33, 0.01555], [24.83, 0.007086], [25.33, 0.01854], [25.83, 0.01801], [26.33, 0.009582], [26.83, 0.02152], [27.33, 0.02134], [27.83, 0.01279], [28.33, 0.02501], [28.83, 0.02543], [29.33, 0.01667], [29.83, 0.02892], [30.33, 0.03017], [30.83, 0.02118], [31.33, 0.0332], [31.83, 0.03548], [32.33, 0.0263], [32.83, 0.03781], [33.33, 0.0413], [33.83, 0.03202], [34.33, 0.04276], [34.83, 0.04757], [35.33, 0.03832], [35.83, 0.04803], [36, 0.05218]]
+_OD_PASSES = [[0.106, 0.211], [1.733, 1.806], [4.989, 5.039], [6.578, 6.678], [8.2, 8.25], [23.189, 23.278]]
+# B held at nominal (seed 1: true drag 28% weaker): hours, consider in-track σ (km), true in-track error (km); formal σ stays under 0.07 km
+_OD_B = [[0, 1, -0.4808], [0.2167, 1.362, 0.003104], [0.2167, 0.0907, -0.05436], [1.5, 8.274, -9.952], [1.811, 8.56, -10.48], [1.811, 0.02833, 0.009565], [3, 0.1524, 0.06989], [4, 0.6199, 0.1505], [5, 0.2339, 0.2387], [5.044, 0.2552, 0.2445], [5.044, 0.07102, -0.08805], [6.5, 0.3598, 0.3563], [6.683, 0.09757, -0.1278], [6.683, 0.007702, -0.0005642], [8, 0.187, 0.1758], [8.256, 0.1617, 0.1653], [8.256, 0.1354, 0.1386], [9.5, 0.374, 0.3833], [10.5, 0.3362, 0.35], [11.5, 0.6253, 0.6304], [12.5, 0.9773, 0.99], [13.5, 1.014, 1.028], [14.5, 1.452, 1.458], [15.5, 1.817, 1.832], [16.5, 1.953, 1.967], [17.5, 2.525, 2.532], [18.5, 2.896, 2.913], [19.5, 3.157, 3.169], [20.5, 3.839, 3.846], [21.5, 4.22, 4.237], [22.5, 4.626, 4.635], [23.28, 5.255, 5.268], [23.28, 0.2867, 0.2854], [24.5, 0.3345, 0.3325], [25.5, 2.445, 2.44], [26.5, 1.975, 1.97], [27.5, 1.687, 1.681], [28.5, 3.856, 3.847], [29.5, 3.02, 3.011], [30.5, 3.371, 3.361], [31.5, 5.414, 5.401], [32.5, 4.354, 4.341], [33.5, 5.363, 5.348], [34.5, 7.116, 7.098], [35.5, 6.008, 5.989], [36.5, 7.631, 7.609], [37.5, 8.97, 8.946], [38.5, 8.004, 7.979], [39.5, 10.14, 10.11], [40.5, 11, 10.96], [41.5, 10.36, 10.32], [42.5, 12.86, 12.82], [43.5, 13.22, 13.18], [44.5, 13.06, 13.02], [45.5, 15.76, 15.72], [46.5, 15.68, 15.63], [47.5, 16.12, 16.07], [48.5, 18.82, 18.77], [49.5, 18.41, 18.35], [50.5, 19.5, 19.44], [51.5, 22.03, 21.96], [52.5, 21.44, 21.37], [53.5, 23.19, 23.11], [54.5, 25.38, 25.3], [55.5, 24.8, 24.72], [56.5, 27.15, 27.06], [57.5, 28.89, 28.79], [58.5, 28.52, 28.42], [59.5, 31.34, 31.24], [60.5, 32.57, 32.46], [61.5, 32.59, 32.48], [62.5, 35.74, 35.62], [63.5, 36.47, 36.34], [64.5, 37.03, 36.89], [65.5, 40.31, 40.18], [66.5, 40.62, 40.47], [67.5, 41.8, 41.65], [68.5, 45.04, 44.89], [69.5, 45.05, 44.89], [70.5, 46.9, 46.73], [71.5, 49.92, 49.74], [72, 49.57, 49.38]]
+
+
+def fig_od_setup():
+    o = []
+    cx, cy, R, H = 300, 1120, 960, 56
+    o.append(f'<path d="M {f(cx - R * math.sin(0.34))} {f(cy - R * math.cos(0.34))} A {R} {R} 0 0 1 {f(cx + R * math.sin(0.34))} {f(cy - R * math.cos(0.34))} L 600 230 L 0 230 Z" style="fill:var(--earth)"/>')
+    sx, sy = cx, cy - R
+    # visibility cone: 10 degrees above the local horizon
+    for s in (-1, 1):
+        a = math.radians(10)
+        o.append(f'<line x1="{sx}" y1="{sy}" x2="{f(sx + s * 300 * math.cos(a))}" y2="{f(sy - 300 * math.sin(a))}" style="stroke:var(--sta)" stroke-width="1.2" stroke-dasharray="4 3"/>')
+    # orbit: the part the station sees (solid) and the rest (dashed)
+    Ro = R + H
+    def pt(th): return cx + Ro * math.sin(th), cy - Ro * math.cos(th)
+    # where the orbit crosses the 10 degree lines (solve numerically)
+    def elev(th):
+        x, y = pt(th); return math.degrees(math.atan2(sy - y, abs(x - sx))) if abs(x - sx) > 1e-6 else 90
+    lo, hi = 0.0, 0.5
+    for _ in range(50):
+        m = (lo + hi) / 2
+        if elev(m) > 10: lo = m
+        else: hi = m
+    thv = lo
+    x0, y0 = pt(-0.31); x1, y1 = pt(-thv); x2, y2 = pt(thv); x3, y3 = pt(0.31)
+    o.append(f'<path d="M {f(x0)} {f(y0)} A {Ro} {Ro} 0 0 1 {f(x1)} {f(y1)}" style="fill:none;stroke:var(--orb)" stroke-width="1.6" stroke-dasharray="6 4"/>')
+    o.append(f'<path d="M {f(x2)} {f(y2)} A {Ro} {Ro} 0 0 1 {f(x3)} {f(y3)}" style="fill:none;stroke:var(--orb)" stroke-width="1.6" stroke-dasharray="6 4"/>')
+    o.append(f'<path d="M {f(x1)} {f(y1)} A {Ro} {Ro} 0 0 1 {f(x2)} {f(y2)}" style="fill:none;stroke:var(--sta)" stroke-width="4"/>')
+    # satellite in the pass, with the line of sight
+    qx, qy = pt(0.09)
+    o.append(f'<line x1="{sx}" y1="{sy}" x2="{f(qx)}" y2="{f(qy)}" style="stroke:var(--sta)" stroke-width="1.6"/>')
+    o.append(f'<rect x="{f(qx - 7)}" y="{f(qy - 5)}" width="14" height="10" rx="2" style="fill:var(--orb)"/><line x1="{f(qx - 17)}" y1="{f(qy)}" x2="{f(qx + 17)}" y2="{f(qy)}" style="stroke:var(--orb)" stroke-width="3"/>')
+    # station
+    o.append(f'<path d="M {sx - 9} {sy + 2} L {sx} {sy - 12} L {sx + 9} {sy + 2} Z" style="fill:var(--sta)"/>')
+    o.append(text(sx, sy + 22, 'ground station', 'ts', 'middle', ' style="fill:var(--ink)"'))
+    o.append(text(qx + 14, qy - 40, 'range ρ, range rate ρ̇,', 'ts', 'start', ' style="fill:var(--sta)"'))
+    o.append(text(qx + 14, qy - 25, 'azimuth, elevation', 'ts', 'start', ' style="fill:var(--sta)"'))
+    o.append(text(300, 22, 'a pass: 3–10 minutes of data, every 20 s', 'tb', 'middle', ' style="fill:var(--sta)"'))
+    o.append(text(14, y0 - 62, 'no data: the orbit', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(14, y0 - 46, 'is only predicted', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(sx + 300 * math.cos(math.radians(10)) - 4, sy - 300 * math.sin(math.radians(10)) + 30, '10° mask', 'ts', 'end', ' style="fill:var(--sta)"'))
+    o.append(text(560, 214, 'Earth', 'ts', 'end', ' style="fill:var(--muted)"'))
+    return svg(600, 226, ''.join(o), 'A ground station on the curved Earth sees the satellite only while it is more than 10 degrees above the horizon: a short arc of the orbit, a pass of a few minutes, during which it measures range, range rate, azimuth and elevation. Outside the pass there is no data and the orbit is only predicted')
+
+
+def fig_od_key():
+    o = []
+    # (a) each pass cuts the in-track sigma; between passes and in prediction it grows (log)
+    l, t, w, h = 44, 40, 236, 170
+    o.append(text(l + w / 2, 20, 'Each pass cuts the uncertainty', 'tb', 'middle'))
+    T = 36.0
+    X = lambda v: l + v / T * w
+    lo, hi = math.log10(0.003), math.log10(30)
+    Y = lambda v: t + (hi - math.log10(max(v, 0.003))) / (hi - lo) * h
+    for p0, p1 in _OD_PASSES:
+        o.append(f'<rect x="{f(X(p0))}" y="{t}" width="{f(max(X(p1) - X(p0), 1.6))}" height="{h}" style="fill:var(--sta)" opacity=".18"/>')
+    o.append(f'<rect x="{f(X(24))}" y="{t}" width="{f(X(36) - X(24))}" height="{h}" style="fill:var(--sunken)" opacity=".7"/>')
+    for v, s in ((0.01, '10 m'), (0.1, '100 m'), (1, '1 km'), (10, '10 km')):
+        o.append(f'<line x1="{l}" y1="{f(Y(v))}" x2="{l + w}" y2="{f(Y(v))}" style="stroke:var(--rule)"/>')
+        o.append(text(l - 4, Y(v) + 4, s, 'ts', 'end', ' style="fill:var(--muted)"'))
+    d = ' '.join(('M' if i == 0 else 'L') + f' {f(X(p[0]))} {f(Y(3 * p[1]))}' for i, p in enumerate(_OD_A))
+    o.append(f'<path d="{d}" style="fill:none;stroke:var(--c2)" stroke-width="2.2"/>')
+    o.append(f'<rect x="{l}" y="{t}" width="{w}" height="{h}" style="fill:none;stroke:var(--rule)"/>')
+    for v in (0, 12, 24, 36):
+        o.append(text(X(v), t + h + 15, str(v), 'ts', 'middle', ' style="fill:var(--muted)"'))
+    o.append(text(l + w, t + h + 30, 'hours', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(X(30), t + 14, 'prediction', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    o.append(text(X(12), t + 14, 'in-track 3σ', 'ts', 'middle', ' style="fill:var(--c2)"'))
+    o.append(text(X(1), t + h - 8, 'passes', 'ts', 'start', ' style="fill:var(--sta)"'))
+    # (b) holding B at a wrong value: formal vs consider in prediction
+    l2 = 352
+    o.append(text(l2 + w / 2, 20, 'B held wrong: which 3σ to believe?', 'tb', 'middle'))
+    T2 = 72.0
+    X2 = lambda v: l2 + v / T2 * w
+    ym = 160.0
+    Y2 = lambda v: t + h / 2 - v / ym * h / 2
+    o.append(f'<rect x="{f(X2(24))}" y="{t}" width="{f(X2(72) - X2(24))}" height="{h}" style="fill:var(--sunken)" opacity=".7"/>')
+    for v in (-150, -75, 0, 75, 150):
+        o.append(f'<line x1="{l2}" y1="{f(Y2(v))}" x2="{l2 + w}" y2="{f(Y2(v))}" style="stroke:var(--rule)"/>')
+        o.append(text(l2 - 4, Y2(v) + 4, str(v).replace('-', '−'), 'ts', 'end', ' style="fill:var(--muted)"'))
+    up = ' '.join(('M' if i == 0 else 'L') + f' {f(X2(p[0]))} {f(Y2(3 * p[1]))}' for i, p in enumerate(_OD_B))
+    dn = ' '.join(f'L {f(X2(p[0]))} {f(Y2(-3 * p[1]))}' for p in reversed(_OD_B))
+    o.append(f'<path d="{up} {dn} Z" style="fill:var(--con)" opacity=".16"/>')
+    o.append(f'<path d="{up}" style="fill:none;stroke:var(--con)" stroke-width="1.6" stroke-dasharray="6 4"/>')
+    o.append(f'<line x1="{l2}" y1="{f(Y2(0))}" x2="{l2 + w}" y2="{f(Y2(0))}" style="stroke:var(--fml)" stroke-width="2.4"/>')
+    e = ' '.join(('M' if i == 0 else 'L') + f' {f(X2(p[0]))} {f(Y2(p[2]))}' for i, p in enumerate(_OD_B))
+    o.append(f'<path d="{e}" style="fill:none;stroke:var(--ink)" stroke-width="2.2"/>')
+    o.append(f'<rect x="{l2}" y="{t}" width="{w}" height="{h}" style="fill:none;stroke:var(--rule)"/>')
+    for v in (0, 24, 48, 72):
+        o.append(text(X2(v), t + h + 15, str(v), 'ts', 'middle', ' style="fill:var(--muted)"'))
+    o.append(text(l2 + w, t + h + 30, 'hours', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(l2 - 34, t - 6, 'km', 'ts', 'start', ' style="fill:var(--muted)"'))
+    o.append(text(X2(4), Y2(16), 'formal ±3σ (60 m)', 'ts', 'start', ' style="fill:var(--fml)"'))
+    o.append(text(X2(70), Y2(128), 'consider ±3σ', 'ts', 'end', ' style="fill:var(--con)"'))
+    o.append(text(X2(70), Y2(-30), 'true in-track error', 'ts', 'end', ' style="fill:var(--ink)"'))
+    o.append(text(X2(48), t + h - 8, 'prediction', 'ts', 'middle', ' style="fill:var(--muted)"'))
+    return svg(600, 246, ''.join(o), 'Left: the in-track 3 sigma of the fit on a log scale over 36 hours: it drops at each pass, grows between passes, and grows steadily in prediction after the last data. Right: with B held at a wrong value, the formal 3 sigma stays at about 60 metres while the true in-track error grows to about 50 kilometres in two days of prediction; the consider 3 sigma band grows to about 150 kilometres and contains it')
+
+
+FIGS.update({'OD_SETUP': fig_od_setup, 'OD_KEY': fig_od_key})

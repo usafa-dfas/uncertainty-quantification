@@ -1,0 +1,243 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 1: reducing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Orbit Determination Explorer</div>
+      <div class="ovw-sub">What can ground tracking tell you about an orbit, and when can you trust what the fit says it knows? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>Every satellite in the catalogue has an orbit that someone determined from measurements: ranges, Doppler and angles from ground stations that see it for a few minutes at a time. The orbit is fitted to those scattered measurements by <b>batch least squares</b>, and the fit reports a covariance saying how well it knows the orbit. That covariance decides when the next pass can be acquired, whether a close approach needs a maneuver, and how far ahead the orbit can be trusted.</p>
+        <p>This app asks: <b>what does each pass pin down, what stays uncertain, and when is the fit's own covariance honest?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>A single short pass sees the orbit from one place, so some directions (here the tilt of the orbit plane) stay at their a priori; more passes and more stations fill them in. Drag can only be measured where it is strong, and only as the product of the air density and the ballistic coefficient <span class="sym">B</span>. The fit's <b>formal covariance</b> assumes its force model is right: hold a parameter at a wrong value and it reports metres while the real error grows to tens of kilometres. A <b>consider covariance</b>, which accounts for what is held fixed but uncertain, stays honest.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_OD_SETUP}}
+          <figcaption>A station sees the satellite only while it is more than 10° above the horizon: a pass of a few minutes. Between passes there are no data.</figcaption>
+        </figure>
+        <p>A satellite flies a circular low orbit (400 km and 51.6° unless you change them). The truth includes two-body gravity, the Earth's oblateness J2, drag in an exponential atmosphere that rotates with the Earth, and solar radiation pressure with the Earth's shadow. The true air density is the model's times an unknown factor <span class="sym">k</span> (σ 20%), as it is in reality, where the density depends on solar activity.</p>
+        <p>Up to six <b>ground stations</b> (Colorado Springs, Kwajalein, Diego Garcia, Thule, Ascension, Guam) measure the satellite every 20 s while it is above 10° elevation: <b>range</b> (σ 10 m), <b>range rate</b> (σ 1 cm/s) and <b>azimuth and elevation</b> (σ 0.01°), each type on or off.</p>
+        <p>The fit estimates 8 numbers at the start of the run: position and velocity (6), and scale factors on the ballistic coefficient <span class="sym">B</span> = <span class="sym">C</span><sub class="n">D</sub><span class="sym">A</span>/<span class="sym">m</span> and on the solar-pressure coefficient <span class="sym">C</span><sub class="n">R</sub>. It starts from an <b>a priori</b> orbit known to 1 km and 1 m/s per axis, with 20% on <span class="sym">B</span> and <span class="sym">C</span><sub class="n">R</sub>; the truth differs from it by a random draw from those same σ. After every pass it refits all the data so far, the way an operations team updates an orbit, and carries the result forward to the next pass and beyond the end of tracking. <button class="linkbtn" type="button" data-sig>What is σ?</button></p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea</h3>
+        <figure class="fig">{{FIG_OD_KEY}}
+          <figcaption>From the simulation. Left: one day of range from one station, B estimated. Right: B held at its nominal value while the true drag is 28% weaker.</figcaption>
+        </figure>
+        <p><b>Each pass cuts the uncertainty; between passes it grows.</b> A pass measures the orbit from one place for a few minutes. Range sees the distance well, and through the dynamics also the radial and in-track motion, but one station's ranges barely see how the orbit plane is tilted. The second pass, an orbit later, sees the orbit from a different place along it, and the fit tightens in every direction. Between passes, and after the last one, an error in the orbit's period lets the in-track error grow again.</p>
+        <p><b>Drag is seen only where it is strong, and only as ρ<span class="sym">B</span>.</b> At 300 km, drag moves the satellite by kilometres a day, and a day of tracking pins <span class="sym">B</span> to a fraction of a percent. At 800 km the air is about 2000 times thinner, and <span class="sym">B</span> stays near its prior. Even at 300 km the fit measures the product of density and <span class="sym">B</span>: if the density model is 10% off, the estimate of <span class="sym">B</span> is 10% off too, while the orbit is fitted perfectly.</p>
+        <p><b>The formal covariance trusts the model.</b> Hold <span class="sym">B</span> at a wrong value and the fit still converges, with tiny formal σ. Only the residuals give it away: they grow far beyond the measurement noise. In prediction the in-track error grows with the square of time, thousands of formal σ outside. The consider covariance adds what the fit holds fixed but does not know (the density, and <span class="sym">B</span> when it is not estimated), and its 3σ grows with the error.</p>
+        <h4>What changes it</h4>
+        <p><b>Measurement types</b>: angles see the orbit plane in one pass; range rate sharpens the in-track timing. <b>Stations</b>: a second station far away fills the long gaps between passes of the first. <b>Tracking span</b>: more passes, and passes spread over the orbit, pin down every direction. <b>Altitude</b>: drag, and so the observability of <span class="sym">B</span>, falls steeply with height. <b>What is estimated</b>: a parameter held fixed is a hidden assumption, which only a consider covariance accounts for.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. Batch least squares with an a priori</span>
+          <div class="deq">minimise &ensp; <i>J</i>(<i>x</i><sub>0</sub>) = Σ<sub><i>i</i></sub> (<i>y</i><sub><i>i</i></sub> − <i>h</i>(<i>x</i>(<i>t</i><sub><i>i</i></sub>)))² / <i>σ</i><sub><i>i</i></sub>² + (<i>x</i><sub>0</sub> − <i>x̄</i><sub>0</sub>)<sup>T</sup> <i>P̄</i><sub>0</sub><sup>−1</sup> (<i>x</i><sub>0</sub> − <i>x̄</i><sub>0</sub>)</div>
+          <dl class="where">
+            <dt>x₀</dt><dd>the state at the start of the run: position, velocity, and the <span class="sym">B</span> and <span class="sym">C</span><sub class="n">R</sub> scale factors</dd>
+            <dt>yᵢ, h</dt><dd>measurement <span class="sym">i</span> (a range, range rate, azimuth or elevation at time <span class="sym">t</span><sub class="n">i</sub>) and what the orbit through <span class="sym">x</span><sub class="n">0</sub> predicts for it</dd>
+            <dt>σᵢ</dt><dd>the measurement's noise σ; dividing by it weights precise measurements more</dd>
+            <dt>x̄₀, P̄₀</dt><dd>the a priori estimate and its covariance</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. Gauss–Newton and the normal equations</span>
+          <div class="deq">(<i>H</i><sup>T</sup><i>WH</i> + <i>P̄</i><sub>0</sub><sup>−1</sup>) <i>δx</i> = <i>H</i><sup>T</sup><i>W ν</i> + <i>P̄</i><sub>0</sub><sup>−1</sup>(<i>x̄</i><sub>0</sub> − <i>x</i><sub>0</sub>), &emsp; <i>H</i><sub><i>i</i></sub> = <i>H̃</i><sub><i>i</i></sub> <i>Φ</i>(<i>t</i><sub><i>i</i></sub>, <i>t</i><sub>0</sub>)</div>
+          <dl class="where">
+            <dt>ν</dt><dd>the residuals <span class="sym">y</span><sub class="n">i</sub> − <span class="sym">h</span>(<span class="sym">x</span>(<span class="sym">t</span><sub class="n">i</sub>)) of the current guess; <span class="sym">W</span> = diag(1/<span class="sym">σ</span><sub class="n">i</sub>²)</dd>
+            <dt>H̃ᵢ</dt><dd>how measurement <span class="sym">i</span> changes with the position and velocity at <span class="sym">t</span><sub class="n">i</sub> (for range, the unit vector from the station)</dd>
+            <dt>Φ(tᵢ, t₀)</dt><dd>the state-transition matrix, integrated alongside the orbit: it carries each measurement's sensitivity back to the start</dd>
+            <dt>δx</dt><dd>the correction to <span class="sym">x</span><sub class="n">0</sub>; the fit repeats until it is tiny (2 or 3 iterations after the first pass)</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">3. Formal and consider covariance</span>
+          <div class="deq"><i>P</i> = (<i>H</i><sup>T</sup><i>WH</i> + <i>P̄</i><sub>0</sub><sup>−1</sup>)<sup>−1</sup>, &emsp; <i>P</i><sub>c</sub> = <i>P</i> + <i>S P</i><sub>cc</sub> <i>S</i><sup>T</sup>, &emsp; <i>S</i> = −<i>P H</i><sup>T</sup><i>W H</i><sub>c</sub></div>
+          <dl class="where">
+            <dt>P</dt><dd>the formal covariance of the estimate: right only if the force model is right</dd>
+            <dt>c, P_cc</dt><dd>the consider parameters, held at their nominal values but uncertain (the density factor <span class="sym">k</span>; <span class="sym">B</span> or <span class="sym">C</span><sub class="n">R</sub> when not estimated), and their covariance</dd>
+            <dt>H_c</dt><dd>how the measurements would change with those parameters</dd>
+            <dt>S</dt><dd>how much the estimate moves for a unit error in each consider parameter: the fit tries to absorb the error into the states it does estimate</dd>
+          </dl>
+          <p style="margin-top:10px">Both are carried forward with the same <span class="sym">Φ</span>: <span class="sym">P</span>(<span class="sym">t</span>) = <span class="sym">Φ P Φ</span><sup>T</sup>.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. Drag and the in-track error</span>
+          <div class="deq"><i>a</i><sub>D</sub> = −½ <i>k ρ</i>(<i>h</i>) <i>B</i> |<i>v</i><sub>r</sub>| <i>v</i><sub>r</sub>, &emsp; <i>δs</i>(<i>t</i>) ≈ <sup>3</sup>⁄<sub>4</sub> (<i>δ</i>(<i>kB</i>) / <i>kB</i>) |<i>a</i><sub>D</sub>| <i>t</i>²</div>
+          <dl class="where">
+            <dt>ρ(h), k</dt><dd>the model density at altitude <span class="sym">h</span> (falling about 2000 times from 300 to 800 km) and its unknown scale factor</dd>
+            <dt>B, v_r</dt><dd>the ballistic coefficient and the velocity relative to the rotating air</dd>
+            <dt>δs</dt><dd>the in-track error from a fractional error in <span class="sym">kB</span>: drag lowers the orbit and shortens its period, so a wrong drag rate shifts the satellite along its track by an amount growing as <span class="sym">t</span>²</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets the stations, measurements, orbit and what is estimated, and restarts. <b>Display</b> controls change the view live; <b>Tracking</b>, <b>Orbit and forces</b> and <b>The fit</b> restart the run.</span></li>
+          <li><b>3D view</b><span>The rotating Earth, the selected <span class="sw" style="--sw:var(--sta)"></span>stations with the circle each one sees above 10°, the <span class="sw" style="--sw:var(--muted)"></span>ground track (tracked stretches highlighted) and the <span class="sw" style="--sw:var(--orb)"></span>orbit. A line joins station and satellite during a pass. At the satellite: the 3σ position ellipsoid of the covariance shown and the true error, both magnified by the factor on the label. <b>Whole Earth</b> (<kbd>0</kbd>) or <b>Follow satellite</b> (<kbd>F</kbd>).</span></li>
+          <li><b>Error panel</b><span>The true error now, in-track against radial or cross-track (<kbd>P</kbd>), with the <span class="sw" style="--sw:var(--fml)"></span>formal and <span class="sw" style="--sw:var(--con)"></span>consider 3σ ellipses. After <b>Run 40 fits</b> (<kbd>M</kbd>), 40 more fits with new random draws appear as grey dots from the end of tracking on: the test of whether a covariance is honest.</span></li>
+          <li><b>History plot</b><span><b>RIC 3σ</b>: formal (solid) and consider (dashed) 3σ on each axis, with the passes as green bands. <b>Error ÷ σ</b>: the true error in units of the σ shown; inside ±3 is consistent. <b>Residuals</b>: the latest fit's residuals ÷ σ by type; a good fit scatters within ±3. <b>Drag B</b>: the estimate of <span class="sym">B</span> with its ±3σ band, against the true <span class="sym">B</span> and the product <span class="sym">B</span>·<span class="sym">k</span> that drag depends on.</span></li>
+          <li><b>Analysis</b><span><b>What is happening</b> classifies the moment from the covariance and the residuals. <b>Error now</b> lists error, formal and consider 3σ. <b>The latest fit</b> shows its iterations. <b>What the data can see</b> lists the directions of the information from the measurements alone, weakest first: above 1, the a priori still knows more than the data.</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), new random draw (<kbd>N</kbd>), formal or consider (<kbd>C</kbd>), speed up to 30 000× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+        <p style="margin-top:10px">A full tour of the controls every app shares: <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a> (opens in a new tab).</p>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it. Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="onepass" data-plot="sig">
+            <h4>One pass, range only</h4>
+            <p>Colorado Springs measures range for a 6-minute pass starting 6 minutes in; then two hours of prediction.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Before the pass every axis has a 3σ of 3 to 5 km. Which of radial, in-track and cross-track will the pass shrink least?</span></p>
+            <div class="watch">Cross-track: it only falls from about 3.0 to 2.3 km, while radial drops to 1.7 km and in-track to 0.9 km. The data-can-see table says why: on their own the ranges cannot see the tilt of the orbit plane at all. After the pass the in-track 3σ grows again, to about 34 km in two hours.</div>
+          </li>
+          <li class="step" data-scen="onepassAng" data-plot="sig">
+            <h4>Add angles</h4>
+            <p>The same pass with azimuth and elevation as well as range.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">What will 0.01° angles (about 100 m at these ranges) add to 10 m ranges?</span></p>
+            <div class="watch">They see which way the satellite crosses the sky: cross-track 3σ falls to about 0.5 km instead of 2.3, and radial and in-track to about 0.3–0.4 km. Two hours later the in-track 3σ is 2.6 km instead of 34.</div>
+          </li>
+          <li class="step" data-scen="three" data-plot="sig">
+            <h4>Three passes</h4>
+            <p>Range only from Colorado Springs, for the first three passes (5 hours), then 12 hours of prediction.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The second pass comes one orbit after the first. Will it help as much as the first did?</span></p>
+            <div class="watch">More: two passes an orbit apart see the orbit from two places, and every 3σ drops to 200 m or less. Between passes the in-track 3σ grows again (to about 0.5 km before the third). After the third pass the fit starts to see drag: the <span class="sym">B</span> σ falls from 20% to 7%.</div>
+          </li>
+          <li class="step" data-scen="drag300" data-plot="drag">
+            <h4>Drag at 300 km</h4>
+            <p>One day of range from Colorado Springs at 300 km, <span class="sym">B</span> estimated. The Drag B plot shows the estimate.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The true <span class="sym">B</span> is 21% below nominal and the true density 9% below the model. Where will the estimate of <span class="sym">B</span> end up?</span></p>
+            <div class="watch">At about 0.72 of nominal, with a formal σ of only 0.4%: not on the true <span class="sym">B</span> (0.79, dashed) but on <span class="sym">B</span>·<span class="sym">k</span> (0.72, dotted), because drag depends only on their product. Switch to <b>Consider</b> (<kbd>C</kbd>): its σ for <span class="sym">B</span> is about 14%, admitting that the density is not known.</div>
+          </li>
+          <li class="step" data-scen="drag800" data-plot="drag">
+            <h4>Drag at 800 km</h4>
+            <p>The same tracking at 800 km.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">With more passes (the satellite is visible longer from higher up), will <span class="sym">B</span> be better or worse determined?</span></p>
+            <div class="watch">Much worse: its σ stays at about 18% of nominal, near the 20% prior, because the air is about 2000 times thinner. The orbit itself is known better than at 300 km (3σ about 12 m in-track): drag is too weak to matter over a day, so not knowing it costs little.</div>
+          </li>
+          <li class="step" data-scen="predEst" data-plot="sig">
+            <h4>Predict two days ahead</h4>
+            <p>One day of range from Colorado Springs at 400 km, <span class="sym">B</span> estimated, then two days without data.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">At the end of tracking the in-track 3σ is about 55 m. Will it grow linearly over the next two days, or faster?</span></p>
+            <div class="watch">Faster: about 330 m after one day and 950 m after two. The remaining uncertainty in drag adds an error growing with the square of time. The true error (Error ÷ σ plot) stays well inside ±3.</div>
+          </li>
+          <li class="step" data-scen="predFixed" data-plot="err">
+            <h4>Hold B at a wrong value</h4>
+            <p>The same, but <span class="sym">B</span> is held at its nominal value; the true drag (<span class="sym">B</span> times the density) is 28% weaker. The formal covariance is shown.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The fit still converges. What will give the problem away before the prediction starts?</span></p>
+            <div class="watch">The residuals: their RMS climbs from about 1 to 16 times the noise (Residuals plot), showing a pattern the orbit cannot fit. The formal 3σ stays at tens of metres while the in-track error reaches 2 km at the end of tracking, 17 km a day later and 49 km after two days: thousands of formal σ.</div>
+          </li>
+          <li class="step" data-scen="predCons" data-plot="err">
+            <h4>The consider covariance</h4>
+            <p>The same fit, with the consider covariance shown. After Play, press <b>Run 40 fits</b> (<kbd>M</kbd>).</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">The consider 3σ will be large. Will it also be honest: will it hold the errors of 40 new fits?</span></p>
+            <div class="watch">Yes: its in-track 3σ grows to about 50 km after one day and 150 km after two, holding the 49 km error, and about 39 of the 40 Monte Carlo fits stay inside it, with an average (error/σ)² near 1. The formal 3σ holds none of them.</div>
+          </li>
+          <li class="step" data-scen="two" data-plot="sig">
+            <h4>A second station <span class="tag">Going further</span></h4>
+            <p>Colorado Springs and Diego Garcia, one day of range.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">With one station the largest 3σ after a day is about 55 m. What will a station on the other side of the Earth do?</span></p>
+            <div class="watch">It fills the long gap between Colorado Springs passes: 8 passes instead of 6 and a largest 3σ of about 14 m at the end of the day.</div>
+          </li>
+        </ol>
+        <p>On your own: with one pass, which single measurement type helps most: range, range rate or angles? How low can the altitude go before a day of tracking from one station pins <span class="sym">B</span> to 1%? Set the density σ to 0 and run step 7 again: what changes?</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="2">
+          <p class="qq">After one pass of range measurements from one station, which part of the orbit is still known mainly from the a priori?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The altitude, because range is measured along the line of sight.</button>
+            <button class="btn opt" type="button">The in-track position, because the pass is short.</button>
+            <button class="btn opt" type="button">The tilt of the orbit plane (cross-track), because ranges from one place hardly change when the plane tilts slightly.</button>
+            <button class="btn opt" type="button">Nothing: 20 ranges are more than 6 unknowns.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>Counting measurements is not enough: they must see every direction. A small tilt of the plane about the station's line of sight changes the ranges very little, so the data alone cannot see it and the cross-track σ stays near its prior. Angles, or a second pass, fix it.</p>
+        </div>
+        <div class="quiz" data-ans="1">
+          <p class="qq">A day of tracking at 300 km estimates <span class="sym">B</span> to 0.4% (formal), but the estimate is 9% away from the true <span class="sym">B</span>. Why?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The fit did not converge.</button>
+            <button class="btn opt" type="button">Drag depends on density × <span class="sym">B</span>; the density model was 9% off, and the estimate absorbed it.</button>
+            <button class="btn opt" type="button">Range noise biases <span class="sym">B</span>.</button>
+            <button class="btn opt" type="button">The state-transition matrix is inaccurate at 300 km.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>Only the product <span class="sym">kB</span> affects the orbit, so the fit measures the product precisely and puts all of it into <span class="sym">B</span>. The orbit is still right, but <span class="sym">B</span> itself is only as good as the density model. The consider covariance, which includes the density's 20%, gives <span class="sym">B</span> a σ of about 14%.</p>
+        </div>
+        <div class="quiz" data-ans="3">
+          <p class="qq">A fit holds <span class="sym">B</span> fixed. Its residuals are 16 times the noise and its formal in-track 3σ is 40 m. What should an analyst conclude?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The orbit is known to 40 m.</button>
+            <button class="btn opt" type="button">The measurements are bad and should be discarded.</button>
+            <button class="btn opt" type="button">More iterations are needed.</button>
+            <button class="btn opt" type="button">The force model is wrong; the formal covariance cannot be trusted. Estimate <span class="sym">B</span>, or use a consider covariance.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>Residuals far above 1 mean the model cannot reproduce the data. The formal covariance assumes the model is right, so it understates the error: in the app the real in-track error is already 2 km and grows to 49 km in two days. Estimating <span class="sym">B</span> removes the model error; considering it makes the covariance honest.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, covariance, the Kalman filter, observability, consistency) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Form the batch least-squares normal equations with an a priori, and the covariance <span class="sym">P</span> = (<span class="sym">H</span><sup>T</sup><span class="sym">WH</span> + <span class="sym">P̄</span><sub class="n">0</sub><sup>−1</sup>)<sup>−1</sup>.</li>
+            <li>Explain what one pass, more passes, more stations and each measurement type determine about an orbit, in RIC terms.</li>
+            <li>Explain why the ballistic coefficient is observable only at low altitude, and only as the product with density.</li>
+            <li>Distinguish the formal and the consider covariance, and test a covariance with residuals and Monte Carlo.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“More measurements than unknowns means everything is determined.”</b> Twenty ranges from one pass leave the orbit plane's tilt unseen (step 1).</li>
+            <li><b>“A precisely estimated B is the true B.”</b> It is the true <span class="sym">kB</span> (step 4).</li>
+            <li><b>“A converged fit with a small covariance is a good fit.”</b> Look at the residuals; the formal covariance cannot see model error (step 7).</li>
+            <li><b>“A bigger covariance is a safer covariance.”</b> The consider covariance is bigger for a reason, and the Monte Carlo fits show it is the right size, not just big (step 8).</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>Why does a second pass one orbit later help more than the first pass did?</summary>
+            <p>It measures the orbit from a different point along it, and the Earth has turned about 23° beneath the orbit in between. The combination of two passes separates the plane's orientation and the timing, which one short arc cannot. The information adds in different directions instead of piling up in the same ones.</p></details>
+          <details><summary>Operators often estimate B and still see large prediction errors a few days later. Why?</summary>
+            <p>The density changes with solar and geomagnetic activity. A <span class="sym">B</span> estimated over the fit span absorbs the density error of that span; if the density then changes (a storm), the prediction drifts. This app holds the density factor constant; real operations add process noise or a time-varying density correction.</p></details>
+          <details><summary>When should a parameter be estimated, and when only considered?</summary>
+            <p>Estimate it when the data can see it (drag at 300 km); otherwise estimating it adds noise and can destabilise the fit, and considering it keeps the covariance honest without pretending to measure it (drag at 800 km, solar pressure over a day).</p></details>
+          <h4>Simplifications in the model</h4>
+          <ul>
+            <li>Spherical Earth for the stations, no light time, refraction or station biases; measurements every 20 s on the integration step.</li>
+            <li>Piecewise exponential density with a constant scale factor; no solar-activity or day–night variation.</li>
+            <li>Cannonball solar pressure with a cylindrical shadow and the Sun fixed in inertial space over the run.</li>
+            <li>The truth uses the same integrator (RK4, 20 s) as the fit, so integration error cancels.</li>
+            <li>The error is measured in curvilinear RIC (radius, arc along the orbit, cross-track arc) so that the orbit's curvature does not count as error. With a model error as large as step 7's (drag 28% off), the linear consider analysis, computed along the fit's own orbit, stays honest in-track (the axis that matters for prediction) but not for the small radial error late in a two-day prediction: there the Error ÷ σ plot shows radial spikes once per orbit, where the linear radial σ dips toward zero. At zero model error the linear response matches finite differences to 0.3% on every axis. Steps 7 and 8 therefore show the error panel in-track × cross-track.</li>
+            <li>The batch is re-solved from the start after every pass; real systems often use a sequential filter or a sliding fit span.</li>
+          </ul>
+          <h4>References</h4>
+          <p class="refs">B. D. Tapley, B. E. Schutz and G. H. Born, <i>Statistical Orbit Determination</i>, Elsevier Academic Press, 2004 (consider covariance: chapter 6).<br>D. A. Vallado, <i>Fundamentals of Astrodynamics and Applications</i>, 4th ed., Microcosm Press, 2013 (exponential atmosphere: table 8-4).<br>O. Montenbruck and E. Gill, <i>Satellite Orbits</i>, Springer, 2000.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

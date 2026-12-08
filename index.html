@@ -126,13 +126,13 @@ footer { color: var(--muted); font-size: 14px; }
         <span class="eqn">u = r / ‖r‖ &nbsp;for r and k r alike</span>
         <span class="go">Open →</span>
       </a>
-      <div class="card planned">
-        <span class="badge">Planned</span>
+      <a class="card" href="orbit-determination-explorer/">
         <span class="topic">Orbit determination</span>
         <h3>Orbit Determination Explorer</h3>
-        <p>Track a satellite from ground stations and estimate its orbit, drag and solar pressure coefficients. Geometry, number of passes and altitude decide what the data can pin down.</p>
-        <span class="eqn">P = (Hᵀ W H)⁻¹</span>
-      </div>
+        <p>Track a satellite from ground stations and fit its orbit and drag by batch least squares. See what each pass pins down, why drag is seen only low and only as density × B, and when the fit's own covariance can be trusted.</p>
+        <span class="eqn">P = (Hᵀ W H + P̄₀⁻¹)⁻¹</span>
+        <span class="go">Open →</span>
+      </a>
       <a class="card" href="mass-properties-explorer/">
         <span class="topic">Spacecraft dynamics</span>
         <h3>Mass Properties Explorer</h3>

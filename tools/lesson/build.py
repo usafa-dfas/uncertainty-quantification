@@ -34,6 +34,7 @@ APPS = {
     'collision-probability-explorer': ('pc', '#scenGrid [data-scen]'),
     'filter-consistency-explorer': ('nees', '#scenGrid [data-scen]'),
     'orbit-uncertainty-propagation': ('oprop', '#scenGrid [data-scen]'),
+    'orbit-determination-explorer': ('od', '#scenGrid [data-scen]'),
 }
 BOOK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5C3.8 1.7 6 1.8 7.5 3v10.5C6 12.4 3.8 12.3 2 13.1zM14 2.5c-1.8-.8-4-.7-5.5.5v10.5c1.5-1.1 3.7-1.2 5.5-.4z"/></svg>'
 PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>'
