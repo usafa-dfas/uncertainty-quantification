@@ -1,0 +1,235 @@
+<dialog class="ovw" id="ovw" aria-labelledby="ovwTitle">
+  <header class="ovw-head">
+    <div>
+      <div class="eyebrow">Lesson overview · Module 3: characterizing uncertainty</div>
+      <div class="ovw-title" id="ovwTitle">Allan Variance Explorer</div>
+      <div class="ovw-sub">Where do a gyro's noise numbers come from, and how long must you record to trust them? About ten minutes to read; then work through the steps in Try this.</div>
+    </div>
+    <button class="btn ovw-x" type="button" data-close title="Close the overview (Esc). The simulation stays paused" aria-label="Close">✕</button>
+  </header>
+  <div class="ovw-main">
+    <nav class="ovw-nav" id="ovwNav" aria-label="Sections of the overview"></nav>
+    <div class="ovw-body" id="ovwBody">
+      <section id="ov-question" data-nav="The question">
+        <h3>The question</h3>
+        <p>Every filter in these apps is tuned with numbers like “ARW 0.15 °/√h, rate random walk 0.1 °/h/√h”. A Kalman filter is only as honest as those numbers: set them too small and it becomes overconfident, too large and it throws information away. They are not guesses. They come from a gyro sitting still on a bench for hours, its output recorded and reduced to an <b>Allan deviation plot</b> (IEEE Std 952).</p>
+        <p>This app asks: <b>how does one plot separate three kinds of noise, how do you read the numbers off it, and how long a record does each number need?</b></p>
+        <div class="big"><span class="lbl">The big idea</span>Average a gyro's output over longer and longer clusters <span class="sym">τ</span> and see how much neighbouring averages differ. White noise averages away (slope −½), a slowly wandering bias does not (flat, then +½). Each noise term rules its own range of <span class="sym">τ</span>, so its slope identifies it and its level gives its number. But a record of length <span class="sym">T</span> holds only <span class="sym">T</span>/<span class="sym">τ</span> independent clusters: the long-<span class="sym">τ</span> end, where rate random walk lives, is always the least certain, and the plot's own error bars say how much.</div>
+      </section>
+
+      <section id="ov-setup" data-nav="The setup">
+        <h3>The setup</h3>
+        <figure class="fig">{{FIG_AV_SETUP}}
+          <figcaption>One record cut two ways. Short clusters average away little of the white noise, so neighbours differ a lot; long clusters agree better, but there are few of them.</figcaption>
+        </figure>
+        <p>A single gyro sits still. Its output, sampled at 100 Hz, is its <b>turn-on bias</b> (a constant) plus three noises: <b>angle random walk</b> (white rate noise, <span class="sym">N</span>), <b>bias instability</b> (a slow flicker-like wander, <span class="sym">B</span>; simulated by 15 Gauss–Markov processes with time constants from 0.1 s to 10⁶ s) and <b>rate random walk</b> (a bias that wanders like a random walk, <span class="sym">K</span>). Three gyro grades set the values: consumer MEMS, tactical MEMS and a navigation-grade fiber-optic gyro.</p>
+        <p>As the record grows, the app computes its Allan deviation at averaging times from 0.01 s to half the record, with an error bar on every point, and fits the three-term model to read off <span class="sym">N</span>, <span class="sym">B</span> and <span class="sym">K</span>. Only the simulation knows the true values and the true curve, so it can show the error of every reading beside its 3σ. <button class="linkbtn" type="button" data-sig>What is σ?</button></p>
+      </section>
+
+      <section id="ov-idea" data-nav="The key idea">
+        <h3>The key idea</h3>
+        <figure class="fig">{{FIG_AV_KEY}}
+          <figcaption>The MEMS gyro's true Allan deviation (solid) and its three terms (dashed). Each term rules where it is largest.</figcaption>
+        </figure>
+        <p><b>Each noise has its own slope.</b> Averaging <span class="sym">m</span> white-noise samples shrinks their spread by √<span class="sym">m</span>, so angle random walk falls as <span class="sym">τ</span><sup>−½</sup>. A random-walk bias drifts further the longer you wait, so rate random walk rises as <span class="sym">τ</span><sup>+½</sup>. Bias instability sits between: flat. The measured curve follows whichever term is largest, so on log scales it is a −½ line, a floor, then a +½ line.</p>
+        <p><b>Reading the numbers.</b> On a plot in °/h against <span class="sym">τ</span> in hours, <span class="sym">N</span> is the value of the −½ line at <span class="sym">τ</span> = 1 h (in °/√h), <span class="sym">K</span> is the value of the +½ line at <span class="sym">τ</span> = 3 h (in °/h/√h), and <span class="sym">B</span> is the floor divided by 0.664. In seconds the same rules read <span class="sym">N</span> at 1 s and <span class="sym">K</span> at 3 s.</p>
+        <p><b>Every point is itself uncertain.</b> A point at <span class="sym">τ</span> rests on about <span class="sym">T</span>/<span class="sym">τ</span> independent clusters. With 9 clusters its σ is about 25%; with 2 it is anybody's guess. So short-<span class="sym">τ</span> points are sharp, and the long-<span class="sym">τ</span> end of the curve, where rate random walk shows, needs a record many times longer than the <span class="sym">τ</span> you want to see.</p>
+        <h4>What changes it</h4>
+        <p><b>Record length</b>: sets how far right the curve reaches and how many clusters each point has. <b>Gyro grade</b>: moves the curve up or down, and moves the crossings between terms; a navigation gyro's floor stretches over hours. <b>How the numbers are read</b>: slope lines touching the curve are quick but read high where terms overlap; a fit of all three terms at once uses every point. <b>Estimator</b>: overlapping clusters (one starting at every sample) use the same record better than clusters end to end.</p>
+      </section>
+
+      <section id="ov-math" data-nav="The math">
+        <h3>The math</h3>
+        <div class="eqb"><span class="lab">1. The Allan variance of a record</span>
+          <div class="deq"><i>ȳ</i><sub><i>k</i></sub>(<i>τ</i>) = (<i>θ</i><sub><i>k</i>+<i>m</i></sub> − <i>θ</i><sub><i>k</i></sub>) / <i>τ</i><br><i>σ</i>²(<i>τ</i>) = ½ ⟨(<i>ȳ</i><sub><i>k</i>+<i>m</i></sub> − <i>ȳ</i><sub><i>k</i></sub>)²⟩ <br>&emsp;&emsp;&ensp; = ⟨(<i>θ</i><sub><i>k</i>+2<i>m</i></sub> − 2<i>θ</i><sub><i>k</i>+<i>m</i></sub> + <i>θ</i><sub><i>k</i></sub>)²⟩ / (2<i>τ</i>²)</div>
+          <dl class="where">
+            <dt>θₖ</dt><dd>the integrated gyro output (an angle) at sample <span class="sym">k</span>; samples are <span class="sym">τ</span><sub class="n">0</sub> = 0.01 s apart</dd>
+            <dt>τ, m</dt><dd>the averaging time <span class="sym">τ</span> = <span class="sym">m τ</span><sub class="n">0</sub>, the length of one cluster</dd>
+            <dt>ȳₖ</dt><dd>the rate averaged over the cluster starting at sample <span class="sym">k</span></dd>
+            <dt>⟨ ⟩</dt><dd>the average over the record: over every <span class="sym">k</span> (overlapping estimator) or over <span class="sym">k</span> = 0, <span class="sym">m</span>, 2<span class="sym">m</span>, … (clusters end to end)</dd>
+          </dl>
+        </div>
+        <div class="eqb"><span class="lab">2. Three noises, three slopes</span>
+          <div class="deq"><i>σ</i>²(<i>τ</i>) = 4 ∫<sub>0</sub><sup>∞</sup> <i>S</i><sub>Ω</sub>(<i>f</i>) sin⁴(π<i>fτ</i>) / (π<i>fτ</i>)² d<i>f</i><br>⟹ &ensp; <i>σ</i>²(<i>τ</i>) = <i>N</i>²/<i>τ</i> + (2 ln 2/π) <i>B</i>² + <i>K</i>²<i>τ</i>/3</div>
+          <dl class="where">
+            <dt>S_Ω(f)</dt><dd>the one-sided power spectral density of the rate noise: <span class="sym">N</span>² (white) for angle random walk, <span class="sym">B</span>²/(2π<span class="sym">f</span>) (flicker) for bias instability, <span class="sym">K</span>²/(2π<span class="sym">f</span>)² for rate random walk</dd>
+            <dt>N</dt><dd>angle random walk, °/√h: an angle error growing like <span class="sym">N</span>√<span class="sym">t</span></dd>
+            <dt>B</dt><dd>bias instability, °/h; √(2 ln 2/π) = 0.664, so the floor is at 0.664 <span class="sym">B</span></dd>
+            <dt>K</dt><dd>rate random walk, °/h/√h: a bias drifting like <span class="sym">K</span>√<span class="sym">t</span></dd>
+          </dl>
+          <p style="margin-top:10px">The factor sin⁴(π<span class="sym">fτ</span>)/(π<span class="sym">fτ</span>)² passes a band of frequencies near 1/(2<span class="sym">τ</span>), which is why each <span class="sym">τ</span> sees a different part of the spectrum.</p>
+        </div>
+        <div class="eqb"><span class="lab">3. The error bar on a point</span>
+          <div class="deq"><i>ν σ̂</i>²(<i>τ</i>) / <i>σ</i>²(<i>τ</i>) ~ <i>χ</i>²<sub><i>ν</i></sub><br>clusters end to end: &ensp; <i>δσ</i>/<i>σ</i> ≈ 1 / √(2(<i>T</i>/<i>τ</i> − 1))</div>
+          <dl class="where">
+            <dt>σ̂²(τ)</dt><dd>the Allan variance computed from this record; <span class="sym">σ</span>² is the true one</dd>
+            <dt>ν</dt><dd>the equivalent degrees of freedom: how many independent squared differences the point is worth. It depends on the number of clusters and on the noise type (NIST SP 1065 gives formulas); for the overlapping estimator it is larger</dd>
+            <dt>T</dt><dd>the record length, so <span class="sym">T</span>/<span class="sym">τ</span> is the number of clusters</dd>
+          </dl>
+          <p style="margin-top:10px">The 68% bar runs from <span class="sym">σ̂</span>√(<span class="sym">ν</span>/<span class="sym">χ</span>²<sub class="n">ν</sub>(0.84)) to <span class="sym">σ̂</span>√(<span class="sym">ν</span>/<span class="sym">χ</span>²<sub class="n">ν</sub>(0.16)): with few degrees of freedom it stretches far upward.</p>
+        </div>
+        <div class="eqb"><span class="lab">4. Fitting the three terms</span>
+          <div class="deq">minimise &ensp; Σ<sub><i>i</i></sub> <i>w</i><sub><i>i</i></sub> (<i>σ̂</i>²(<i>τ</i><sub><i>i</i></sub>) − <i>a</i>/<i>τ</i><sub><i>i</i></sub> − <i>c</i> − <i>d τ</i><sub><i>i</i></sub>)²<br><i>w</i><sub><i>i</i></sub> = <i>ν</i><sub><i>i</i></sub> / (2<i>σ</i><sub><i>i</i></sub>⁴), &emsp; <i>a</i>, <i>c</i>, <i>d</i> ≥ 0</div>
+          <dl class="where">
+            <dt>a, c, d</dt><dd><span class="sym">N</span>², (0.664 <span class="sym">B</span>)² and <span class="sym">K</span>²/3 in the units of the plot; the model is linear in them</dd>
+            <dt>wᵢ</dt><dd>one over the variance of each point's Allan variance, so precise points count more</dd>
+            <dt>τᵢ</dt><dd>points half a decade apart (1, 3, 10, 30 … s), from 1 s up. Neighbouring points share most of their data; these are nearly independent. The fit's covariance is still scaled by 1.3, a factor the app's own Monte Carlo runs set, because bias instability ties even these together; and by χ²/dof when the points scatter more than their bars allow</dd>
+          </dl>
+          <p style="margin-top:10px">A term less than 2σ above zero is “not detected”, and the fit reports an upper bound instead of a value.</p>
+        </div>
+      </section>
+
+      <section id="ov-screen" data-nav="On the screen">
+        <h3>What you see on the screen</h3>
+        <ul class="screen">
+          <li><b>Scenarios</b><span>One click sets the gyro and the record length, and restarts. <b>Reading the plot</b> changes how the record is analysed, live; <b>The gyro</b> restarts the record.</span></li>
+          <li><b>Allan deviation</b><span>This record's points with error bars (hollow where fewer than 9 clusters remain). Chips toggle the <span class="sw" style="--sw:var(--true)"></span>true curve, its <span class="sw" style="--sw:var(--c2)"></span>three terms, the <span class="sw" style="--sw:var(--fit)"></span>fit, the <span class="sw" style="--sw:var(--c1)"></span>slope lines with their reading points, and the curves of the 30 Monte Carlo records. The shaded part on the right is beyond half the record so far. Hover a point for its clusters and degrees of freedom; click one to show its clusters in the record view.</span></li>
+          <li><b>The record, in clusters</b><span>The gyro's rate averaged over each cluster of the chosen length (<kbd>T</kbd> cycles 1, 10, 100 and 1000 s), with the <span class="sw" style="--sw:var(--true)"></span>true bias averaged over the same clusters: the gap between them is the white noise that has not yet averaged away. The line below gives the Allan deviation computed from just these clusters.</span></li>
+          <li><b>History plot</b><span><b>Estimate ÷ truth</b>: each reading divided by its true value, with its ±3σ band; dotted while only an upper bound. <b>Uncertainty</b>: each reading's 3σ as a percentage of its value, on a log scale: how fast each term is pinned down. <b>Angle drift</b>: the angle the noise has added up to, against its theoretical ±3σ envelope.</span></li>
+          <li><b>Analysis</b><span><b>What is happening</b> says which terms the record has resolved, from the fit's own uncertainty. <b>The noise numbers</b> lists truth, estimate, error and 3σ. <b>What the record can see</b> shows where each term dominates the curve, how many clusters the record holds there, and its 3σ. <b>Monte Carlo check</b> fills in after <b>Run 30 records</b> (<kbd>M</kbd>).</span></li>
+          <li><b>Transport</b><span>Play or pause (<kbd>Space</kbd>), restart (<kbd>R</kbd>), new random draw (<kbd>N</kbd>), jump to the end (<kbd>E</kbd>), speed up to 20 000× real time. Press <kbd>O</kbd> to reopen this overview.</span></li>
+        </ul>
+        <p style="margin-top:10px">A full tour of the controls every app shares: <a href="../guide/" target="_blank" rel="noopener">How to use these apps</a> (opens in a new tab).</p>
+      </section>
+
+      <section id="ov-try" data-nav="Try this">
+        <h3>Try this, in order</h3>
+        <p>Each <b>Load this setup</b> button sets up the case, closes this overview and leaves the simulation paused at <span class="sym">t</span> = 0. Make the prediction, then press Play to check it (or <b>To the end</b>). Reopen the overview (<kbd>O</kbd>) for the next step.</p>
+        <ol class="steps">
+          <li class="step" data-scen="short" data-plot="sig">
+            <h4>Half an hour of a MEMS gyro</h4>
+            <p>A tactical MEMS gyro (<span class="sym">N</span> 0.15 °/√h, <span class="sym">B</span> 3 °/h, <span class="sym">K</span> 10 °/h/√h) recorded for 30 minutes.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Which of the three numbers will half an hour pin down, and which will it miss?</span></p>
+            <div class="watch">N to ±6% (3σ). The curve reaches its floor near 100 s, so B is found, but only to about ±60%. The record ends before the curve starts to rise, so the fit can only say K &lt; 26 °/h/√h: the Noise numbers table shows “&lt;” for K.</div>
+          </li>
+          <li class="step" data-scen="long" data-plot="sig">
+            <h4>Six hours</h4>
+            <p>The same gyro, recorded for 6 hours. Watch the Uncertainty plot.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Rate random walk overtakes bias instability near τ = 7 minutes. How long a record before K is detected at all?</span></p>
+            <div class="watch">About two and a half hours, more than 20 times that τ: K first appears at about ±70% (3σ) and is still ±49% at 6 h, while N is at ±2% and B ±10%. The points beyond about 2400 s, which hold K, have fewer than 9 clusters each: their bars are long and hollow.</div>
+          </li>
+          <li class="step" data-scen="arw" data-plot="sig">
+            <h4>White noise only</h4>
+            <p>The same gyro with bias instability and rate random walk switched off, 1 hour, the true curve shown.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">What will the curve look like, and what will the fit say about B and K?</span></p>
+            <div class="watch">One straight line of slope −½ (N = 0.150 °/√h, ±3%). The fit detects neither of the others and gives only upper bounds: B &lt; 0.8 °/h, K &lt; 2.5 °/h/√h. The last few points scatter about the true line, each by about as much as its error bar says.</div>
+          </li>
+          <li class="step" data-scen="slope" data-plot="est">
+            <h4>Read it with slope lines</h4>
+            <p>The six-hour record, read the textbook way: lines of slope −½, 0 and +½ touching the curve.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Will the slope lines read B too high or too low?</span></p>
+            <div class="watch">Too high: B ≈ 3.5 °/h, 18% above the truth, because at the bottom of the curve angle random walk and rate random walk still add to it. N reads 2% high and K 13% high. Switch Values to Fit: B = 2.98 ± 0.31 °/h (3σ).</div>
+          </li>
+          <li class="step" data-scen="nobi" data-plot="est">
+            <h4>No flat floor</h4>
+            <p>A MEMS gyro with no bias instability at all, 6 hours, slope lines shown.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">This gyro has no bias instability. What will the slope lines say B is?</span></p>
+            <div class="watch">About 2 °/h. The −½ line turns straight into the +½ line near 90 s, and every curve has a lowest point; divided by 0.664 it looks like a bias instability. The fit, which models the whole curve, detects no flat term and says only B &lt; 0.8 °/h.</div>
+          </li>
+          <li class="step" data-scen="nav" data-plot="sig">
+            <h4>A navigation-grade gyro</h4>
+            <p>A fiber-optic gyro (<span class="sym">N</span> 0.002 °/√h, <span class="sym">B</span> 0.01 °/h, <span class="sym">K</span> 0.003 °/h/√h), recorded for 12 hours.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Can 12 hours show this gyro's rate random walk?</span></p>
+            <div class="watch">No. White noise rules out to about 5 minutes and the floor at 0.007 °/h is still flat at the end of the record; the +½ rise would start near 14 hours. N is pinned to ±1%, B to about ±35%, and K only to &lt; 0.017 °/h/√h, six times the truth. This is why navigation gyros are tested for days.</div>
+          </li>
+          <li class="step" data-scen="mc" data-plot="est">
+            <h4>Are the error bars honest?</h4>
+            <p>One hour of the MEMS gyro, the true curve shown. When the record ends, 30 more records of the same gyro run by themselves.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">Of all the points from the 30 records, what fraction should have the true curve inside their 68% error bars?</span></p>
+            <div class="watch">About 68%; the app finds about 72%. The thin grey curves scatter about the true one, widely at long τ, just as the bars say. In the Monte Carlo check, the fits' spread is 0.7 (N) and 0.95 (B) of the σ they claim: honest, or slightly cautious. One hour never detects K.</div>
+          </li>
+          <li class="step" data-scen="long" data-plot="sig" data-cfg='{"T": 86400}' data-speed="6000">
+            <h4>A whole day <span class="tag">Going further</span></h4>
+            <p>The MEMS gyro recorded for 24 hours.</p>
+            <p class="predict"><span class="lbl">Predict</span><span class="q">After 6 hours K was known to about ±50% (3σ). Four times the record: how much better?</span></p>
+            <div class="watch">About ±23%: roughly halved, as 1/√T predicts. Rate random walk needs long clusters, and long clusters need long records, so each halving of its uncertainty costs four times the test time.</div>
+          </li>
+        </ol>
+        <p>On your own: load Consumer MEMS. Where is its floor, and why does one hour give only a rough K? Switch the Estimator to Non-overlapping on a finished record: which error bars grow, and which hardly change? Halve N: which terms become easier to see?</p>
+      </section>
+
+      <section id="ov-check" data-nav="Check yourself">
+        <h3>Check your understanding</h3>
+        <div class="quiz" data-ans="0">
+          <p class="qq">On a gyro's Allan plot (°/h against <span class="sym">τ</span>), the −½ line passes through 0.2 °/h at <span class="sym">τ</span> = 1 h. What is the angle random walk?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">0.2 °/√h</button>
+            <button class="btn opt" type="button">0.2 °/h</button>
+            <button class="btn opt" type="button">12 °/√h</button>
+            <button class="btn opt" type="button">0.2 ÷ 0.664 = 0.30 °/√h</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>On the −½ line <span class="sym">σ</span>(<span class="sym">τ</span>) = <span class="sym">N</span>/√<span class="sym">τ</span>, so at <span class="sym">τ</span> = 1 h the value in °/h is <span class="sym">N</span> in °/√h. The 0.664 belongs to bias instability; 12 °/h is the same line's value at <span class="sym">τ</span> = 1 s.</p>
+        </div>
+        <div class="quiz" data-ans="2">
+          <p class="qq">A 4-hour record's point at <span class="sym">τ</span> = 1 h has an error bar stretching from half to three times its value. Why?</p>
+          <div class="opts">
+            <button class="btn opt" type="button">The gyro's rate random walk is large.</button>
+            <button class="btn opt" type="button">The overlapping estimator is biased at long τ.</button>
+            <button class="btn opt" type="button">The record holds only about 4 independent one-hour clusters, so the point rests on a few differences.</button>
+            <button class="btn opt" type="button">Sampling at 100 Hz is too slow for long τ.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The uncertainty of a point depends on how many independent clusters fit in the record, <span class="sym">T</span>/<span class="sym">τ</span>, not on the gyro. With a handful, the χ² distribution of the estimate is wide and skewed, so the bar stretches far upward. The cure is a longer record.</p>
+        </div>
+        <div class="quiz" data-ans="1">
+          <p class="qq">The lowest point of an Allan curve is 2 °/h. What can you say about the bias instability <span class="sym">B</span>?</p>
+          <div class="opts">
+            <button class="btn opt" type="button"><span class="sym">B</span> = 2 °/h exactly.</button>
+            <button class="btn opt" type="button"><span class="sym">B</span> is at most about 3 °/h (2 ÷ 0.664), and less if the other terms still add at the bottom, or if there is no floor at all.</button>
+            <button class="btn opt" type="button"><span class="sym">B</span> is at least 3 °/h.</button>
+            <button class="btn opt" type="button">Nothing: bias instability does not show on the Allan plot.</button>
+          </div>
+          <p class="why" hidden><b class="verdict"></b>The floor of pure bias instability is 0.664 <span class="sym">B</span>, so the minimum ÷ 0.664 is an upper bound. Where angle random walk and rate random walk still add (steps 4 and 5), the true <span class="sym">B</span> is lower, possibly zero. A fit of all three terms separates them.</p>
+        </div>
+      </section>
+
+      <section id="ov-terms" data-nav="Key terms">
+        <h3>Key terms</h3>
+        <p>The ideas every app shares (σ, noise models, Monte Carlo, consistency) are explained with interactive examples in <a href="../concepts/" target="_blank" rel="noopener">Common concepts</a>, which opens in a new tab.</p>
+        <div id="ovwTerms"></div>
+      </section>
+
+      <section id="ov-inst" data-nav="For instructors">
+        <h3>For instructors</h3>
+        <details class="inst">
+          <summary>Objectives, misconceptions, discussion questions and references</summary>
+          <h4>Learning objectives</h4>
+          <ol>
+            <li>Compute the Allan variance of a record from cluster averages, and relate it to the power spectral density of the noise.</li>
+            <li>Identify angle random walk, bias instability and rate random walk by their slopes, and read <span class="sym">N</span>, <span class="sym">B</span> and <span class="sym">K</span> from the plot with their units.</li>
+            <li>Explain why the uncertainty of the Allan deviation grows with <span class="sym">τ</span>, and estimate the record length needed to see a term.</li>
+            <li>Compare slope-line readings with a weighted fit, and test error bars and fit uncertainties by Monte Carlo.</li>
+          </ol>
+          <h4>Common misconceptions</h4>
+          <ul>
+            <li><b>“The bias instability is the minimum of the curve.”</b> The minimum ÷ 0.664 is an upper bound; with overlapping terms it reads high (step 4), and with no flicker at all it invents one (step 5).</li>
+            <li><b>“A long-τ point is as good as any other.”</b> It rests on a handful of clusters; its error bar can span a factor of several (steps 2 and 3).</li>
+            <li><b>“If the curve is not rising, there is no rate random walk.”</b> The record may be too short to reach it (steps 1 and 6). The honest statement is an upper bound.</li>
+            <li><b>“The turn-on bias should show on the plot.”</b> A constant cancels in every difference of cluster averages; it is calibrated separately.</li>
+          </ul>
+          <h4>Discussion questions</h4>
+          <details><summary>A data sheet gives a MEMS gyro's “bias instability 3 °/h”. A filter models the bias as a random walk. What value should it use, and why is there no exact answer?</summary>
+            <p>Bias instability is flicker noise, which no finite set of states models exactly. Filters approximate it, often with a first-order Gauss–Markov bias whose σ ≈ <span class="sym">B</span> and time constant near the τ of the floor, or by inflating the rate random walk. Comparing the filter's own Allan curve (simulate it) with the gyro's shows how good the approximation is over the τ that matter to the mission.</p></details>
+          <details><summary>How long should a test run to measure K to ±25% (1σ) for the MEMS gyro?</summary>
+            <p>K shows beyond about 7 minutes, and dominates clearly from about 30 minutes. A point at 30 min with ±25% needs about 9 clusters, so at least 4.5 hours; in practice the fit, which combines several long-τ points, needs a similar length. The app's 6-hour record gives about ±16% (1σ). Navigation-grade gyros need days to weeks.</p></details>
+          <details><summary>Why does the overlapping estimator help more at short τ than at the longest τ?</summary>
+            <p>At short τ there are many clusters either way, and starting one at every sample about doubles the independent information for white noise. At the longest τ, a random-walk bias makes overlapping clusters nearly identical, so they add little: both estimators are limited by the few independent stretches of the record.</p></details>
+          <h4>Simplifications in the model</h4>
+          <ul>
+            <li>One axis, no temperature dependence, no quantization noise, no sinusoidal or rate-ramp terms (IEEE 952 lists these too).</li>
+            <li>Bias instability is approximated by 15 Gauss–Markov processes (time constants 0.1 s to 10⁶ s, half a decade apart): flat within ±1% from 3 s to 10⁵ s, rolling off below about 1 s. The slower processes are updated at 1 Hz and the faster at 10 Hz, both interpolated to 100 Hz; this only changes the curve below about 0.3 s, where angle random walk dominates, so angle random walk cannot be switched off.</li>
+            <li>The error bars use the equivalent degrees of freedom of NIST SP 1065 for the noise type the fit says dominates at each τ; for clusters end to end they are capped at the number of differences. Monte Carlo puts the true curve inside the 68% bars 68–75% of the time.</li>
+            <li>The fit uses points half a decade apart from τ = 1 s and scales its covariance by 1.3, and by χ²/dof when that exceeds 1 (from Monte Carlo over the three grades and records of 15 minutes to 12 hours: average NEES per term 0.6–1.3).</li>
+          </ul>
+          <h4>References</h4>
+          <p class="refs">IEEE Std 952-1997, <i>IEEE Standard Specification Format Guide and Test Procedure for Single-Axis Interferometric Fiber Optic Gyros</i>, annex C (Allan variance).<br>N. El-Sheimy, H. Hou and X. Niu, “Analysis and modeling of inertial sensors using Allan variance,” <i>IEEE Transactions on Instrumentation and Measurement</i>, 57(1), 2008.<br>W. J. Riley, <i>Handbook of Frequency Stability Analysis</i>, NIST Special Publication 1065, 2008 (equivalent degrees of freedom: table 12).<br>D. W. Allan, “Statistics of atomic frequency standards,” <i>Proceedings of the IEEE</i>, 54(2), 1966.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+  <footer class="ovw-foot">
+    <label class="check" title="Open this overview every time the app loads. Press O or the Lesson overview button to open it any time"><input type="checkbox" id="ovwShow"> Show this when the app opens</label>
+    <span class="spacer"></span>
+    <button class="btn" type="button" id="ovwPrint" title="Print this overview, or save it as a PDF">Print</button>
+    <button class="btn play" type="button" data-close title="Close the overview. The simulation stays paused until you press Play">Start exploring</button>
+  </footer>
+</dialog>

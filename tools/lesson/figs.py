@@ -1003,3 +1003,96 @@ def fig_od_key():
 
 
 FIGS.update({'OD_SETUP': fig_od_setup, 'OD_KEY': fig_od_key})
+
+
+# ---------------------------------------------------------------- C1: Allan variance
+def _av_record(n, seed=7):
+    """A still gyro's rate: white noise plus a slowly wandering bias (deterministic)."""
+    rnd = random.Random(seed)
+    b, out = 0.0, []
+    for _ in range(n):
+        b += rnd.gauss(0, 0.13)
+        out.append(b + rnd.gauss(0, 1.0))
+    return out
+
+
+def fig_av_setup():
+    o = []
+    y = _av_record(240)
+    l, w = 40, 250
+    for k, (m, x0, ttl) in enumerate(((10, l, 'Short clusters: τ = 10 samples'), (60, l + w + 50, 'Long clusters: τ = 60 samples'))):
+        t, h = 40, 150
+        X = lambda i: x0 + i / 240 * w
+        lo, hi = min(y) - 0.3, max(y) + 0.3
+        Y = lambda v: t + (hi - max(lo, min(hi, v))) / (hi - lo) * h
+        o.append(text(x0 + w / 2, 20, ttl, 'tb', 'middle'))
+        o.append(f'<rect x="{x0}" y="{t}" width="{w}" height="{h}" style="fill:none;stroke:var(--rule)"/>')
+        o.append(f'<line x1="{x0}" y1="{f(Y(0))}" x2="{x0 + w}" y2="{f(Y(0))}" style="stroke:var(--rule)" stroke-dasharray="3 3"/>')
+        d = ' '.join(('M' if i == 0 else 'L') + f' {f(X(i))} {f(Y(v))}' for i, v in enumerate(y))
+        o.append(f'<path d="{d}" style="fill:none;stroke:var(--run)" stroke-width="1" opacity=".55"/>')
+        avg = [sum(y[j * m:(j + 1) * m]) / m for j in range(240 // m)]
+        for j, a in enumerate(avg):
+            if j:
+                o.append(f'<line x1="{f(X(j * m))}" y1="{t}" x2="{f(X(j * m))}" y2="{t + h}" style="stroke:var(--muted)" stroke-width=".8" opacity=".6"/>')
+            o.append(f'<line x1="{f(X(j * m) + 1)}" y1="{f(Y(a))}" x2="{f(X((j + 1) * m) - 1)}" y2="{f(Y(a))}" style="stroke:var(--ink)" stroke-width="3"/>')
+        # the difference between two neighbouring averages
+        j = max(range(len(avg) - 1), key=lambda q: abs(avg[q + 1] - avg[q]))
+        xa = X((j + 1) * m)
+        o.append(arrow(xa, Y(avg[j]), xa, Y(avg[j + 1]), 'var(--accent)', 2.4, 8))
+        o.append(text(xa + 6, min(Y(avg[j]), Y(avg[j + 1])) - 6, 'ȳ<tspan baseline-shift="sub" font-size="9">k+1</tspan> − ȳ<tspan baseline-shift="sub" font-size="9">k</tspan>', 'ts', 'start', ' style="fill:var(--accent);font-weight:600"'))
+        o.append(text(x0, t + h + 16, 'time →', 'ts', 'start', ' style="fill:var(--muted)"'))
+        o.append(text(x0 + w, t + h + 16, f'{240 // m} clusters, {240 // m - 1} differences', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(l - 6, 46, 'rate', 'ts', 'end', ' style="fill:var(--muted)"'))
+    return svg(600, 216, ''.join(o), 'The same noisy gyro record cut into clusters of 10 samples (left, 24 clusters) and 60 samples (right, 4 clusters). Each black bar is a cluster average. Short clusters scatter widely because white noise has not averaged out; long clusters agree better, but there are only four of them, so their scatter is itself poorly known')
+
+
+def fig_av_key():
+    o = []
+    N, B, K = 0.15, 3.0, 10.0
+    bf = math.sqrt(2 * math.log(2) / math.pi)
+    l, t, w, h = 62, 26, 380, 196
+    x0, x1, y0, y1 = -2, 5, -1.15, 2.3
+    X = lambda tau: l + (math.log10(tau) - x0) / (x1 - x0) * w
+    Y = lambda v: t + (y1 - math.log10(v)) / (y1 - y0) * h
+    for e in range(x0, x1 + 1):
+        o.append(f'<line x1="{f(X(10 ** e))}" y1="{t}" x2="{f(X(10 ** e))}" y2="{t + h}" style="stroke:var(--rule)"/>')
+        o.append(text(X(10 ** e), t + h + 14, ('10<tspan baseline-shift="super" font-size="8">' + str(e).replace('-', '−') + '</tspan>') if e < 0 or e > 3 else str(10 ** e), 'ts', 'middle', ' style="fill:var(--muted)"'))
+    for v in (0.1, 1, 10, 100):
+        o.append(f'<line x1="{l}" y1="{f(Y(v))}" x2="{l + w}" y2="{f(Y(v))}" style="stroke:var(--rule)"/>')
+        o.append(text(l - 5, Y(v) + 4, f'{v:g}', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(l + w, t + h + 30, 'averaging time τ, s', 'ts', 'end', ' style="fill:var(--muted)"'))
+    o.append(text(l - 5, t - 10, 'σ(τ), °/h', 'ts', 'end', ' style="fill:var(--muted)"'))
+    # few clusters: the last decade of a 6 h record
+    o.append(f'<rect x="{f(X(2400))}" y="{t}" width="{f(X(10 ** x1) - X(2400))}" height="{h}" style="fill:var(--sunken)" opacity=".8"/>')
+    o.append(text(X(2400) + 4, t + 14, 'few clusters', 'ts', 'start', ' style="fill:var(--muted)"'))
+    pts = [10 ** (x0 + i * (x1 - x0) / 200) for i in range(201)]
+    def line(fn, col, wd, dash=''):
+        q = [tau for tau in pts if 10 ** y0 <= fn(tau) <= 10 ** y1]
+        d = ' '.join(('M' if i == 0 else 'L') + f' {f(X(tau))} {f(Y(fn(tau)))}' for i, tau in enumerate(q))
+        return f'<path d="{d}" style="fill:none;stroke:{col}" stroke-width="{wd}"' + (f' stroke-dasharray="{dash}"' if dash else '') + '/>'
+    sN = lambda tau: N * 60 / math.sqrt(tau)
+    sB = lambda tau: bf * B
+    sK = lambda tau: K * math.sqrt(tau / 10800)
+    o.append(line(sN, 'var(--c1)', 1.6, '6 4'))
+    o.append(line(sB, 'var(--c2)', 1.6, '6 4'))
+    o.append(line(sK, 'var(--c3)', 1.6, '6 4'))
+    o.append(line(lambda tau: math.sqrt(sN(tau) ** 2 + sB(tau) ** 2 + sK(tau) ** 2), 'var(--ink)', 2.6))
+    # reading points
+    for tau, v, col, lab, dx, dy, anc in ((3600, N, 'var(--c1)', 'N: the −½ line at τ = 1 h', -8, 4, 'end'), (10800, K, 'var(--c3)', 'K: the +½ line at τ = 3 h', -10, -12, 'end')):
+        o.append(f'<circle cx="{f(X(tau))}" cy="{f(Y(v))}" r="4.5" style="fill:{col}"/>')
+        o.append(text(X(tau) + dx, Y(v) + dy, lab, 'ts', anc, f' style="fill:{col}"'))
+    o.append(text(X(0.012), Y(bf * B) - 6, '0.664 B: the floor', 'ts', 'start', ' style="fill:var(--c2)"'))
+    o.append(text(X(0.05), Y(sN(0.05)) - 8, 'slope −½', 'ts', 'start', ' style="fill:var(--c1)"'))
+    o.append(text(X(90000), Y(sK(90000)) + 30, 'slope +½', 'ts', 'end', ' style="fill:var(--c3)"'))
+    o.append(f'<rect x="{l}" y="{t}" width="{w}" height="{h}" style="fill:none;stroke:var(--rule)"/>')
+    # legend on the right
+    lx = l + w + 18
+    for k, (col, s1, s2, dash) in enumerate((('var(--c1)', 'Angle random walk', 'white rate noise', '6 4'), ('var(--c2)', 'Bias instability', 'flicker: flat', '6 4'), ('var(--c3)', 'Rate random walk', 'wandering bias', '6 4'), ('var(--ink)', 'The sum', 'what you measure', ''))):
+        yy = t + 18 + k * 44
+        o.append(f'<line x1="{lx}" y1="{yy}" x2="{lx + 22}" y2="{yy}" style="stroke:{col}" stroke-width="{2.6 if not dash else 1.8}"' + (f' stroke-dasharray="{dash}"' if dash else '') + '/>')
+        o.append(text(lx + 28, yy + 4, s1, 'ts', 'start', f' style="fill:{col};font-weight:600"'))
+        o.append(text(lx + 28, yy + 19, s2, 'ts', 'start', ' style="fill:var(--muted)"'))
+    return svg(600, 262, ''.join(o), 'Log-log Allan deviation of a MEMS gyro. Three dashed lines: angle random walk falling at slope minus one half, bias instability flat at 0.664 B, rate random walk rising at slope plus one half. Their sum, the solid curve, follows each in turn. N is read where the minus-one-half line crosses one hour, K where the plus-one-half line crosses three hours. The last decade, where few clusters fit in a six-hour record, is shaded')
+
+
+FIGS.update({'AV_SETUP': fig_av_setup, 'AV_KEY': fig_av_key})

@@ -195,13 +195,13 @@ footer { color: var(--muted); font-size: 14px; }
       <p>Where the numbers in a noise model come from, and how to tell them apart in real data.</p>
     </div>
     <div class="grid">
-      <div class="card planned">
-        <span class="badge">Planned</span>
+      <a class="card" href="allan-variance-explorer/">
         <span class="topic">Inertial sensors</span>
         <h3>Allan Variance Explorer</h3>
-        <p>Simulate gyro output with white noise, bias instability and rate random walk, then read each term off the Allan deviation slopes: the ARW and RRW the filter apps assume.</p>
+        <p>Record a gyro sitting still and read its angle random walk, bias instability and rate random walk off the Allan deviation slopes: the numbers the filter apps assume. See how long a record each one needs, and how honest the plot's own error bars are.</p>
         <span class="eqn">σ²(τ) = ½ ⟨(ȳ<sub>k+1</sub> − ȳ<sub>k</sub>)²⟩</span>
-      </div>
+        <span class="go">Open →</span>
+      </a>
     </div>
   </section>
 
